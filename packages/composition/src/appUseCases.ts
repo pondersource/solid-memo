@@ -85,6 +85,12 @@ export interface AppOptions {
   libraryIndexUrl?: string;
   /** A hash of the shapes documents are checked by, which the build computes. */
   ruleset: string;
+  /** A host may supply the site's documents without an iframe network request. */
+  siteDocuments?: typeof globalThis.fetch;
+  /** Browser preferences can be supplied by an iframe host. */
+  deviceStorage?: () => Storage;
+  /** Let an iframe request its host to save a download. */
+  saveFile?: ReturnType<typeof createBrowserFileExchange>["save"];
   /** Where the guest's pod is kept; in memory, for this page only, when the browser keeps no IndexedDB. */
   indexedDB: IDBFactory | undefined;
 }
@@ -104,6 +110,9 @@ export function createAppUseCases({
   servedSite,
   libraryIndexUrl,
   ruleset,
+  siteDocuments,
+  deviceStorage,
+  saveFile,
   indexedDB,
 }: AppOptions): UseCases {
   /** The logged-in user's session on the sign-in client chosen here, and the fetch that acts as them (docs/authentication.md). */
@@ -226,7 +235,7 @@ export function createAppUseCases({
       }),
     }),
   );
-  const siteFetch = createSiteFetch(servedSite);
+  const siteFetch = siteDocuments ?? createSiteFetch(servedSite);
 
   const shapeValidator = createShaclShapeValidator({
     fetch: dataFetch,
@@ -428,12 +437,12 @@ export function createAppUseCases({
     instanceCopier,
     updateJournal: createLocalStorageUpdateJournal(),
     logoutChannel: createLogoutChannel(),
-    languagePreference: createLocalStorageLanguagePreference(),
-    themePreference: createLocalStorageThemePreference(),
-    palettePreference: createLocalStoragePalettePreference(),
-    customPalettePreference: createLocalStorageCustomPalettePreference(),
-    textSizePreference: createLocalStorageTextSizePreference(),
-    seenHighlights: createLocalStorageSeenHighlights(),
+    languagePreference: createLocalStorageLanguagePreference(deviceStorage),
+    themePreference: createLocalStorageThemePreference(deviceStorage),
+    palettePreference: createLocalStoragePalettePreference(deviceStorage),
+    customPalettePreference: createLocalStorageCustomPalettePreference(deviceStorage),
+    textSizePreference: createLocalStorageTextSizePreference(deviceStorage),
+    seenHighlights: createLocalStorageSeenHighlights(deviceStorage),
     writeFence,
     digestRepository: createSolidDigestRepository({ fetch: dataFetch, checkWrite }),
     answerLog: createSolidAnswerLog({ fetch: dataFetch, checkWrite }),
@@ -445,7 +454,10 @@ export function createAppUseCases({
       // A deck's documents outside its instance's pod are exported as no one reads them.
       publicFetch: createPodFence(foreignReads(noOneFetch)),
     }),
-    fileExchange: createBrowserFileExchange(),
+    fileExchange: {
+      ...createBrowserFileExchange(),
+      ...(saveFile === undefined ? {} : { save: saveFile }),
+    },
     releaseDraftRepository: createSolidReleaseDraftRepository({
       fetch: dataFetch,
       releaseFetch,

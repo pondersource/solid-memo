@@ -327,6 +327,43 @@ describe("createSiteFetch", () => {
 describe("createAppUseCases", () => {
   const options = { clientName: "Solid Memo", servedSite: SERVED, ruleset: "test" };
 
+  it("uses host-provided site documents, device preferences and file downloads", async () => {
+    const siteDocuments: typeof fetch = (input) => {
+      const url = String(input instanceof Request ? input.url : input);
+      return shapesFetch(url.startsWith(SERVED) ? `${SITE}${url.slice(SERVED.length)}` : url);
+    };
+    const saveFile = vi.fn();
+    sessionStorage.clear();
+    onTestFinished(() => sessionStorage.clear());
+    const useCases = createAppUseCases({
+      ...options,
+      indexedDB: undefined,
+      siteDocuments,
+      deviceStorage: () => sessionStorage,
+      saveFile,
+    });
+    useCases.chooseLanguage("sv");
+    expect(useCases.language(["en"])).toBe("sv");
+    expect(sessionStorage.getItem("solid-memo:language")).toBe("sv");
+    expect((await useCases.listLibraryDecks()).length).toBeGreaterThan(0);
+
+    const session = await useCases.startGuest("Flashcards");
+    const [instance] = await useCases.listInstances(session);
+    const deck = await useCases.createDeck(instance!.url, { en: "Geography" });
+    await useCases.addCard(deck, { front: { en: "Capital of Japan?" }, back: { en: "Tokyo" } });
+    await useCases.exportDeckFile(
+      instance!.url,
+      deck,
+      { format: "turtle", withProgress: false },
+      session.webId,
+    );
+    expect(saveFile).toHaveBeenCalledExactlyOnceWith(
+      "geography.ttl",
+      expect.stringContaining("text/turtle"),
+      expect.stringContaining("Tokyo"),
+    );
+  });
+
   it("edits native and earlier module instances through their original identities and fences", async () => {
     const native = "https://alice.example/";
     const adapter = "https://flashcards.storage.pondersource.invalid/";
