@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node ../../atomic/build-drive.mjs --stage",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run --coverage",

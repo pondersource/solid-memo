@@ -34,13 +34,15 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         ".env*",
+        "$TURBO_ROOT$/atomic/**",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/CNAME",
         "$TURBO_ROOT$/ns/**",
         "$TURBO_ROOT$/decks/**",
         "$TURBO_ROOT$/docs/**",
         "$TURBO_ROOT$/packages/solid-memo-client/src/**",
-        "$TURBO_ROOT$/packages/solid-memo-client/package.json"
+        "$TURBO_ROOT$/packages/solid-memo-client/package.json",
+        "$TURBO_ROOT$/packages/vocab/vendor/**"
       ],
       "env": [
         "$TURBO_EXTENDS$",

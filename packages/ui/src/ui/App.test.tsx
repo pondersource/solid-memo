@@ -63,6 +63,7 @@ function renderApp(
     appName?: string;
     providers?: typeof POD_PROVIDERS;
     subscribeStorage?: (listener: () => void) => () => void;
+    managedSession?: boolean;
   } = {},
 ) {
   const queryClient = new QueryClient({
@@ -75,6 +76,7 @@ function renderApp(
         source={source}
         appName={site.appName}
         subscribeStorage={site.subscribeStorage}
+        managedSession={site.managedSession}
         providers={site.providers ?? POD_PROVIDERS}
         identity={SOLID_MEMO}
         workspace={Workspace}
@@ -1503,6 +1505,15 @@ describe("AppShell", () => {
     });
     expect(await screen.findByRole("button", { name: "Log in with Solid" })).toBeInTheDocument();
     expect(landingSections()).toEqual(["Log in with your Pod", "Try it right away", "No Pod yet?"]);
+  });
+
+  it("opens the signed-in workspace without its own login controls when the host manages storage", async () => {
+    const useCases = makeUseCases({ restoreSession: vi.fn(async () => restored) });
+    renderApp(useCases, { managedSession: true });
+
+    expect(await screen.findByText(/Logged in as/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log in with Solid" })).toBeNull();
   });
 
   describe("as a guest", () => {

@@ -49,6 +49,7 @@ export function App(props: SiteProps) {
 interface SiteProps {
   connectStorage?: () => void;
   subscribeStorage?: (listener: () => void) => () => void;
+  managedSession?: boolean;
   useCases: UseCases;
   source: SiteSource;
   appName: string;
@@ -56,7 +57,7 @@ interface SiteProps {
   loadStudio: () => Promise<StudioModule>;
 }
 
-function Site({
+export function Site({
   useCases,
   source,
   appName,
@@ -64,6 +65,7 @@ function Site({
   loadStudio,
   connectStorage,
   subscribeStorage,
+  managedSession,
 }: SiteProps) {
   const [inStudio, setInStudio] = useState(() => isStudioHash(window.location.hash));
   // A link from one app to the other is a hash link within the page.
@@ -92,6 +94,7 @@ function Site({
     <AppShell
       connectStorage={connectStorage}
       subscribeStorage={subscribeStorage}
+      managedSession={managedSession}
       useCases={useCases}
       source={source}
       appName={appName}

@@ -117,6 +117,7 @@ export function AppShell({
   providers,
   connectStorage,
   subscribeStorage,
+  managedSession = false,
   identity,
   workspace,
 }: {
@@ -129,6 +130,8 @@ export function AppShell({
   providers: readonly PodProvider[];
   connectStorage?: () => void;
   subscribeStorage?: (listener: () => void) => () => void;
+  /** Sign-in and sign-out belong to the embedding drive. */
+  managedSession?: boolean;
   identity: AppIdentity;
   workspace: ComponentType<WorkspaceProps>;
 }) {
@@ -278,6 +281,7 @@ export function AppShell({
               <AppContent
                 connectStorage={connectStorage}
                 subscribeStorage={subscribeStorage}
+                managedSession={managedSession}
                 useCases={useCases}
                 source={source}
                 providers={providers}
@@ -346,6 +350,7 @@ function AppContent({
   providers,
   connectStorage,
   subscribeStorage,
+  managedSession,
   identity,
   workspace: AppWorkspace,
 }: {
@@ -354,6 +359,7 @@ function AppContent({
   providers: readonly PodProvider[];
   connectStorage?: () => void;
   subscribeStorage?: (listener: () => void) => () => void;
+  managedSession: boolean;
   identity: AppIdentity;
   workspace: ComponentType<WorkspaceProps>;
 }) {
@@ -658,14 +664,13 @@ function AppContent({
           </p>
         )}
       </div>
-      {session.guest === true ? (
-        <div class="masthead-actions">
-          <button onClick={() => setGuestLoggingIn(true)}>{t("app.keepStudy")}</button>
-          <button onClick={() => setConfirmingDiscard(true)}>{t("app.discardGuest")}</button>
-        </div>
-      ) : (
-        <button onClick={handleLogout}>{t("app.logOut")}</button>
-      )}
+      <SessionActions
+        guest={session.guest === true}
+        managedSession={managedSession}
+        keepStudy={() => setGuestLoggingIn(true)}
+        discard={() => setConfirmingDiscard(true)}
+        logout={handleLogout}
+      />
     </div>
   );
 
@@ -702,6 +707,31 @@ function AppContent({
       </AppWorkspace>
     </ErrorBoundary>
   );
+}
+
+function SessionActions({
+  guest,
+  managedSession,
+  keepStudy,
+  discard,
+  logout,
+}: {
+  guest: boolean;
+  managedSession: boolean;
+  keepStudy: () => void;
+  discard: () => void;
+  logout: () => void;
+}) {
+  const { t } = useI18n();
+  if (guest) {
+    return (
+      <div class="masthead-actions">
+        <button onClick={keepStudy}>{t("app.keepStudy")}</button>
+        <button onClick={discard}>{t("app.discardGuest")}</button>
+      </div>
+    );
+  }
+  return managedSession ? null : <button onClick={logout}>{t("app.logOut")}</button>;
 }
 
 /** The theme and language choices above every screen. */
