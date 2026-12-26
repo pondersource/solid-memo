@@ -3,7 +3,7 @@
   "description": "Spaced-repetition flashcards that live in your own Solid pod.",
   "private": true,
   "license": "MIT",
-  "version": "8.19.1",
+  "version": "8.19.2",
   "homepage": "https://solid-memo.com/",
   "repository": {
     "type": "git",
