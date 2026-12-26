@@ -146,9 +146,8 @@ shapes of Markdown make the parser slow.
   is plain, as past `MAX_CHARS`, so no text costs more than time linear
   in its length.
   markdown-it reads most text in such time, but some shapes make it
-  read the rest of a text again and again: a block quote after each
-  line of a paragraph, or many link openers that are never closed. The
-  budget stops them whatever their shape. A text in
+  read the rest of a text again and again, such as a block quote after
+  each line of a paragraph. The budget stops them whatever their shape. A text in
   `decks/` takes at most about 2 units a character, and a list of
   one-word items about 11. So whatever a text holds, short or long, the
   parser reads it in a small multiple of the time such text of its

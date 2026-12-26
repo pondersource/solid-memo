@@ -15,7 +15,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "markdown-it": "^15.2.0",
+    "markdown-it": "^15.2.1",
     "markdown-it-cjk-friendly": "^3.0.0"
   }
 }

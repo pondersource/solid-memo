@@ -373,7 +373,7 @@ describe("parseMarkdown", () => {
     // The same with enough plain text after it to pay for it reads.
     expect(parseMarkdown(`${dense}\n${"a".repeat(1_000)}`)).not.toBeNull();
     // Link openers nested in few characters are past it too.
-    expect(parseMarkdown(`${"[".repeat(20)}a`)).toBeNull();
+    expect(parseMarkdown(`${"[".repeat(32)}a`)).toBeNull();
     // Short texts with a few blocks still read.
     const table = `|a|b|c|d|\n|-|-|-|-|\n${"|1|2|3|4|\n".repeat(3)}7`;
     const list = ["a", "b", "c", "d", "e", "f", "g"].map((item) => `- ${item}`).join("\n");
