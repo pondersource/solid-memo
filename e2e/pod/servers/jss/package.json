@@ -3,6 +3,6 @@
   "private": true,
   "description": "JavaScript Solid Server, installed into the end-to-end tests' image (e2e/pod/servers/jss/Dockerfile).",
   "dependencies": {
-    "javascript-solid-server": "0.0.234"
+    "javascript-solid-server": "0.0.235"
   }
 }
