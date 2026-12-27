@@ -104,7 +104,7 @@ the middle of its second, so it's off by half a second at most (a
 median of a minute or more counts as a minute). While those months
 recorded no time, the median is estimated from the pauses between
 answers, so the months are read in full. Without ETags (Node Solid
-Server), every month is read in full on every visit.
+Server before 6.1.0), every month is read in full on every visit.
 
 After a study session, the strip doesn't wait for the pod. Each answer
 and undo puts the figures the app already knows in the strip's cache
@@ -310,8 +310,8 @@ answers a day, on a development machine with the server on it:
 |---|---|---|---|---|---|---|---|
 | Community Solid Server 7 | 12 months | 36,500 | 36.8 MB | 2.4 s | 1.0 s | 0.07 s | 0.2 s (12 × 304) |
 | Community Solid Server 7 | All, 24 months | 73,000 | 73.6 MB | 4.5 s | 2.0 s | 0.14 s | 0.4 s (24 × 304) |
-| Node Solid Server 6 | 12 months | 36,500 | 13.4 MB | 1.1 s | 1.0 s | 0.07 s | 1.1 s (no ETag) |
-| Node Solid Server 6 | All, 24 months | 73,000 | 26.7 MB | 2.2 s | 2.0 s | 0.14 s | 2.1 s (no ETag) |
+| Node Solid Server 6.0.0 | 12 months | 36,500 | 13.4 MB | 1.1 s | 1.0 s | 0.07 s | 1.1 s (no ETag) |
+| Node Solid Server 6.0.0 | All, 24 months | 73,000 | 26.7 MB | 2.2 s | 2.0 s | 0.14 s | 2.1 s (no ETag) |
 
 Parsing costs about 27 µs an answer whatever the server writes.
 Community Solid Server writes every IRI in full, so it sends almost

@@ -628,10 +628,11 @@ applies the grade to the card's state as that document holds it
 its queue read it. A later grade could skip the read only on a write
 answered with the new ETag.
 
-None of the servers the tests measure does that. Community Solid
-Server 6, 7 and 8 (with ACP too) and Pivot answer a PATCH with 205 and
-no ETag. node-solid-server sends no ETag at all, and Nextcloud none on
-a write. JavaScript Solid Server couldn't be measured. So each later
+Of the servers the tests measure, only node-solid-server does that,
+from 6.1.0: there a later grade is one PATCH. Community Solid Server 6,
+7 and 8 (with ACP too) and Pivot answer a PATCH with 205 and no ETag.
+node-solid-server 5 answers with a weak one, and Nextcloud with none.
+JavaScript Solid Server couldn't be measured. So on those each later
 grade reads the document again, whole. On a 412 (another device's
 grade since), it's read once more and the grade applied to the state
 it holds then, building on that grade.

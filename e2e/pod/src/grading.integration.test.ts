@@ -222,12 +222,14 @@ describe.each(SERVERS)("grading on $name", ({ url: server }) => {
     requests.length = 0;
     const graded = await here.grade(a!, 5);
     // Edited as the queue read it, where the server enforces If-Match: refused (412), read again and graded again.
+    // node-solid-server finds no decimal to delete spelled as it served it (409), so there the edit is sent once more.
     if ((await preconditionsOf(server)).edits)
-      expect(requests.filter(ofReviews(deck)).map((r) => `${r.method} ${r.status}`)).toEqual([
-        "PATCH 412",
-        "GET 200",
-        expect.stringMatching(/^PATCH 20\d$/),
-      ]);
+      expect(
+        requests
+          .filter(ofReviews(deck))
+          .map((r) => `${r.method} ${r.status}`)
+          .join(", "),
+      ).toMatch(/^PATCH 412, GET 200, (PATCH 409, )?PATCH 20\d$/);
     // Three grades of it in all, each built on the one before.
     expect(graded.repetitions).toBe(3);
     const stored = (await page().useCases.listDeckReviewStates(deck)).sm2;

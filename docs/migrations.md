@@ -684,7 +684,7 @@ flowchart TD
   write over it. That's so for a document any save wrote too, as both
   stamp their formats, so updating is the user's choice.
 
-On a server that ignores `If-Match` (node-solid-server), a write can't
+On a server that ignores `If-Match` (node-solid-server before 6.1.0), a write can't
 be held to the version read. A change another device makes between the
 update's read and its write is kept by a PATCH, which changes only the
 update's triples (and fails when a triple it deletes is gone). The PUT
@@ -735,7 +735,7 @@ file and shared access, and checks that:
 
 On Community Solid Server 6, whose ETags are to the second, the
 update's test of a change made "elsewhere" waits for the next second.
-On node-solid-server, which ignores `If-Match`, the tests of such a
+On node-solid-server 5, which ignores `If-Match`, the tests of such a
 change are skipped. The tests start a Community Solid Server in memory;
 `SOLID_SERVER_URL` points them at another server that lets anyone read
 and write. `npm test` doesn't run them.
@@ -1011,7 +1011,7 @@ flowchart TD
 - **Progress.** The deck page shows every step and a progress bar in
   place of the offer.
 
-On a server that ignores `If-Match` (node-solid-server), the cards' PUT
+On a server that ignores `If-Match` (node-solid-server before 6.1.0), the cards' PUT
 can't be held to the plan's read: a card another device edited in
 between is written over.
 

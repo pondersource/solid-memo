@@ -2081,7 +2081,7 @@ sequenceDiagram
   same second as Solid Memo read it is taken for unchanged until it
   changes again (7 stamps milliseconds). The same holds for `If-Match`
   (below).
-- **A pod without ETags gains nothing.** node-solid-server (5.x, 6.0.0)
+- **A pod without ETags gains nothing.** node-solid-server before 6.1.0
   gives no ETag on a read, so nothing is kept, and every visit reads
   everything.
 - The [format update](migrations.md#the-pod-migration) doesn't write the
@@ -2635,10 +2635,14 @@ by one.
   edit or delete of it there still sends its `If-Match`. A read
   without a strong ETag has no precondition to lose: an edit of it is
   still written again without `If-Match`, and deleted without one.
-  node-solid-server gives no ETag on a read and ignores `If-Match`;
+  node-solid-server before 6.1.0 gives no ETag on a read and ignores
+  `If-Match`;
   5.7.4 ignores `If-None-Match: *` too, which 5.8.8 and 6.0.0 enforce.
   There no edit is conditional: a PATCH still keeps a change made
-  elsewhere, a large edit's PUT doesn't. Community Solid Server 6's
+  elsewhere, a large edit's PUT doesn't. From 6.1.0 it gives strong
+  ETags, on a write's answer too, and enforces `If-Match`, but checks it
+  before it locks the document, so two writes at the same moment can
+  both pass. Community Solid Server 6's
   whole-second ETags miss a change made in the same second as the read
   (as in the digest). The end-to-end tests hold all of this against
   real servers, that one included ([testing.md](testing.md)).
