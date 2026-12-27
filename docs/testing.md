@@ -263,13 +263,15 @@ write: a contributor keeps no real data in it, and stops it when done.
 The tests ask each server what it enforces
 ([serverTraits.ts](../e2e/pod/src/serverTraits.ts)):
 
-- **node-solid-server** gives no ETag (nor a modification time) on a
+- **node-solid-server** 5 gives no ETag (nor a modification time) on a
   read and ignores `If-Match`, so the test that proves an edit is
   refused is skipped. Without ETags no
   [digest](data-model.md#the-digest) is kept: the test of two pages
   learning at once is skipped, and the others check that every visit
   reads everything. (5.7.4 ignored `If-None-Match: *` on a PUT too;
-  5.8.8 and 6.0.0 enforce it.) Its parser knows no SPARQL-style
+  5.8.8 and 6.0.0 enforce it.) From 6.1.0 it gives strong ETags and
+  enforces `If-Match`, so nothing is skipped on 6 for that. The parser
+  of both knows no SPARQL-style
   `PREFIX` directive, so no one can patch such a document there, and the
   documents an update's tests write by hand
   use `@prefix` ([migrations.md](migrations.md#the-pod-migration)). Its
@@ -284,7 +286,7 @@ The tests ask each server what it enforces
   tests of an update whose write a change made elsewhere refuses wait
   for the next second before making that change where the server's ETag
   doesn't change on every edit, and so run there too
-  (on node-solid-server they're skipped).
+  (on node-solid-server 5 they're skipped).
 
 Every skip says why, and everything else runs on every server. A test
 skips only where the server does something the Solid Protocol allows and

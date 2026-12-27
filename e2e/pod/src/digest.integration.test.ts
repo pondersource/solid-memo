@@ -9,7 +9,7 @@
  * what a visit learns is written to digest.ttl, and the next visit,
  * a new page with nothing in memory, asks the pod only whether each
  * document changed. Runs against each server globalSetup.ts starts.
- * node-solid-server (5.x, 6.0.0) gives no ETag on a read, so there nothing can
+ * node-solid-server before 6.1.0 gives no ETag on a read, so there nothing can
  * be known to be unchanged: nothing is kept, every visit reads all, and
  * the counts are the same. Community Solid Server 6 gives an ETag that an
  * edit in the same second keeps: these tests edit within the second, so

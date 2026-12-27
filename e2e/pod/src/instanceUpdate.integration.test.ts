@@ -14,9 +14,10 @@
  * docs/testing.md). Each outdated document is updated on its own, in one
  * write held to the version it was read at; a document that cannot be
  * updated stays as it was, the rest go on. What a server does with
- * preconditions is asked of it, not assumed: node-solid-server gives no
- * ETag on a read and ignores If-Match, so there a write follows a read of
- * the document, and a change made between the two is not seen. "Byte for
+ * preconditions is asked of it, not assumed: node-solid-server before
+ * 6.1.0 gives no ETag on a read and ignores If-Match, so there a write
+ * follows a read of the document, and a change made between the two is
+ * not seen. "Byte for
  * byte" is what the server serves for a document asked for as the app
  * asks (Accept: text/turtle), before and after.
  */
