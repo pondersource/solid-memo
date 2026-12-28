@@ -231,3 +231,11 @@ path = ["apps/web/public/storage/rs.js", "apps/web/public/storage/rs.js.LICENSE.
 precedence = "override"
 SPDX-FileCopyrightText = ["2013 remoteStorage contributors", "Feross Aboukhadijeh and contributors", "Inrupt Inc. and contributors"]
 SPDX-License-Identifier = "MIT AND BSD-3-Clause"
+
+# The stand-in for rs.js in the storage tests, an exact copy of
+# https://github.com/pondersource/unhosted-app-test-suite/tree/main/rs-stub.
+[[annotations]]
+path = ["e2e/journeys/storage/rs-stub/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 PonderSource contributors"
+SPDX-License-Identifier = "MIT"

@@ -80,11 +80,12 @@ export const INSTALL_SCRIPTS: Record<string, string> = {
 
 /**
  * Each directory npm installs a package-lock.json from: the workspace's root,
- * each end-to-end test server, and the Renovate the Pending updates workflow
+ * each end-to-end test server, the storage tests' among them, and the Renovate the Pending updates workflow
  * runs. A test checks that no other package-lock.json is in the repository.
  */
 export const LOCKFILE_DIRS = [
   ".",
+  "e2e/journeys/storage",
   "e2e/pod/servers/jss",
   "e2e/pod/servers/nss/5",
   "e2e/pod/servers/nss/6",

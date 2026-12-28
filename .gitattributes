@@ -32,4 +32,5 @@ packages/adapters/shacl/node/deckLibrary.golden.txt linguist-generated
 scripts/requirements-*.txt linguist-generated
 package-lock.json linguist-generated
 e2e/pod/servers/**/package-lock.json linguist-generated
+e2e/journeys/storage/package-lock.json linguist-generated
 .devcontainer/devcontainer-lock.json linguist-generated

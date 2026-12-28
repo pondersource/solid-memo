@@ -64,3 +64,9 @@ with a merge commit. The commit rules allow a merge from upstream, and no other.
   new page gets a kind in `docs/docs.ttl`.
 - **Spelling** is American English; `npm run lint:spelling`, part of
   `npm run check`, checks Markdown, `en.json` and `docs/docs.ttl` ([docs/style.md](docs/style.md#language)).
+- **Storage tests**: `npm run test:storage -w @solid-memo/e2e-journeys` runs
+  the built app in Chromium, most of it with a stand-in for rs.js
+  ([its README](e2e/journeys/storage/rs-stub/README.md)). It needs
+  `npm ci --prefix e2e/journeys/storage`, `npm run browsers` and
+  `npx turbo run build --filter=@solid-memo/web` first
+  ([docs/testing.md](docs/testing.md#user-journeys)).

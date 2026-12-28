@@ -29,6 +29,7 @@
       // Kept byte for byte as their authors publish them.
       "!packages/lib/vocab/vendor",
       "!apps/web/public/storage",
+      "!e2e/journeys/storage/rs-stub",
       // Turtle and its published versions, formatted by `npm run format:turtle`.
       "!decks",
       "!ns",

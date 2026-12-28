@@ -208,7 +208,7 @@ export { expect };
  * What every context gets: Math.random seeded, requests to any host
  * but localhost or 127.0.0.1 refused, and each page's heartbeat.
  */
-async function instrument(context: BrowserContext, found: Diagnostics): Promise<void> {
+export async function instrument(context: BrowserContext, found: Diagnostics): Promise<void> {
   await context.addInitScript(seedRandom, found.seed);
   await context.exposeBinding(HEARTBEAT, ({ page }, frames: number) =>
     pulses.get(found)!.beat(pageNames.get(page) ?? page.url(), frames, Date.now()),
@@ -229,7 +229,7 @@ async function instrument(context: BrowserContext, found: Diagnostics): Promise<
  * What every page reports to diagnostics.json, under `name`: its console,
  * its errors, its failed requests, and whether it crashed or closed.
  */
-function watch(page: Page, found: Diagnostics, name: string): void {
+export function watch(page: Page, found: Diagnostics, name: string): void {
   pageNames.set(page, name);
   page.on("crash", () =>
     found.pageEvents.push({ page: name, event: "crash", at: new Date().toISOString() }),

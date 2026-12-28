@@ -15,6 +15,9 @@ takes, logging in to a Community Solid Server 7 started in Docker
   the seeded random, the app's own text (`strings.ts`), so a
   journey finds a button by what the user reads, and the accessibility
   check each step ends with (`accessibility.ts`).
+- `storage/`: the storage tests, with a stand-in for rs.js and one with
+  the real one, on a remoteStorage server without Docker
+  (`storage.config.ts`).
 - `css/`: the Community Solid Server behind TLS (`compose.yml`).
 
 It exports nothing; no package may import it.
@@ -33,6 +36,8 @@ From the root:
 npx turbo run build --filter=@solid-memo/web   # the app the journeys drive
 npm run journeys                               # every journey, against a server started in Docker
 npm run journeys -- -g smoke                   # the journeys whose title matches
+npm ci --prefix e2e/journeys/storage           # once, the remoteStorage server of the storage tests
+npm run test:storage -w @solid-memo/e2e-journeys   # the storage tests, without Docker
 npx turbo run typecheck test --filter=@solid-memo/e2e-journeys   # the harness's own tests, without Docker or a browser
 ```
 
