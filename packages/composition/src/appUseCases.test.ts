@@ -442,6 +442,35 @@ describe("createAppUseCases", () => {
     );
   });
 
+  it("asks no server whether anyone may read the adapter's documents", async () => {
+    const adapter = "https://flashcards.storage.pondersource.invalid/";
+    const pod = podAt(adapter);
+    const sent = podsNetwork({ [adapter]: pod });
+    login.webId = `${adapter}profile/card#me`;
+    await put(
+      pod,
+      `${adapter}profile/card`,
+      `<${login.webId}> <http://www.w3.org/ns/pim/space#storage> <${adapter}>; <http://www.w3.org/ns/solid/terms#privateTypeIndex> <${adapter}settings/privateTypeIndex>.`,
+    );
+    await put(
+      pod,
+      `${adapter}settings/privateTypeIndex`,
+      "<> a <http://www.w3.org/ns/solid/terms#TypeIndex>, <http://www.w3.org/ns/solid/terms#UnlistedDocument>.",
+    );
+    const useCases = createAppUseCases({
+      ...options,
+      indexedDB: undefined,
+      moduleStorage: () => ({
+        storageSources: () => [{ webId: login.webId!, root: adapter }],
+        identityFor: () => login.webId,
+      }),
+    });
+    const { indexes } = await useCases.getRegistrationOptions({ webId: login.webId });
+    expect(indexes.map(({ readableByAnyone }) => readableByAnyone)).toEqual([false]);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.filter(({ credentials }) => credentials === "omit")).toEqual([]);
+  });
+
   it("keeps a guest's study in memory, every write checked against the shapes the site publishes", async () => {
     const useCases = createAppUseCases({ ...options, indexedDB: undefined });
     expect(await useCases.startGuest("My study")).toEqual(GUEST_SESSION);
