@@ -14,6 +14,8 @@ async function connect(app: App, server: string, account: CssAccount) {
       origin: new URL(process.env.JOURNEY_APP_URL).origin,
     });
   await page.goto("./");
+  // The widget is folded up until it is asked for.
+  await page.locator(".rs-box-initial").click();
   await page.locator(".rs-choose-solid").click();
   await page.locator("[name=rs-provider-address]").fill(server);
   await page.locator(".rs-solid-connect").click();
