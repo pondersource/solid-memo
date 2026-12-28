@@ -614,8 +614,9 @@ workflow's, so no run's `prepare` job starts between another run's
 newer one replaces it, and whichever goes ahead releases the tip. A run
 that can't release, such as the one CI's run on a release commit
 starts, takes a group of its own, so it never replaces a run waiting
-to release. A fork, or a copy without the deploy key, runs the workflow
-and releases nothing.
+to release. In a fork the jobs are skipped: it has upstream's release
+commits but not their tags. A copy of the repository without the deploy
+key runs the workflow and releases nothing.
 
 A release made by mistake isn't taken back
 ([below](#when-a-release-fails)); the next version fixes the mistake.

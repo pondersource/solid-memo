@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { InstanceRepository } from "@solid-memo/application/ports/pod";
+import { routedFetch } from "@solid-memo/solid/routedFetch";
 
 /** The module's native documents and any earlier adapter records, kept in place. */
 export interface ModuleStorageSources {
@@ -12,6 +13,22 @@ export interface ModuleStorageSources {
 
 /** The selected module can change when a widget connection is restored. */
 export type ModuleStorage = () => Partial<ModuleStorageSources> | undefined;
+
+/** The adapter's documents have addresses here, which no server has: only the module's own fetch reads them. */
+const ADAPTER_ORIGIN = "https://flashcards.storage.pondersource.invalid/";
+
+/**
+ * A fetch as no one, which is refused the adapter's documents without a
+ * request: they are in the user's connected storage, where nobody else
+ * reads them, and their addresses lead to no server.
+ */
+export function asNoOneOutsideAdapter(anonymous: typeof globalThis.fetch): typeof globalThis.fetch {
+  return routedFetch({
+    origin: ADAPTER_ORIGIN,
+    local: async () => new Response(null, { status: 403 }),
+    remote: anonymous,
+  });
+}
 
 /** Roots granted to this module, including an existing adapter's virtual Pod. */
 export function moduleStorageRoots(module: ModuleStorage | undefined): string[] {

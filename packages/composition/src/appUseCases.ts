@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  asNoOneOutsideAdapter,
   createModuleInstanceRepository,
   moduleStorageRoots,
   type ModuleStorage,
@@ -189,8 +190,13 @@ export function createAppUseCases({
    * anyone may name. Its storages, which a refused token is checked
    * against while a request as the user is under way (ownStorages), are
    * read with it unpaced, so that request never waits on its own server.
+   * The connected storage's own documents are refused it, unsent.
    */
-  const noOneUnpaced = withReadDeadline(anonymousFetch, READ_DEADLINE_MS, WHOLE_READ_MS);
+  const noOneUnpaced = withReadDeadline(
+    asNoOneOutsideAdapter(anonymousFetch),
+    READ_DEADLINE_MS,
+    WHOLE_READ_MS,
+  );
   const noOneFetch = rateLimits.pace(noOneUnpaced);
   /**
    * What is read outside the user's storages as no one, each document
