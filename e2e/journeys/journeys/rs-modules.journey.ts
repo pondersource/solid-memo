@@ -102,8 +102,8 @@ test("@reload @rs-modules widget and flashcards module retain native Solid docum
   } finally {
     await anyone.dispose();
   }
-  if (!(await fresh.page.locator(".rs-box-connected .rs-disconnect").isVisible()))
-    await fresh.page.locator(".rs-widget-icon").click();
+  // Folded up again by the clicks on the page since it connected.
+  await fresh.page.locator(".rs-widget.rs-closed .rs-main-logo:visible").click();
   await fresh.page.locator(".rs-box-connected .rs-disconnect").click();
   await expect(
     fresh.page.getByRole("button", { name: "Connect storage", exact: true }),
