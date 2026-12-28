@@ -14,7 +14,7 @@
 # keeps the server on 7.
 services:
   tls:
-    image: caddy:2.11.9@sha256:0c2243efcf437ab7f7a978f1027fcf0d4f9be8a75df27b1b3fbc5dbe0ffa8cf0
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
     environment: { E2E_PORT: "${E2E_PORT:?}" }
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro"]
@@ -28,7 +28,7 @@ services:
     mem_limit: 256m
     pids_limit: 256
   server:
-    image: solidproject/community-server:7.3.0@sha256:58073541889f0cd113dc482b4ddbb834bcd39463dc077d49fd1cf9f55337c4b6
+    image: solidproject/community-server:7.3.1@sha256:93a1c84f40c8e6091cf4a845f9ed1929db95b416783530c9c0ac86f998f8ea84
     command: ["-c", "/config/atomic-file.json", "-f", "/data", "-b", "https://127.0.0.1:${E2E_PORT:?}/", "-l", "info"]
     volumes: ["./atomic-file.json:/config/atomic-file.json:ro"]
     network_mode: "service:tls"

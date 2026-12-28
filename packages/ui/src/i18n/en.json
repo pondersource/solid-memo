@@ -32,6 +32,10 @@
     "translationUnstated": "Translation, its language not chosen",
     "remove": "Remove the {language} text",
     "removeUnstated": "Remove this translation",
+    "moreTranslations": {
+      "one": "And {count} more language, not shown here, kept as it is.",
+      "other": "And {count} more languages, not shown here, kept as they are."
+    },
     "field": {
       "deckName": "the deck's name",
       "description": "the description",
@@ -101,7 +105,11 @@
     "advisory": "Read more in the {link}.",
     "advisoryLink": "security advisory {id}",
     "opensInNewTab": "(opens in a new tab)",
-    "reportMistake": "Report a mistake"
+    "reportMistake": "Report a mistake",
+    "moreDecks": {
+      "one": "And {count} more deck, not listed here.",
+      "other": "And {count} more decks, not listed here."
+    }
   },
   "footer": {
     "createdBy": "Created by {author}",
@@ -304,6 +312,18 @@
     "picks": {
       "one": "Chosen {count} time",
       "other": "Chosen {count} times"
+    },
+    "earlier": {
+      "one": "{count} earlier wrong option, not listed here.",
+      "other": "{count} earlier wrong options, not listed here."
+    },
+    "more": {
+      "one": "And {count} more wrong option, not listed here.",
+      "other": "And {count} more wrong options, not listed here."
+    },
+    "moreIssues": {
+      "one": "And {count} more thing worth a look, not listed here.",
+      "other": "And {count} more things worth a look, not listed here."
     }
   },
   "cardCreator": {
@@ -334,6 +354,7 @@
     "continue": "Continue",
     "finished": "You have finished this course. Its cards are in your deck, to study like any other. Find what to learn next in the deck library.",
     "backToDecks": "Back to decks",
+    "paused": "This course is paused with its deck. Resume the deck in your deck list to go on where you stopped.",
     "chapterCompleted": "Well done! You have completed {chapter}.",
     "courseCompleted": "Congratulations! That was the last chapter: you have completed the whole course.",
     "continueOrStop": "Go on with the next chapter when you are ready, or stop here for now: your progress is kept. Meanwhile, you can add decks from the deck library and study them too.",
@@ -417,6 +438,10 @@
     "characterReference": "{source} shows as the character it names. Write \\{source} to show it as typed.",
     "notOneParagraph": "This card's back is one of the options of a question: keep it to one paragraph, as the others are.",
     "dashHeading": "A line with --- right under it shows as a heading. For a line across instead, leave a blank line before the ---; for a heading, start the line with ##.",
+    "more": {
+      "one": "And {count} more problem, not listed here.",
+      "other": "And {count} more problems, not listed here."
+    },
     "noText": "This shows no text as Markdown."
   },
   "multipleChoice": {
@@ -429,17 +454,40 @@
   "dataCheckNotice": {
     "region": "Data check",
     "heading": "Some data in {name} is not in the format Solid Memo expects.",
-    "blockInstance": "Solid Memo will not use this instance until it is repaired.",
+    "blockInstance": "Solid Memo will not use this instance until that data is fixed.",
     "restKeepsWorking": "The rest keeps working.",
     "setAside": {
-      "one": "{names} is set aside until repaired; the rest keeps working.",
-      "other": "{names} are set aside until repaired; the rest keeps working."
+      "one": "{names} is set aside until its data is fixed; the rest keeps working.",
+      "other": "{names} are set aside until their data is fixed; the rest keeps working."
+    },
+    "setAsideMore": {
+      "one": "and {count} more",
+      "other": "and {count} more"
     },
     "keepsWorking": "Solid Memo keeps working with it.",
-    "arrangementSetAside": "The deck list cannot be rearranged until its arrangement is repaired.",
+    "arrangementSetAside": "The deck list cannot be rearranged until its arrangement is fixed.",
     "policyHint": "What happens with invalid data is set in {preferences}.",
     "preferences": "Preferences",
-    "repair": "Repair"
+    "leftAsItIs": "Solid Memo leaves this data as it is: it must be fixed outside the app, with another tool."
+  },
+  "dataCheckLists": {
+    "problems": "The problems, document by document",
+    "moreDocuments": {
+      "one": "And {count} more document, not listed here.",
+      "other": "And {count} more documents, not listed here."
+    },
+    "moreEntries": {
+      "one": "And {count} more subject or document, not listed here.",
+      "other": "And {count} more subjects or documents, not listed here."
+    },
+    "moreResults": {
+      "one": "And {count} more result, not listed here.",
+      "other": "And {count} more results, not listed here."
+    },
+    "showMore": {
+      "one": "Show {count} more",
+      "other": "Show {count} more"
+    }
   },
   "unclaimedDecks": {
     "region": "Decks to confirm",
@@ -513,18 +561,19 @@
     "startCourseNamed": "Start the course {course}",
     "courseProgress": "Chapters done",
     "loading": "Loading decks…",
-    "setAside": "Set aside: its data needs repair",
+    "setAside": "Set aside: its data needs fixing",
     "heading": "Decks",
     "deckCount": {
       "one": "{count} deck",
       "other": "{count} decks"
     },
-    "empty": "No decks yet. Create your first deck below, or import one from the deck library.",
+    "empty": "No decks yet. Add one from the deck library above, or create your own.",
     "createButton": "Create deck",
     "libraryLink": "Deck library",
+    "addDeck": "Add deck",
     "emptyGroup": "Nothing in this group yet.",
-    "readOnly": "A newer version of Solid Memo arranged these decks, so they cannot be rearranged here. Reload the page to get the latest version.",
-    "arrangementSetAside": "The arrangement of these decks has invalid data, so they cannot be rearranged until it is repaired.",
+    "readOnly": "A newer version of Solid Memo arranged these decks, so they cannot be rearranged here. Use a newer version of Solid Memo instead.",
+    "arrangementSetAside": "The arrangement of these decks has invalid data, so they cannot be rearranged until it is fixed.",
     "newGroupName": "New group",
     "groupName": "Group name",
     "saveName": "Save name",
@@ -560,7 +609,41 @@
     "continueCourse": "Continue course",
     "fromHost": "from {host}",
     "newerRelease": "New release",
-    "fromLink": "Add from a link"
+    "fromLink": "Add from a link",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused",
+    "pausedUntil": "Paused until {day}",
+    "courseCompleted": "Course completed"
+  },
+  "dialog": {
+    "close": "Close"
+  },
+  "pauseDeck": {
+    "heading": "Pause {deck}",
+    "intro": "Its cards stay out of your daily study and its counts until it resumes. Your progress is kept, and nothing about its cards changes.",
+    "until": "Pause it",
+    "untilResumed": "Until I resume it",
+    "resumeOn": "Until a day:",
+    "day": "Day to resume on",
+    "dayInvalid": "Choose a day after today.",
+    "outlookOn": "If you resume on {day}, you’ll likely still remember about {percent} of this deck.",
+    "outlookAfter": "After {days} days, you’ll likely still remember about {percent} of this deck.",
+    "nothingStudied": "Nothing in this deck has been studied yet, so there is nothing to forget.",
+    "pause": "Pause"
+  },
+  "comeback": {
+    "label": "Welcome back",
+    "left": "Welcome back to {deck}. About {percent} of it is probably still there.",
+    "waiting": {
+      "one": "{count} review is waiting.",
+      "other": "{count} reviews are waiting."
+    },
+    "days": {
+      "one": "At its daily limit, that’s one day’s work.",
+      "other": "At its daily limit, they’re spread over {count} days."
+    },
+    "feelNew": "Cards learned shortly before the pause may feel new again: that’s expected."
   },
   "studyPace": {
     "startSmall": "Every new card comes back for reviews in the days that follow, so a high number now piles up reviews later. Better to start small and be consistent: you can always raise it."
@@ -652,6 +735,40 @@
     "close": "Close",
     "highlight": {}
   },
+  "dailyMessage": {
+    "label": "Message of the day",
+    "dismiss": "Hide for today",
+    "link": {
+      "donate": "How donations are used",
+      "discussions": "Discussions",
+      "repository": "Source code"
+    },
+    "message": {
+      "donate": "If you find Solid Memo valuable, you may donate to its maintainer.",
+      "discussions": "Have an idea for Solid Memo? Share it in the community's discussions.",
+      "star": "Do you like Solid Memo? A star on its source code helps others find it.",
+      "noServers": "Did you know? Solid Memo has no servers of its own: what you study stays in your Pod, or in this browser while you're a guest.",
+      "undo": "Did you know? Pressed the wrong button while studying? U takes your last answer back.",
+      "pause": "Did you know? Pause, in a deck's menu, sets the deck aside for a trip or an exam, and your progress stays.",
+      "reportMistake": "Did you know? Report a mistake, under a library card, opens a report with the deck and the card filled in.",
+      "courses": "Did you know? The deck library has courses as well as decks.",
+      "statistics": "Did you know? Statistics shows how your study is going, deck by deck."
+    }
+  },
+  "cramSuggestion": {
+    "label": "Leeches to cram",
+    "dismiss": "Hide for today",
+    "text": {
+      "one": "You have {count} leech: a card you keep forgetting.",
+      "other": "You have {count} leeches: cards you keep forgetting."
+    },
+    "hint": "Practice now, as often as you like. Cramming doesn't affect when your cards are next due.",
+    "link": "Cram the leeches",
+    "doneLabel": "Leeches crammed",
+    "done": "Cram complete!",
+    "doneText": "You went through every leech. Well done! Your due dates stay as they were.",
+    "again": "Cram again"
+  },
   "deckPreferences": {
     "loading": "Loading preferences…",
     "heading": "Preferences: {deck}",
@@ -725,6 +842,12 @@
       "stopped": "Pictures from {host} are hidden again."
     }
   },
+  "authorNames": {
+    "more": {
+      "one": "and {count} more",
+      "other": "and {count} more"
+    }
+  },
   "deckProvenance": {
     "by": "By {authors}",
     "updated": "Updated {date}"
@@ -735,13 +858,14 @@
     "studyLabel": "Study {deck}",
     "studyButton": "Study"
   },
-  "instanceBar": {
+  "masthead": {
+    "label": "Instance",
     "statistics": "Statistics",
+    "studio": "Studio",
+    "menu": "Menu",
     "preferences": "Preferences",
-    "switch": "Switch instance",
-    "inBrowser": "Kept in this browser",
     "openInPod": "Open in your Pod",
-    "label": "Instance"
+    "switch": "Switch instance"
   },
   "instanceCreator": {
     "heading": "New Solid Memo instance",
@@ -773,7 +897,9 @@
     "deleted": "Deleted the instance \"{name}\".",
     "removed": "Removed the instance \"{name}\" from your list.",
     "outsidePod": "Outside your Pod, so Solid Memo cannot delete it.",
-    "listFull": "Solid Memo lists at most {limit} instances, so yours may not all be here."
+    "listFull": "Solid Memo lists at most {limit} instances, so yours may not all be here.",
+    "inBrowser": "Kept in this browser",
+    "openInPod": "Open in your Pod"
   },
   "keptFolder": {
     "text": "Solid Memo deleted its own data and kept {link}: another app put files there.",
@@ -945,6 +1071,10 @@
       "one": "{count} source",
       "other": "{count} sources"
     },
+    "sourcesMore": {
+      "one": "And {count} more source, not listed here.",
+      "other": "And {count} more sources, not listed here."
+    },
     "import": "Import this deck",
     "importing": "Importing…",
     "preview": "Preview",
@@ -1060,6 +1190,14 @@
     },
     "removedCards": "Cards the update removes",
     "retiredCards": "Cards the update retires",
+    "moreCards": {
+      "one": "And {count} more card, not listed here.",
+      "other": "And {count} more cards, not listed here."
+    },
+    "moreNotes": {
+      "one": "And the notes of {count} more release, not listed here.",
+      "other": "And the notes of {count} more releases, not listed here."
+    },
     "releaseNote": "Release {version}: {notes}",
     "update": "Update to release {version}",
     "updating": "Updating…"
@@ -1067,36 +1205,19 @@
   "migrationNotice": {
     "region": "Format update",
     "heading": "Your data needs a format update.",
-    "stored": {
-      "one": "{outdated} is stored in an older format.",
-      "other": "{outdated} are stored in an older format."
-    },
-    "writes": "Solid Memo now writes {formats}.",
-    "howItWorks": "Updating brings each document up to date on its own, where it is, one after another, each in a single write that your Pod makes whole or not at all. Every document can be read throughout, updated or not; one that cannot be updated now is left as it is, and you can try again. Every address stays the same; deck names, card text, directions, your review history and your settings stay as they are.",
+    "body": "Solid Memo now stores some of your data in a newer way. Your cards, review history and settings stay as they are, and nothing changes until you start the update.",
+    "whatsNew": "What the new formats add",
     "newDescriptions": "A deck without a description gets a short one you can change.",
     "listAnd": "{rest} and {last}",
-    "instanceRecord": "the instance record",
-    "instanceCatalogue": "the instance's catalog",
-    "yourPreferences": "your preferences",
-    "deckEntries": {
-      "one": "{count} deck entry",
-      "other": "{count} deck entries"
-    },
     "reviewStates": {
       "one": "{count} review state",
       "other": "{count} review states"
     },
-    "inDecks": {
-      "one": "one deck",
-      "other": "{count} decks"
-    },
-    "countIn": "{what} in {decks}",
-    "instanceFormat": "instance format {version}",
-    "catalogueFormat": "a catalog of each instance's decks, which other apps read as a DCAT catalog",
-    "preferencesFormat": "preferences format {version}, which records {added}",
-    "deckFormat": "deck format {version}, which {added}",
-    "cardFormat": "card format {version}, which {added}",
-    "reviewFormat": "review-state format {version}, which {added}",
+    "catalogueFormat": "Solid Memo now keeps a catalog of each instance's decks, which other apps read as a DCAT catalog.",
+    "preferencesFormat": "The preferences format now records {added}.",
+    "deckFormat": "The deck format now {added}.",
+    "cardFormat": "The card format now {added}.",
+    "reviewFormat": "The review-state format now {added}.",
     "deckAdded": {
       "direction": "states which way a deck is studied",
       "dcat": "describes decks with the DCAT and SKOS standards",
@@ -1462,30 +1583,19 @@
     "private": "Private type index",
     "privateCreated": "Private type index (will be created)",
     "public": "Public type index",
-    "publicCreated": "Public type index (will be created)"
-  },
-  "repair": {
-    "removeConfirm": "Remove <{url}> from your pod? This cannot be undone.",
-    "canRepair": "Solid Memo can repair these:",
-    "repairing": "Repairing…",
-    "repairButton": {
-      "one": "Repair {count} problem",
-      "other": "Repair {count} problems"
-    },
-    "needDecision": "These need your decision: fix them in the document, or remove them.",
-    "problem": "{subject} in {document}: {messages}",
-    "removeButton": "Remove",
-    "fullReport": "The full report",
-    "action": {
-      "describeDeck": "Give the deck the default description",
-      "directDeck": "Study the deck front to back",
-      "dropSnapshot": "Drop the review's half-written undo snapshot",
-      "recomputeDue": "Recompute the review's due day",
-      "nameAgent": "Name the person or organization after their address",
-      "dropDanglingMembers": "Drop the links to decks and groups that are gone",
-      "dropUnreadableDate": "Drop the dates Solid Memo can't read",
-      "removeSubject": "Remove it"
-    }
+    "publicCreated": "Public type index (will be created)",
+    "both": "Private and public type index",
+    "recommended": "Recommended",
+    "holdsInstances": "Already lists Solid Memo instances.",
+    "linkedAsBoth": "Your profile links it as both your private and your public type index, so it isn't clear who may read it.",
+    "typedPublic": "It says it is a public type index.",
+    "typedPrivate": "It says it is a private type index.",
+    "hiddenPublic": "Only you can read it, so other apps won't find what is registered in it.",
+    "exposedPrivate": "Anyone can read it, so everything registered in it can be seen by anyone.",
+    "another": "Another type index in your Pod",
+    "anotherUrl": "Address of the type index",
+    "anotherHint": "It must be in your Pod and say it is a type index. Solid Memo links it from your profile if it isn't already.",
+    "publicMeans": "Public: anyone can see that this instance exists, its name and where it is. Who can open it is still decided by its access settings."
   },
   "retiredCards": {
     "showToggle": "Show retired cards",
@@ -1615,7 +1725,7 @@
       "DeckPlace": "This deck's entry is not in its instance's catalog, or it names a document at an address no deck's documents may have, such as another resource's access control or one of the instance's own documents. Solid Memo does not use it.",
       "DateTimeRange": "Solid Memo can't read this date: it is too far in the future or the past, or longer than a date-time is, so it reads as no date.",
       "FormatVersionRange": "No format of Solid Memo has this version: it is below 1, so Solid Memo can't read the subject.",
-      "ResultLimit": "This subject has more results in one check than Solid Memo lists: it shows the 1,000 most severe. Repair those, and the check finds the rest."
+      "ResultLimit": "This subject has more results in one check than Solid Memo lists: it shows the 1,000 most severe. Fix those, and the check finds the rest."
     }
   },
   "webIdDocument": {
@@ -1638,14 +1748,23 @@
     "developerModeOff": "Developer mode is off. Turn it on in {preferences} to check this instance against Solid Memo's shapes.",
     "preferencesLink": "Preferences",
     "checkingData": "Checking this instance's data…",
-    "deckSetAside": "This deck is set aside: its data does not conform. Repair it above to use it again.",
+    "deckSetAside": "This deck is set aside: its data does not conform. It must be fixed outside Solid Memo before the deck can be used again.",
     "checkFailed": "Could not check this instance's data: {error}",
     "checkFailedHeld": "Until the check can be made, Solid Memo holds back what it would while checking. To use the data unchecked, choose “Warn only” in {preferences}.",
     "developerTools": "Developer tools",
     "validateInstance": "Validate this instance",
     "loadingCourse": "Loading the course…",
     "tryChooseInstance": "Which instance should {deck} open in?",
+    "tryReleaseChooseInstance": "Which instance should the deck published on {host} open in?",
     "triedUnknown": "The deck that link leads to is not in the library. Here is what the library has."
+  },
+  "podWait": {
+    "asked": "The server {host} asked Solid Memo to slow down. Trying again in {seconds} s.",
+    "unanswered": "The server {host} isn't answering for now. Trying again in {seconds} s.",
+    "others": {
+      "one": "{count} more server asked Solid Memo to slow down or isn't answering for now.",
+      "other": "{count} more servers asked Solid Memo to slow down or aren't answering for now."
+    }
   },
   "errors": {
     "cardFrontImageNotWebUrl": "The front image must be an http(s) URL.",
@@ -1662,6 +1781,8 @@
     "distractorIdRepeated": "Two wrong options of one card have the same id, so one would replace the other. Nothing was saved. Delete one of them from the card, or, in a deck file, give each its own id.",
     "dailyLimitInvalid": "A daily limit is a whole number, 0 or more.",
     "dueDayInvalid": "“{day}” is not a day. Choose the day the card is due.",
+    "deckPaused": "The deck “{deck}” is paused. Resume it in your deck list to go on with it.",
+    "resumeDayInvalid": "“{day}” is not a day after today. Choose a later day to resume on.",
     "cardTransferSameDeck": "The cards are in this deck already. Choose another deck.",
     "licenseUnknown": "Choose one of the licenses offered.",
     "authorEmpty": "An author needs a name.",
@@ -1670,17 +1791,19 @@
     "paletteNameEmpty": "A palette needs a name.",
     "paletteUnreadable": "The text is too faint to read on the background (less than 3:1). Choose colors further apart.",
     "paletteContrastLow": "Some colors have less contrast than they need. Choose others, or use them anyway.",
+    "paletteLimit": "This instance already has as many palettes as Solid Memo reads ({limit}), so it can't keep another. Edit one of them instead.",
     "catalogNeedsDescription": "The catalog needs a description.",
     "noCatalogToUpdate": "This instance has no catalog yet. Update the instance in Solid Memo first.",
     "preferencesMisfit": "Your saved preferences don't fit the form Solid Memo reads, so they weren't changed. To save these instead, check \"Replace the saved preferences\" and save again.",
     "catalogMisfit": "This instance's catalog doesn't fit the form Solid Memo reads, so Solid Memo leaves it as it is. The instance's data check says what's wrong with it.",
-    "catalogTooManyLinks": "This instance's catalog lists more decks, drafts or releases than Solid Memo reads ({limit} of each at most). Remove the instance unless you know who keeps it.",
-    "catalogFull": "This instance's catalog already lists as many decks, drafts or releases as Solid Memo reads ({limit} of each), so it can't list another.",
+    "catalogTooManyLinks": "This instance's catalog lists more decks, groups, drafts or releases than Solid Memo reads ({limit} of each at most). Remove the instance unless you know who keeps it.",
+    "catalogFull": "This instance's catalog already lists as many decks, groups, drafts or releases as Solid Memo reads ({limit} of each), so it can't list another.",
     "draftTooManyDocuments": "This draft or file has too many chapters, or this instance's drafts have too many documents together, for Solid Memo to read ({limit} documents at most), so this wasn't done. Use fewer chapters, or delete drafts you no longer need in the Studio. Remove the instance only if its drafts aren't yours and you don't know who keeps it.",
+    "reviewsReadTooManyWays": "Too many decks of this instance's catalog read this deck's reviews document in different ways ({limit} at most), so Solid Memo doesn't read it for this deck. Remove the deck unless you know who keeps the instance.",
     "noMetaToUpdate": "This instance has no description to update. Reload the page and try again.",
     "webIdEmpty": "Enter your WebID.",
     "webIdInvalidUrl": "That is not a valid URL. A WebID looks like https://you.example/profile/card#me.",
-    "webIdNotHttps": "A WebID must start with https://.",
+    "webIdNotHttps": "A WebID must start with https://, or with http:// for a Pod on this device (localhost).",
     "webIdWithCredentials": "A WebID must not contain a username or password.",
     "providerNotHttps": "An identity provider must be an https:// URL.",
     "webIdNoSubject": "Your WebID profile does not describe you. Check that you entered your WebID exactly, with the part after #, or pick your provider instead.",
@@ -1692,6 +1815,7 @@
     "loginProviderRefused": "Your provider's settings name an address Solid Memo cannot use safely, so it stopped the login. Pick another provider.",
     "restoreTimedOut": "Your provider did not answer in time, so Solid Memo stopped restoring your session. Log in again, or pick another provider.",
     "restoreNotReturned": "Your provider did not send you back, so Solid Memo stopped restoring your session. Go back to your provider, log in again, or pick another provider.",
+    "sessionNotRecovered": "Your session expired, and your provider did not log you back in. Log in again.",
     "webIdIssuerNotListed": "Your WebID profile does not name the provider you logged in at, so Solid Memo ended the session for safety. Add the provider to your profile, or log in at one it names.",
     "webIdTooLong": "Your provider names a WebID longer than Solid Memo accepts ({limit} characters at most), so Solid Memo ended the session for safety. Log in at another provider.",
     "webIdUnusable": "Your provider names a WebID Solid Memo cannot check, as it is not a secure https:// address of a Pod, so Solid Memo ended the session for safety. Log in at another provider.",
@@ -1699,6 +1823,8 @@
     "privateTypeIndexNotLinked": "Solid Memo could not link its private list of your data from your profile. Check that Solid Memo may edit your profile, then try again.",
     "publicTypeIndexNotLinked": "Solid Memo could not link its public list of your data from your profile. Check that Solid Memo may edit your profile, then try again.",
     "typeIndexNoStorage": "Your profile names no storage of yours, so Solid Memo has nowhere to keep its list of your data. Ask your Pod provider to add your Pod's storage to your profile, then try again.",
+    "typeIndexOutsidePod": "That type index is not in your Pod, so Solid Memo won't register your instance there. Enter the address of a type index in your own Pod.",
+    "notATypeIndex": "Solid Memo cannot use that address as a type index: it cannot be read, or it does not say it is a type index. Check the address, then try again.",
     "storageInaccessible": "Solid Memo cannot open that storage. Check the address, and that you are logged in with the account that owns it.",
     "notAnInstanceNoMeta": "That address is not a Solid Memo instance. Check that you pasted the address of an instance's folder, ending in /.",
     "notAnInstanceNoSubject": "That folder is not a Solid Memo instance: its description cannot be read. Check that you pasted the right address.",
@@ -1709,6 +1835,9 @@
     "guestUrlsLeft": "The copy {url} in your Pod still points to the guest's study, so your study is left as it was. Try again.",
     "guestDeckCopyUrlsLeft": "The copy of the deck “{deck}” in your Pod still points to the guest's study, so your study is left as it was. Remove that deck from the guest's study, then try again.",
     "guestDeckUrlsLeft": "The deck “{deck}” still points to the guest's study, so it was not added to your Pod. Leave it out, then try again.",
+    "guestDeckTooLong": "The deck “{deck}” holds an address or an author's name that is too long for your Pod's address, so it was not added to your Pod. Remove it from the guest's study, then try again.",
+    "draftCopyTooLong": "The draft “{draft}” holds an address that is too long for your Pod's address, so it was not copied to your Pod. Delete that draft in the Studio of the guest's study, then try again.",
+    "draftCopyUnwritable": "The draft “{draft}” holds an address that cannot be written to a Pod as it is, so it was not copied to your Pod. Delete that draft in the Studio of the guest's study, then try again.",
     "guestStudyInvalid": {
       "one": "Part of your study in this browser is not in the format Solid Memo expects ({count} problem), so none of it was added to your Pod. It is still here.",
       "other": "Part of your study in this browser is not in the format Solid Memo expects ({count} problems), so none of it was added to your Pod. It is still here."
@@ -1730,13 +1859,15 @@
     "deckChangedDuringUpgrade": "The deck changed while it was being updated, perhaps in another tab or app. Try again.",
     "changedElsewhere": "This was changed elsewhere, perhaps in another tab or app, since Solid Memo read it, so nothing was saved. Reload the page and try again.",
     "deckTreeChanged": "Your decks were rearranged elsewhere, perhaps in another tab or app, so this change was not made. The list now shows them as they are.",
-    "writtenByNewerApp": "A newer version of Solid Memo has updated this data, so this version does not save over it. Reload the page to get the latest version.",
+    "writtenByNewerApp": "A newer version of Solid Memo has updated this data, so this version does not save over it. Use a newer version of Solid Memo instead.",
     "idTakenInDeck": "Solid Memo did not save this: it would have mixed up the cards and wrong options of this deck. Nothing was changed.",
-    "deckTreeTooNew": "A newer version of Solid Memo arranged these decks, so this one cannot rearrange them. Reload the page to get the latest version.",
+    "deckTreeTooNew": "A newer version of Solid Memo arranged these decks, so this one cannot rearrange them. Use a newer version of Solid Memo instead.",
     "createdElsewhere": "This was created elsewhere, perhaps in another tab or app, just as Solid Memo was about to create it, so nothing was saved. Reload the page and try again.",
     "alreadyExists": "Something is already kept at that place in your Pod. Choose another place.",
     "cannotCheck": "Solid Memo could not check your Pod. Check your connection and try again.",
     "podNoAnswer": "The server did not answer in time. Check your connection and try again.",
+    "podBusy": "The server is busy and asked Solid Memo to slow down, so this wasn't done. Wait a few minutes, then try again.",
+    "documentCheckTooLong": "Solid Memo stopped reading and checking this document after {seconds} seconds of work. Try again later, or check it with another tool.",
     "dataNotConforming": "Solid Memo did not save this: it is not in the format Solid Memo expects. Nothing was changed. Reload the page and try again.",
     "deckGone": "The deck “{deck}” no longer exists. Perhaps it was removed in another tab or app.",
     "cardsDocumentGone": "The cards of “{deck}” can no longer be found. Reload the page and try again.",
@@ -1746,13 +1877,14 @@
     "notADeck": "That is not a Solid Memo deck, so it cannot be added. Choose another deck.",
     "libraryIdsRepeat": "This deck gives two of its cards or wrong options the same id, so Solid Memo cannot read it. Ask its creator to check it.",
     "releaseLinksGuestPod": "This release links to the guest's study in this browser, which no release may, so Solid Memo does not read it. Ask its creator to check it.",
-    "libraryDeckTooNew": "This deck is in a newer format than this version of Solid Memo can read. Reload the page to get the latest version.",
-    "libraryCardTooNew": "A card in this deck is in a newer format than this version of Solid Memo can read. Reload the page to get the latest version.",
+    "libraryDeckTooNew": "This deck is in a newer format than this version of Solid Memo can read. Use a newer version of Solid Memo instead.",
+    "libraryCardTooNew": "A card in this deck is in a newer format than this version of Solid Memo can read. Use a newer version of Solid Memo instead.",
     "deckFileUnreadable": "Solid Memo cannot read that file. Choose a Turtle or JSON-LD file exported from Solid Memo.",
     "notADeckFile": "That file does not hold one Solid Memo deck. Choose a file exported from Solid Memo.",
     "deckFileLinksGuestPod": "That file links to the guest's study in this browser, which no deck may, so it was not imported. Choose another file.",
-    "deckFileTooNew": "That file was written by a newer version of Solid Memo, so this one cannot import it. Reload the page to get the latest version.",
+    "deckFileTooNew": "That file was written by a newer version of Solid Memo, so this one cannot import it. Use a newer version of Solid Memo instead.",
     "deckFileTooLarge": "That file is larger than any deck Solid Memo reads, so it was not read. Choose a smaller file.",
+    "cardIdTooLong": "A card or wrong option in this deck has an id longer than {limit} characters, more than Solid Memo accepts in a deck it adds or upgrades, so nothing was changed. Ask the deck's creator about it.",
     "noGuestPod": "There is no guest study on this device.",
     "guestPodStartFailed": "The guest study on this device could not be opened. Reload the page and try again.",
     "guestStorageAborted": "This browser refused to save a change to the guest study. Check that it has room to keep data, then try again.",
@@ -2035,8 +2167,8 @@
     "whatIsHard": "What is hard",
     "hardest": "Hardest cards",
     "hardestHint": {
-      "one": "The cards you forgot most often in their reviews over the last 12 months, either way. A card forgotten {count} time or more is a leech: it keeps costing reviews, so open it to make it clearer or add a note.",
-      "other": "The cards you forgot most often in their reviews over the last 12 months, either way. A card forgotten {count} times or more is a leech: it keeps costing reviews, so open it to make it clearer or add a note."
+      "one": "The cards you forgot most often in their reviews over the last 12 months, either way. A card forgotten {count} time or more is a leech: it keeps costing reviews, so open it to make it clearer or add a note. A card stops being a leech once you've recalled it {recalls} times in a row since you last forgot it, in each direction.",
+      "other": "The cards you forgot most often in their reviews over the last 12 months, either way. A card forgotten {count} times or more is a leech: it keeps costing reviews, so open it to make it clearer or add a note. A card stops being a leech once you've recalled it {recalls} times in a row since you last forgot it, in each direction."
     },
     "noHardest": "No card was forgotten in a review over the last 12 months.",
     "forgottenTimes": {
@@ -2053,10 +2185,18 @@
     },
     "leeches": "Leeches across your decks",
     "leechesHint": {
-      "one": "Cards forgotten {count} time or more in their reviews over the last 12 months, in any deck. They keep costing reviews: open one to make it clearer or add a note.",
-      "other": "Cards forgotten {count} times or more in their reviews over the last 12 months, in any deck. They keep costing reviews: open one to make it clearer or add a note."
+      "one": "Cards forgotten {count} time or more in their reviews over the last 12 months, in any deck. They keep costing reviews: open one to make it clearer or add a note. A card stops being a leech once you've recalled it {recalls} times in a row since you last forgot it, in each direction.",
+      "other": "Cards forgotten {count} times or more in their reviews over the last 12 months, in any deck. They keep costing reviews: open one to make it clearer or add a note. A card stops being a leech once you've recalled it {recalls} times in a row since you last forgot it, in each direction."
     },
     "noLeeches": "No leeches: no card was forgotten that often.",
+    "moreLeeches": {
+      "one": "And {count} more leech, not listed here.",
+      "other": "And {count} more leeches, not listed here."
+    },
+    "showMoreLeeches": {
+      "one": "Show {count} more",
+      "other": "Show {count} more"
+    },
     "leechIn": "{forgotten}, in {deck}",
     "cramLeeches": "Cram the leeches",
     "cramLeechesHint": "Practice them now, as often as you like. Nothing is recorded, so their due dates stay the same.",
@@ -2196,5 +2336,15 @@
     "reading": "Reading and checking the release…",
     "notLibrary": "This is not in Solid Memo's library: it is published on {host}. Solid Memo checked that it can read it, not what it says. Your copy remembers where it came from, and nothing is written there.",
     "picturesHidden": "Pictures on its cards stay hidden until you choose to show them, as each picture is a request to the server it is on."
+  },
+  "courseChapters": {
+    "earlier": {
+      "one": "{count} earlier chapter, not listed here.",
+      "other": "{count} earlier chapters, not listed here."
+    },
+    "more": {
+      "one": "And {count} more chapter, not listed here.",
+      "other": "And {count} more chapters, not listed here."
+    }
   }
 }

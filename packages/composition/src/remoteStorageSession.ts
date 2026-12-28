@@ -54,6 +54,8 @@ export function createRemoteStorageSession(connection: StorageConnection): Solid
         return user ? { session: { webId: user.webId }, origin: "restored" } : null;
       },
       onSessionExpired: watch,
+      // The widget keeps and renews the connection itself: a reload has nothing more to bring back.
+      recoverSession: async () => {},
       onReturnedWithoutSession: watch,
       discoverOidcIssuer: async () => {
         throw new Error("Choose your provider in the storage widget");

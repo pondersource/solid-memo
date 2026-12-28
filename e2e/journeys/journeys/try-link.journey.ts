@@ -11,13 +11,17 @@ import { BRIGHTEST_STARS } from "../pages/Library.ts";
  * someone opens it in a browser of their own, where no one has used
  * Solid Memo: they land on the deck's page as a guest, at once, import
  * it and study a card. A link to a deck the library does not have opens
- * the library, which says so.
+ * the library, which says so. A link to a release (docs/routing.md, A
+ * link to a release), followed where the guest's study now is, opens Add
+ * from a link in that instance, with the release shown.
  *
  * What it catches: a copied link that names the sharer's instance, which
  * no one else can open (a guest's exists only in their browser); the
  * landing page shown instead of a guest's study started; and the link
  * left in the history, or not followed on to the deck's page once the
- * guest's instance is made. The other engines follow the link; importing,
+ * guest's instance is made; a release's link that starts a guest's study
+ * again, or isn't followed on into the instance there is. The other
+ * engines follow both links; importing,
  * studying and the unknown link are checked in Chromium.
  */
 test("a library deck shared by its link @guest", async ({ app, newDevice }) => {
@@ -76,5 +80,17 @@ test("a library deck shared by its link @guest", async ({ app, newDevice }) => {
       await friend.library.expectFromUnknownLink();
     },
     { screen: "library.not-found", in: ["chromium"] },
+  );
+
+  await friend.step(
+    "06 · Follow a link to a release: Add from a link in the guest's instance, the release shown",
+    async () => {
+      // A library release by its address, which the site serves (docs/deck-library.md).
+      const release = "https://solid-memo.com/decks/brightest-stars/v1.ttl";
+      const url = new URL(link);
+      url.hash = `#/try?url=${encodeURIComponent(release)}`;
+      await friend.importUrl.followLinkToDeck(url.href, release, stars);
+    },
+    { screen: "import-url" },
   );
 });

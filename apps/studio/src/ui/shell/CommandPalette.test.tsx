@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: MIT
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/preact";
+import { act, fireEvent, render as renderBare, screen, within } from "@testing-library/preact";
+import type { ComponentChild } from "preact";
+import { deviceWrapper, makeDeviceValuesFake } from "@solid-memo/ui/test/fakes/deviceValues";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DRAFT_URL, instanceA, instanceB, makeCard, makeDeck } from "../../test/fixtures";
 import { studioRouteToHash, type StudioRoute } from "../router";
@@ -12,6 +14,15 @@ import { CommandPalette } from "./CommandPalette";
 import { recentCommands, rememberCommand, type WorkItem } from "./prefs";
 import { deckTabs } from "./workspaceLayout";
 import { queryKeys } from "../queryKeys";
+import { cardName } from "@solid-memo/ui/DataText";
+
+let device = makeDeviceValuesFake();
+beforeEach(() => {
+  device = makeDeviceValuesFake();
+});
+
+/** Renders under the values this device keeps, `device`, fresh for each test. */
+const render = (ui: ComponentChild) => renderBare(ui, { wrapper: deviceWrapper(device) });
 
 vi.mock("./commandIndex", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./commandIndex")>();
@@ -20,6 +31,11 @@ vi.mock("./commandIndex", async (importOriginal) => {
     indexCommands: vi.fn(actual.indexCommands),
     rankCommands: vi.fn(actual.rankCommands),
   };
+});
+
+vi.mock("@solid-memo/ui/DataText", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@solid-memo/ui/DataText")>();
+  return { ...actual, cardName: vi.fn(actual.cardName) };
 });
 
 const kanji = makeDeck("deck-1", { en: "Kanji N5" });
@@ -80,8 +96,6 @@ const headings = () =>
 const picked = () => document.getElementById(field().getAttribute("aria-activedescendant")!)!;
 
 describe("CommandPalette", () => {
-  beforeEach(() => localStorage.clear());
-
   it("opens as a dialog with the focus in its field, a combobox over the list", () => {
     renderPalette();
     expect(screen.getByRole("dialog", { name: "Quick open" })).toHaveAttribute("open");
@@ -157,7 +171,7 @@ describe("CommandPalette", () => {
     expect(onChoose).toHaveBeenCalledWith(
       expect.objectContaining({ label: "Verbs", route: { screen: "cards", deckUrl: verbs.url } }),
     );
-    expect(recentCommands()).toEqual([
+    expect(recentCommands(device)).toEqual([
       `decks:${studioRouteToHash({ screen: "cards", deckUrl: verbs.url })}`,
     ]);
   });
@@ -181,7 +195,7 @@ describe("CommandPalette", () => {
   });
 
   it("lists the entries used last first", () => {
-    localStorage.setItem(
+    device.stored.set(
       "solid-memo:studioRecent.v1",
       JSON.stringify([`decks:${studioRouteToHash({ screen: "cards", deckUrl: verbs.url })}`]),
     );
@@ -193,8 +207,8 @@ describe("CommandPalette", () => {
   });
 
   it("lists the decks and drafts pinned first, then those used last but those pinned, with nothing typed", () => {
-    rememberCommand(`decks:${studioRouteToHash({ screen: "cards", deckUrl: verbs.url })}`);
-    rememberCommand(`decks:${studioRouteToHash(cardsRoute)}`);
+    rememberCommand(`decks:${studioRouteToHash({ screen: "cards", deckUrl: verbs.url })}`, device);
+    rememberCommand(`decks:${studioRouteToHash(cardsRoute)}`, device);
     renderPalette({
       pinned: [
         { kind: "deck", url: verbs.url },
@@ -221,6 +235,20 @@ describe("CommandPalette", () => {
     expect(picked()).toBe(within(list()).getAllByRole("option")[2]);
     expect(rankCommands).toHaveBeenCalledTimes(ranked);
     expect(indexCommands).toHaveBeenCalledTimes(1);
+  });
+
+  it("names none of the deck's cards as it opens, only once something is typed", () => {
+    const queryClient = readCache();
+    const cards = Array.from({ length: 500 }, (_, n) => makeCard(kanji, `card-${n}`));
+    queryClient.setQueryData(["cards", kanji.cardsDocumentUrl], cards);
+    vi.mocked(cardName).mockClear();
+    renderPalette({ queryClient });
+    expect(cardName).not.toHaveBeenCalled();
+    type("card-499");
+    expect(within(list()).getByRole("group", { name: "Cards of this deck" })).toHaveTextContent(
+      "card-499",
+    );
+    expect(cardName).toHaveBeenCalledTimes(cards.length);
   });
 
   it("closes on Escape", () => {

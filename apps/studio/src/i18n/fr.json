@@ -182,7 +182,9 @@
         "course": "Cours",
         "invalid": "Données non valides",
         "unreadable": "Illisible",
-        "from": "De {host}"
+        "from": "De {host}",
+        "paused": "En pause",
+        "pausedUntil": "En pause jusqu’au {day}"
       },
       "healthOf": "dans {deck}"
     },
@@ -263,7 +265,7 @@
         "other": "{count} paquets supprimés."
       },
       "export": "Exporter",
-      "moveSetAside": "L’organisation de ces paquets contient des données non valides : vous ne pouvez donc pas déplacer de paquets dans des groupes tant qu’elle n’est pas réparée.",
+      "moveSetAside": "L’organisation de ces paquets contient des données non valides : vous ne pouvez donc pas déplacer de paquets dans des groupes tant qu’elle n’est pas corrigée.",
       "groups": {
         "edit": "Modifier",
         "editCards": "Modifier les cartes sélectionnées",
@@ -397,8 +399,7 @@
         "chapter": "Supprimer le chapitre",
         "step": "Supprimer l’étape",
         "card": "Supprimer la carte"
-      },
-      "removeData": "Le supprimer de votre Pod"
+      }
     },
     "schedule": {
       "loading": "Chargement de la planification…",
@@ -482,6 +483,11 @@
       "noAnswers": "Le journal des réponses est encore vide.",
       "leechHint": "Une sangsue est une carte oubliée {count} fois ou plus. Elle continue de coûter des révisions : réécrivez-la, scindez-la ou archivez-la.",
       "noLeeches": "Aucune sangsue.",
+      "moreLeeches": {
+        "one": "Et {count} autre sangsue, qui n’apparaît pas ici.",
+        "many": "Et {count} de sangsues de plus, qui n’apparaissent pas ici.",
+        "other": "Et {count} autres sangsues, qui n’apparaissent pas ici."
+      },
       "leechLapses": {
         "one": "oubliée {count} fois",
         "many": "oubliée {count} de fois",
@@ -559,6 +565,21 @@
         "distractorNote": "Note d’une mauvaise réponse"
       },
       "removed": "(supprimé)",
+      "moreCards": {
+        "one": "{count} carte de plus sera modifiée.",
+        "many": "{count} de cartes de plus seront modifiées.",
+        "other": "{count} cartes de plus seront modifiées."
+      },
+      "moreChanges": {
+        "one": "{count} modification de plus dans cette carte.",
+        "many": "{count} de modifications de plus dans cette carte.",
+        "other": "{count} modifications de plus dans cette carte."
+      },
+      "moreSkipped": {
+        "one": "{count} carte de plus reste telle quelle.",
+        "many": "{count} de cartes de plus restent telles quelles.",
+        "other": "{count} cartes de plus restent telles quelles."
+      },
       "confirmReplace": {
         "one": "Remplacer dans {count} carte",
         "many": "Remplacer dans {count} de cartes",
@@ -741,13 +762,11 @@
       "allWell": "Ce paquet ne présente aucun problème.",
       "dataHeading": "Vérification des données",
       "dataHint": "La fiche du paquet dans le catalogue et ses documents, vérifiés au regard des formes de Solid Memo.",
-      "held": "Rien dans ce paquet ne peut être modifié tant que ses données ne sont pas réparées : les problèmes ci-dessous sont donc nommés, sans lien vers leurs formulaires. Réparez ici ce qui peut l’être, et supprimez ce qu’aucune réparation ne couvre.",
+      "held": "Rien dans ce paquet ne peut être modifié tant que ses données ne sont pas corrigées : les problèmes ci-dessous sont donc nommés, sans lien vers leurs formulaires.",
       "instanceDataHint": "Les documents de l’instance, vérifiés au regard des formes de Solid Memo. Les documents inchangés depuis leur dernière vérification réussie ne sont pas vérifiés à nouveau.",
       "deckEntry": "Fiche du paquet",
       "deckDistribution": "Distribution du paquet",
       "inDeck": "dans {deck}",
-      "remove": "Supprimer {subject}",
-      "removeHint": "Aucune réparation ne couvre ce cas : corrigez-le dans le document, ou supprimez-le.",
       "decksHeading": "Paquets",
       "decksHint": "Chaque paquet est vérifié dès qu’il apparaît à l’écran.",
       "languagesHeading": "Langues",
@@ -793,6 +812,11 @@
         },
         "healthy": "Aucun problème",
         "failed": "Non vérifié"
+      },
+      "moreCards": {
+        "one": "et {count} autre carte",
+        "many": "et {count} d’autres cartes",
+        "other": "et {count} autres cartes"
       }
     },
     "library": {
@@ -935,12 +959,11 @@
     "readOnly": {
       "checking": "Les données de cette instance sont en cours de vérification. Rien ne peut être modifié avant la fin de la vérification.",
       "unchecked": "Les données de cette instance n’ont pas pu être vérifiées : rien ne peut donc être modifié tant qu’elles ne peuvent pas l’être. Pour les modifier sans vérification, choisissez « Avertir seulement » dans les préférences de Solid Memo.",
-      "blocked": "Cette instance contient des données non valides, et vos préférences la gardent fermée jusqu’à sa réparation : rien ne peut donc être modifié ici. {repair}",
-      "deck": "Ce paquet contient des données non valides, il est donc mis de côté : il est affiché ici, mais rien ne peut y être modifié avant sa réparation. {repair}",
-      "decks": "Les paquets aux données non valides sont mis de côté : ils ne peuvent être ni sélectionnés ni modifiés avant leur réparation. {repair}",
-      "catalogue": "Le catalogue de l’instance ou l’un de ses groupes contient des données non valides, il est donc mis de côté : rien ne peut y être ajouté ni modifié avant sa réparation. {repair}",
-      "repair": "Réparez ces données sur l’écran Santé.",
-      "repairDecks": "Réparez-les sur l’écran Santé."
+      "blocked": "Cette instance contient des données non valides, et vos préférences la gardent fermée tant qu’elles ne sont pas corrigées en dehors de Solid Memo : rien ne peut donc être modifié ici. {health}",
+      "deck": "Ce paquet contient des données non valides, il est donc mis de côté : il est affiché ici, mais rien ne peut y être modifié tant qu’elles ne sont pas corrigées en dehors de Solid Memo. {health}",
+      "decks": "Les paquets aux données non valides sont mis de côté : ils ne peuvent être ni sélectionnés ni modifiés tant que leurs données ne sont pas corrigées en dehors de Solid Memo. {health}",
+      "catalogue": "Le catalogue de l’instance ou l’un de ses groupes contient des données non valides, il est donc mis de côté : rien ne peut y être ajouté ni modifié tant qu’elles ne sont pas corrigées en dehors de Solid Memo. {health}",
+      "health": "Voyez ce qui n’est pas conforme sur l’écran Santé."
     },
     "drafts": {
       "crumb": "Brouillons",
@@ -1033,6 +1056,16 @@
         "many": "{count} d’étapes",
         "other": "{count} étapes"
       },
+      "moreSteps": {
+        "one": "{count} étape de plus",
+        "many": "{count} d’étapes de plus",
+        "other": "{count} étapes de plus"
+      },
+      "moreQuestions": {
+        "one": "{count} question de plus",
+        "many": "{count} de questions de plus",
+        "other": "{count} questions de plus"
+      },
       "actions": "Actions pour {name}",
       "moveTo": "Déplacer vers le chapitre",
       "inChapter": "dans {chapter}",
@@ -1071,6 +1104,18 @@
       "retired": "Archivée",
       "place": "Posée",
       "nowhere": "Nulle part pour l’instant",
+      "chapter": "Chapitre",
+      "elsewhere": "Pas dans ce chapitre",
+      "moreChapters": {
+        "one": "Afficher {count} chapitre de plus",
+        "many": "Afficher {count} de chapitres de plus",
+        "other": "Afficher {count} chapitres de plus"
+      },
+      "moreSteps": {
+        "one": "Afficher {count} étape de plus",
+        "many": "Afficher {count} d’étapes de plus",
+        "other": "Afficher {count} étapes de plus"
+      },
       "atStep": "{chapter}, étape {step}",
       "atReview": "{chapter}, révision finale",
       "preview": "Telle que le cours la pose",
@@ -1139,6 +1184,11 @@
       "notAskedThere": "Cet identifiant ne se classe pas à cet endroit : la question ne serait donc pas posée là où l’indique « La poser ». Saisissez-en un qui convient.",
       "retire": "Archiver",
       "restore": "Réactiver",
+      "showMore": {
+        "one": "Afficher {count} de plus",
+        "many": "Afficher {count} de plus",
+        "other": "Afficher {count} de plus"
+      },
       "delete": "Supprimer",
       "published": "Une publication antérieure contient cet élément : la progression d’un apprenant peut donc y faire référence. Il peut être archivé, mais jamais supprimé.",
       "life": {
@@ -1183,6 +1233,11 @@
       },
       "errors": "Erreurs",
       "warnings": "Avertissements",
+      "more": {
+        "one": "Et {count} autre problème, non listé ici.",
+        "many": "Et {count} d’autres problèmes, non listés ici.",
+        "other": "Et {count} autres problèmes, non listés ici."
+      },
       "shapesHeading": "Formes",
       "shapesHint": "Les formes, ainsi que les profils DCAT-AP et SKOS, vérifient la publication en tant que données publiées. Elles prennent du temps sur un brouillon volumineux : elles ne s’exécutent donc que sur demande.",
       "shapesRun": "Vérifier au regard des formes",
@@ -1296,6 +1351,11 @@
       "textFormatMisplaced": "Indique un format de texte, ce que seuls une carte, une étape ou un chapitre peuvent faire.",
       "textFormatUnknown": "Indique un format de texte inconnu de cette application, {format} : son texte s’affiche en texte brut.",
       "markdown": "{field}, {language} : {finding}",
+      "markdownMore": {
+        "one": "{count} autre problème de Markdown, non affiché : corrigez ceux qui sont affichés, puis vérifiez à nouveau.",
+        "many": "{count} autres problèmes de Markdown, non affichés : corrigez ceux qui sont affichés, puis vérifiez à nouveau.",
+        "other": "{count} autres problèmes de Markdown, non affichés : corrigez ceux qui sont affichés, puis vérifiez à nouveau."
+      },
       "theoryEmptyChunk": "{field}, {language} : un séparateur thématique placé au début, à la fin ou juste après un autre crée une partie vide, que l’application ignore. La théorie d’une étape s’affiche partie par partie, découpée à ses séparateurs thématiques : mettez du texte entre deux séparateurs.",
       "theoryChunks": "{field} : {counts}. La théorie d’une étape a le même nombre de parties dans chaque langue, pour qu’un apprenant qui change de langue ne perde pas sa place.",
       "theoryChunkCount": {
@@ -1308,6 +1368,7 @@
       "missingTheme": "Thèmes : {theme} est manquant.",
       "missingContact": "Contact : celui de la bibliothèque, {contact}, n'est pas indiqué. Une publication pour la bibliothèque l'indique, pas une adresse e-mail.",
       "emailNamed": "Indique une adresse e-mail : une publication pour la bibliothèque n'indique l'adresse e-mail de personne, seulement le contact de la bibliothèque.",
+      "contactAmbiguous": "Contact : indique plus d’un contact, ou un contact avec plus d’une page web, si bien que les apprenants n’en ont aucun à qui signaler une erreur. Saisissez de nouveau le contact pour n’en garder qu’un.",
       "required": "{field} : à renseigner.",
       "previousUnread": "Impossible de lire la publication qu’elle suit, {previous} : rien n’est donc vérifié par rapport à elle. Vérifiez à nouveau plus tard.",
       "libraryUnread": "Impossible de lire l’index de la bibliothèque : la place du brouillon dans la bibliothèque n’est donc pas vérifiée. Vérifiez à nouveau plus tard.",
@@ -1452,6 +1513,16 @@
       "authorsHint": "Les personnes qui ont compilé la publication, conservées dans la publication elle-même.",
       "noAuthors": "Aucun auteur pour l’instant.",
       "otherAuthors": "Également cités, par leur adresse seule, et conservés tels quels : {authors}",
+      "authorsMore": {
+        "one": "Et {count} autre auteur indiqué par la publication, non listé ici ; il reste dans la publication.",
+        "many": "Et {count} autres auteurs indiqués par la publication, non listés ici ; ils restent dans la publication.",
+        "other": "Et {count} autres auteurs indiqués par la publication, non listés ici ; ils restent dans la publication."
+      },
+      "otherAuthorsMore": {
+        "one": "Et {count} autre cité par son adresse seule, non listé ici ; il reste dans la publication.",
+        "many": "Et {count} autres cités par leur adresse seule, non listés ici ; ils restent dans la publication.",
+        "other": "Et {count} autres cités par leur adresse seule, non listés ici ; ils restent dans la publication."
+      },
       "authorName": "Nom",
       "authorEmail": "Adresse e-mail (facultatif)",
       "saveAuthor": "Enregistrer",
@@ -1477,6 +1548,11 @@
       "used": "Utilisée pour l’élaboration de cette version",
       "usedEarlier": "Utilisée pour l’élaboration d’une version antérieure.",
       "sourceMoreCreators": "Ses autres créateurs, conservés tels quels : {names}.",
+      "sourceCreatorsMore": {
+        "one": "{names} et {count} autre",
+        "many": "{names} et {count} autres",
+        "other": "{names} et {count} autres"
+      },
       "sourceOthers": {
         "one": "{count} autre déclaration la concernant est conservée telle quelle.",
         "many": "{count} d’autres déclarations la concernant sont conservées telles quelles.",
@@ -1547,6 +1623,8 @@
       "releasedAt": "Ce brouillon a été publié à l’adresse {url}.",
       "askingPublic": "Vérification de qui peut la lire…",
       "public": "Toute personne disposant de son adresse peut la lire.",
+      "copyTryLink": "Copier un lien pour l’essayer",
+      "tryLinkHint": "Tout le monde peut l’ouvrir dans Solid Memo, sans compte, et l’ajouter.",
       "private": "Vous seul pouvez la lire : votre Pod ne l’a pas rendue publique. Réessayez, ou rendez-la lisible par tous avec les outils de votre fournisseur de Pod.",
       "makePublic": "La rendre publique",
       "makePublicConfirm": "Toute personne qui a son adresse pourra lire {release}. Le Studio ne peut pas la rendre privée de nouveau.",
@@ -1558,10 +1636,10 @@
       "downloaded": "Fichier {file} enregistré : la publication y porte l’adresse {url}.",
       "stepsIntro": "Pour la proposer à la bibliothèque, dans une copie du dépôt Solid Memo :",
       "stepCopy": "Placez le fichier dans decks/ sous le nom {file}.",
-      "stepLibrary": "Mettez-le en forme et ajoutez-le à l’index de la bibliothèque :",
+      "stepLibrary": "Mettez-le en forme et vérifiez la bibliothèque avec lui :",
       "stepCheck": "Vérifiez-le au regard des règles de la bibliothèque :",
       "stepAll": "Lancez toutes les vérifications :",
-      "stepPullRequest": "Ouvrez une pull request avec le nouveau fichier et l’index.",
+      "stepPullRequest": "Ouvrez une pull request avec le nouveau fichier.",
       "libraryCheck": "Vérifier d’abord le brouillon pour la bibliothèque"
     },
     "releases": {
@@ -1645,7 +1723,7 @@
         "many": "{count} d’arêtes vers des termes de vocabulaire ne sont dessinées que pour le nœud sélectionné ou pointé.",
         "other": "{count} arêtes vers des termes de vocabulaire ne sont dessinées que pour le nœud sélectionné ou pointé."
       },
-      "tooLarge": "Cela dessinerait {nodes} nœuds et {edges} arêtes, plus que la page ne dessine de façon fluide. Masquez-en avec les filtres, affichez-le sous forme de tableau ou dessinez-le quand même.",
+      "tooLarge": "Le graphe compte {nodes} nœuds et {edges} arêtes, plus que la page ne place et ne dessine de façon fluide, quoi que masquent les filtres. Affichez-le sous forme de tableau ou dessinez-le quand même.",
       "drawAnyway": "Dessiner quand même",
       "placing": "Placement des nœuds",
       "prompt": "Pointez un nœud, ou utilisez les flèches, pour voir ce qu’il est ; Entrée ou un clic l’ouvre, et un clic sur le fond le désélectionne. +, − et 0 agrandissent, réduisent et montrent tout le graphe, et le faire glisser le déplace.",
@@ -1671,6 +1749,11 @@
         "kind": "Nature",
         "document": "Défini dans",
         "types": "Classes",
+        "moreTypes": {
+          "one": "et {count} de plus",
+          "many": "et {count} de plus",
+          "other": "et {count} de plus"
+        },
         "pages": "Pages de nœuds"
       },
       "edges": {
@@ -1698,11 +1781,6 @@
           "one": "Afficher le {count} lien",
           "many": "Afficher les {count} de liens",
           "other": "Afficher les {count} liens"
-        },
-        "showAllTypes": {
-          "one": "Afficher la {count} classe",
-          "many": "Afficher les {count} de classes",
-          "other": "Afficher les {count} classes"
         },
         "showAllValues": {
           "one": "Afficher la {count} valeur",

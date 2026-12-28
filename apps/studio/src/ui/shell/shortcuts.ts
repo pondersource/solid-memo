@@ -13,14 +13,7 @@ export type ShortcutScope = "studio" | "table";
 
 /** A section of the Studio that a `g` chord goes to. */
 export type Section =
-  | "decks"
-  | "groups"
-  | "drafts"
-  | "releases"
-  | "health"
-  | "library"
-  | "transfer"
-  | "instances";
+  "decks" | "groups" | "drafts" | "releases" | "health" | "library" | "transfer" | "instances";
 
 export type ShortcutId =
   | "palette"

@@ -26,20 +26,19 @@ import { createUseCases } from "@solid-memo/application/useCases";
 import { NO_PORTS } from "@solid-memo/application/testing/noPorts";
 import { releasesContainerOf, releaseUrlIn } from "@solid-memo/domain/release/releasePlace";
 import { routedFetch } from "@solid-memo/solid/routedFetch";
-import { getProfileStorages } from "@solid-memo/solid/client/resources";
+import { getProfileStorages } from "@solid-memo/solid-client/resources";
 import { createShaclShapeValidator } from "@solid-memo/solid/shaclShapeValidator";
-import { createSolidDeckLibrary } from "@solid-memo/solid/solidDeckLibrary";
+import { createSolidDeckLibrary, releaseDocumentsOf } from "@solid-memo/solid/solidDeckLibrary";
 import { createSolidDeckRepository } from "@solid-memo/solid/solidDeckRepository";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
 import { createSolidReleaseDraftRepository } from "@solid-memo/solid/solidReleaseDraftRepository";
 import { createPodFence } from "@solid-memo/solid/podFence";
-import { grantPublicRead } from "@solid-memo/solid/client/access";
+import { grantPublicRead } from "@solid-memo/solid-client/access";
 import { createSolidReleasePublisher } from "@solid-memo/solid/solidReleasePublisher";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidStorageGateway } from "@solid-memo/solid/solidStorageGateway";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
-import { etagMarksEveryEdit } from "./serverTraits";
 
 /** A Markdown check that finds nothing, each text one chunk: what these tests publish is plain text. */
 const NO_MARKDOWN_PROBLEMS = { problems: () => [], chunks: () => ({ chunks: 1, empty: 0 }) };
@@ -69,7 +68,9 @@ function page(network: typeof globalThis.fetch = globalThis.fetch) {
     deckLibrary: createSolidDeckLibrary({
       fetch: routedFetch({ origin: SITE, local: shapesFetch, remote: globalThis.fetch }),
       indexUrl: `${SITE}decks/index.ttl`,
-      validate: (url, dataset) => shapeValidator.validateDataset(url, dataset, "library"),
+      documents: releaseDocumentsOf((url, dataset) =>
+        shapeValidator.validateDataset(url, dataset, "library"),
+      ),
     }),
     webIdDocumentRepository: createSolidWebIdDocumentRepository({ fetch }),
     instanceRepository: createSolidInstanceRepository(deps),
@@ -77,7 +78,6 @@ function page(network: typeof globalThis.fetch = globalThis.fetch) {
     preferencesRepository: createSolidPreferencesRepository({ fetch, checkWrite }),
     reviewStateRepository: createSolidReviewStateRepository({ fetch, checkWrite }),
     shapeValidator,
-    repairRepository: undefined as never,
     instanceCopier: undefined as never,
     ruleset: "e2e-rules",
     releaseDraftRepository: createSolidReleaseDraftRepository({
@@ -176,11 +176,6 @@ async function seed(server: string) {
   );
 }
 
-/** The user an instance seeded for them is the user of (seed). */
-function ownerOf(instance: { url: string }): string {
-  return new URL("../profile/card.ttl#me", instance.url).href;
-}
-
 /** What the access control of the document says, as its server links it (rel="acl"): its own ACL, or its ACR. */
 async function accessControlOf(url: string): Promise<string> {
   const links = (await fetch(url, { method: "HEAD" })).headers.get("link") ?? "";
@@ -197,14 +192,10 @@ describe.each(SERVERS)("releases on $name", ({ url: server }) => {
   }, async () => {
     const instance = await seed(server);
     const useCases = page();
-    const made = await useCases.createReleaseDraft(
-      instance.url,
-      {
-        kind: "nextVersionOf",
-        url: STARS,
-      },
-      ownerOf(instance),
-    );
+    const made = await useCases.createReleaseDraft(instance.url, {
+      kind: "nextVersionOf",
+      url: STARS,
+    });
     const draftUrl = made!.draft.url;
     const target = releaseUrlIn(releasesContainerOf(instance.url), "brightest-stars", 2);
 
@@ -239,14 +230,10 @@ describe.each(SERVERS)("releases on $name", ({ url: server }) => {
     ).rejects.toMatchObject({ code: "draftReleased" });
 
     // Another draft published at the same address is refused, and the release is as it was.
-    const other = await useCases.createReleaseDraft(
-      instance.url,
-      {
-        kind: "nextVersionOf",
-        url: STARS,
-      },
-      ownerOf(instance),
-    );
+    const other = await useCases.createReleaseDraft(instance.url, {
+      kind: "nextVersionOf",
+      url: STARS,
+    });
     await expect(
       useCases.publishRelease(other!.draft.url, target, NO_MARKDOWN_PROBLEMS),
     ).rejects.toMatchObject({ code: "releaseTaken", vars: { url: target } });
@@ -294,8 +281,8 @@ describe.each(SERVERS)("releases on $name", ({ url: server }) => {
       );
     expect(await listed()).toEqual([{ series: v1, version: "1", newer: false, fromLink: true }]);
     await publisher.publish(creator.url, capitals(v1, 2), v2);
-    // A server whose ETag an edit in the same second keeps answers this page's reads as unchanged: a later visit reads it.
-    const reader = (await etagMarksEveryEdit(server)) ? useCases : page();
+    // A page keeps its look for a linked copy's newer version: a later visit finds it.
+    const reader = page();
     expect(await listed(reader)).toEqual([
       { series: v2, version: "1", newer: true, fromLink: true },
     ]);
@@ -311,14 +298,10 @@ describe.each(SERVERS)("releases on $name", ({ url: server }) => {
     timeout: 180_000,
   }, async () => {
     const instance = await seed(server);
-    const made = await page().createReleaseDraft(
-      instance.url,
-      {
-        kind: "nextVersionOf",
-        url: STARS,
-      },
-      ownerOf(instance),
-    );
+    const made = await page().createReleaseDraft(instance.url, {
+      kind: "nextVersionOf",
+      url: STARS,
+    });
     const draftUrl = made!.draft.url;
     const target = releaseUrlIn(releasesContainerOf(instance.url), "brightest-stars", 2);
 

@@ -63,6 +63,15 @@ time, as in the strip. The note changes each study day:
   today." and "Good to see you again. Your cards are ready when you
   are.".
 
+A paused deck ([srs.md](srs.md#pausing-a-deck)) counts toward none of
+this: its cards are neither left today nor in the time to go, so a
+learner whose other decks are done has reached the day's goal, gold and
+celebration included. The streak counts days with answers, and a
+paused deck can't be studied, so a day with only paused decks due isn't
+a missed day as long as the learner studies something else, or nothing
+else is due. The Cards tab keeps its reviews waiting
+([below](#the-statistics-page)).
+
 The study day picks the note, so it stays put within a day.
 With no study day in the last 12 months there's no note. When the
 answers can't be read there's neither note nor strip, and the deck list
@@ -95,7 +104,7 @@ the middle of its second, so it's off by half a second at most (a
 median of a minute or more counts as a minute). While those months
 recorded no time, the median is estimated from the pauses between
 answers, so the months are read in full. Without ETags (Node Solid
-Server), every month is read in full on every visit.
+Server before 6.1.0), every month is read in full on every visit.
 
 After a study session, the strip doesn't wait for the pod. Each answer
 and undo puts the figures the app already knows in the strip's cache
@@ -113,9 +122,9 @@ Code: [TodaySummaryContainer.tsx](../packages/ui/src/ui/TodaySummaryContainer.ts
 reads the figures (`getTodayFigures`), [StudyContainer.tsx](../packages/ui/src/ui/StudyContainer.tsx)
 puts those known after an answer in its cache, and [TodaySummary.tsx](../packages/ui/src/ui/TodaySummary.tsx)
 shows them. `monthSummaryOf` and `todayFiguresOf` in
-[studyDigest.ts](../packages/domain/src/studyDigest.ts) summarize the
+[studyDigest.ts](../packages/core/domain/src/studyDigest.ts) summarize the
 months and put the summaries together, and `todayOf` in
-[statistics.ts](../packages/domain/src/statistics.ts) picks the day out.
+[statistics.ts](../packages/core/domain/src/statistics.ts) picks the day out.
 
 ## The statistics page
 
@@ -156,7 +165,7 @@ from the top:
 | Overview | All time | Only for all time: the cards introduced, and those grown mature, over the whole log, each card once, whatever came after. About how long was studied: recorded since the first answer with a time ("Recorded since …, estimated before"), estimated before it ([below](#time-spent-and-the-hours-of-the-day)), a dash while no time is known. The tiles above and the cards introduced over time then cover the whole log too. |
 | Overview | Activity calendar | The last 52 weeks, whatever the range, a column a week. Each day is as green as its share of the busiest day's answers. |
 | Overview | By deck | A block a deck ([ByDeckStatistics.tsx](../packages/ui/src/ui/ByDeckStatistics.tsx)), as many to a row as fit (one on a phone, two on a larger screen). Under the deck's name: its answers and last study day ("12 answers · last studied September 21, 2026"). Then its figures, each under its label: cards introduced, young and mature recall, first try, lapses, graded course answers and recall each way (with reviews both ways, a direction a line). A share shows its count under its percent; a share of nothing is left out. A deck since removed is "A removed deck". An answer log can name any number of decks, so the 1,000 decks with the most answers (`MAX_CATALOG_LINKS`, as many as a catalog can hold) get a block, a removed one as any other, and a line under them says how many more there are and their answers in all. |
-| Overview | Download my answers (CSV) | Saves the range's answers, of every deck or of the deck, as a CSV file on the learner's device (`UseCases.saveAnswers`, `answersCsv` in [answerCsv.ts](../packages/domain/src/answerCsv.ts)). A row an answer, oldest first, with every column the log has: `answered_at`, `study_day`, `deck`, `card`, `direction`, `grade`, `mode`, `prior_interval_days`, `next_interval_days`, `chosen_distractor`, `recall_millis`, `grade_millis`, `prior_due`, `utc_offset_minutes`. Column names are in English whatever the page's language. A text value keeps letters, combining marks, whatever Unicode counts as a number (`\p{N}`) and printable ASCII other than a space; all else is percent-encoded, `;` and `\|` too, as a spreadsheet starts a new cell at its list separator, which depends on the system's language, and at a line break. Every text column is a URL, a fixed term or a date, so the value stays readable as an address. A text value that then starts with `=`, `+`, `-` or `@` gets a `'` in front, so a spreadsheet shows it as text rather than as a formula; a number, such as a negative `utc_offset_minutes`, is written as it is. |
+| Overview | Download my answers (CSV) | Saves the range's answers, of every deck or of the deck, as a CSV file on the learner's device (`UseCases.saveAnswers`, `answersCsv` in [answerCsv.ts](../packages/core/domain/src/answerCsv.ts)). A row an answer, oldest first, with every column the log has: `answered_at`, `study_day`, `deck`, `card`, `direction`, `grade`, `mode`, `prior_interval_days`, `next_interval_days`, `chosen_distractor`, `recall_millis`, `grade_millis`, `prior_due`, `utc_offset_minutes`. Column names are in English whatever the page's language. A text value keeps letters, combining marks, whatever Unicode counts as a number (`\p{N}`) and printable ASCII other than a space; all else is percent-encoded, `;` and `\|` too, as a spreadsheet starts a new cell at its list separator, which depends on the system's language, and at a line break. Every text column is a URL, a fixed term or a date, so the value stays readable as an address. A text value that then starts with `=`, `+`, `-` or `@` gets a `'` in front, so a spreadsheet shows it as text rather than as a formula; a number, such as a negative `utc_offset_minutes`, is written as it is. |
 | Activity | What each day held | The last 30 days as stacked bars: reviews remembered, cards new that day, lapses and repeats, a step of the green each, named in a legend. A course answer to a card seen before counts only among the day's answers, in the table. |
 | Activity | Answers by weekday | A bar a weekday, Monday first: its answers divided by how many of that weekday there have been since the first study day read. The table adds how many were studied ("3 of 4"). |
 | Activity | Time spent studying | About how long the range's answers took, and how many sessions, each in all and a study day's on average; the median time an answer took. Then the last 30 days as bars of minutes, each day's sessions in its words and the table. The note says since when answers' own times count, in courses too, that the time before is estimated (course answers left out), and how many of the range's answers since have no time and aren't counted; before any time is recorded, how the time is estimated. Dashes while no time is known; the median is a dash while no recalled answer has a time and no session before had two answers. |
@@ -165,9 +174,9 @@ from the top:
 | Activity | Progress | "Cards introduced over time": a running total over the range. "Young and mature cards over time": at the end of each week, how many cards were young (dashed) and mature (solid), as their last answers by then left them; relearning ones are in the table. "Memory span": at the end of each week, the median of those intervals, in days. Both are approximate ([below](#growth-and-depth-of-memory)). "First try": the share of cards remembered the first time seen. "Time to mature (median)": study days and reviews to grow mature, of the cards that grew mature in the range, with their count. "New cards and reviews, by week": the cards introduced beside the scored reviews, a pair of bars a week for the last 12 weeks. |
 | Memory | Remembered in reviews | Two tiles, young and mature: the share of reviews remembered, with its count. "Answer buttons": for first answers and young and mature reviews, a bar of Again, Hard, Good and Easy pressed, every count in the table. "Recall by week", young dashed and mature solid, while the reviews fall in the last 14 weeks (always so for 90 days); over longer, "Recall by month", whose table adds each month's first tries. "Recall by interval": the share remembered of the reviews after each span of the interval histogram (1 day, 2–3, 4–7 and so on), a bar from 0 to 100% with its count; the note names the SM-2 steps. "What a late review costs": the share remembered by lateness, approximate, as its note says. Under it, once there are reviews on time and late: "Reviews done on time: 90% of 10 reviews remembered. Done late: 25% of 4 reviews." Both charts show before any review, every span "no reviews". This part, first try and the answer buttons with it, is left out when there are course answers but no review. |
 | Memory | In courses | Only with course answers: the share of graded course answers that were right, with how many there were. |
-| Memory | What is hard | Once there are reviews: "Leeches across your decks", every card in use forgotten 4 times or more (lapses) in its reviews of the last 12 study months, the most forgotten first, then the largest share forgotten. Each links to the card's page, with how often of how many reviews and its deck. A removed deck's leeches are left out. Under them, when there's one, **Cram the leeches** links to a cram of every deck's leeches together, which records nothing ([srs.md](srs.md#cramming-the-leeches)). |
-| Cards | "Where your cards stand" | New, relearning, young and mature cards, as one bar. Two tiles: the reviews overdue (due before today), and the day the daily review limits let through every review they hold back, studying each day: "Today" when they hold none back, past 30 days "Not within 30 days" with how many still wait. That day is worked out deck by deck at each deck's limit, the latest taken. Then, for each of the next 30 days, the reviews falling due (today's with every overdue one) beside those the limits let through. Then how the studied cards' intervals are spread, and, folded away, their ease. Then each deck's own bar, with the day its new cards run out at its new-card limit, studying each day. Today has only what's left of the limit after today's new cards, as the study queue has it ("never" at a limit of 0). A course's deck has no such day: its cards join as their questions are answered. |
-| Cards | "Your courses" | Only with a course among the decks: each course, a link to its page, with its chapters completed out of all ("1 of 3 chapters done", and as a bar). Then a table of its chapters: done, open or locked, as the course's page says, and its graded course answers of the last 12 study months, the share right with its count. A question counts toward the chapter whose step or final review asks it. Nothing in it is particular to one course: the chapters are the course's release's, the chapters completed its deck's, the answers the log's. |
+| Memory | What is hard | Once there are reviews: "Leeches across your decks", every card in use that's a leech (forgotten 4 times or more in its reviews of the last 12 study months, and not learned again since, as [Lapse](#what-the-figures-count) says), the most forgotten first, then the largest share forgotten. Each links to the card's page, with how often of how many reviews and its deck. A removed deck's leeches are left out. The list shows 50 at a time (`LIST_LIMIT`), says how many more there are and has a button to show them. Under them, when there's one, **Cram the leeches** links to a cram of every deck's leeches together, which records nothing ([srs.md](srs.md#cramming-the-leeches)). |
+| Cards | "Where your cards stand" | New, relearning, young and mature cards, as one bar. Two tiles: the reviews overdue (due before today), and the day the daily review limits let through every review they hold back, studying each day: "Today" when they hold none back, past 30 days "Not within 30 days" with how many still wait. That day is worked out deck by deck at each deck's limit, the latest taken. Then, for each of the next 30 days, the reviews falling due (today's with every overdue one) beside those the limits let through. Then how the studied cards' intervals are spread, and, folded away, their ease. Then each deck's own bar, with the day its new cards run out at its new-card limit, studying each day. Today has only what's left of the limit after today's new cards, as the study queue has it ("never" at a limit of 0). A course's deck has no such day: its cards join as their questions are answered. A paused deck's limit lets nothing through before the day it resumes on, or at all while it waits to be resumed, so its reviews wait for that day; they still count as overdue. |
+| Cards | "Your courses" | Only with a course among the decks: each course, a link to its page, with its chapters completed out of all ("1 of 3 chapters done", and as a bar). Then a table of its chapters: done, open or locked, as the course's page says, and its graded course answers of the last 12 study months, the share right with its count. Of a course of more than 50 chapters, it shows the 50 the course's page lists ([courses.md](courses.md#the-learners-flow)), with a line for how many come before and after them. A question counts toward the chapter whose step or final review asks it. Nothing in it is particular to one course: the chapters are the course's release's, the chapters completed its deck's, the answers the log's. |
 
 A card is *young* at an interval under 21 days and *mature* from 21
 days on. A card forgotten last time and not remembered since is
@@ -216,7 +225,18 @@ The page reads three things on their own:
 - The answers of the range (`UseCases.getStatistics`).
 - The cards and review states of every deck, with the last 12 study
   months of answers for what is hard, whatever the range
-  (`UseCases.getCardProgress`).
+  (`UseCases.getCardProgress`). It reads the documents of three decks
+  at a time, as the deck list's study counts do, so a long catalog
+  never has all of them read at once. Decks that name one cards document
+  share one read of it, mapped to cards once. Decks that name the same
+  reviews document too, read alike, share its mapping, their schedule,
+  and their progress with its intervals and eases, each worked out
+  once. Each deck's forecast and overdue prompts are looked up in the
+  shared schedule's sums, and only its own answers are gone through for
+  it ([data-model.md](data-model.md#write-discipline)). A card id that
+  two cards of a deck share counts once in its progress, intervals and
+  eases, where the deck list counts a prompt for each copy
+  ([srs.md](srs.md#study-days-and-the-queue)).
 - With a course among the decks, how the courses have gone
   (`UseCases.getCourseStatistics`), from the same 12 months and each
   course's outline, which the library reads once a page load. A course
@@ -276,9 +296,9 @@ month, by server, for a learner who answers a hundred cards a day.
   Its result's `coverage` is the log's first month when the log begins
   inside the range, and `logBegins` the log's first month, for the
   empty range's message. The page's ranges are 30 days, 90 days (its
-  default), 12 months and `"all"` (`rangeRead` and `statisticsQuery` in
-  `studyFigures.ts`), each read once and kept apart. The today strip
-  has a key of its own (`todayFiguresQuery`). All time downloads the
+  default), 12 months and `"all"` (`rangeRead` in `studyFigures.ts`, and
+  `queries.statistics`), each read once and kept apart. The today strip
+  has a key of its own (`queries.todayFigures`). All time downloads the
   whole log, the same months, once a page load, as `loadAnswerLog`
   does.
 
@@ -290,8 +310,8 @@ answers a day, on a development machine with the server on it:
 |---|---|---|---|---|---|---|---|
 | Community Solid Server 7 | 12 months | 36,500 | 36.8 MB | 2.4 s | 1.0 s | 0.07 s | 0.2 s (12 × 304) |
 | Community Solid Server 7 | All, 24 months | 73,000 | 73.6 MB | 4.5 s | 2.0 s | 0.14 s | 0.4 s (24 × 304) |
-| Node Solid Server 6 | 12 months | 36,500 | 13.4 MB | 1.1 s | 1.0 s | 0.07 s | 1.1 s (no ETag) |
-| Node Solid Server 6 | All, 24 months | 73,000 | 26.7 MB | 2.2 s | 2.0 s | 0.14 s | 2.1 s (no ETag) |
+| Node Solid Server 6.0.0 | 12 months | 36,500 | 13.4 MB | 1.1 s | 1.0 s | 0.07 s | 1.1 s (no ETag) |
+| Node Solid Server 6.0.0 | All, 24 months | 73,000 | 26.7 MB | 2.2 s | 2.0 s | 0.14 s | 2.1 s (no ETag) |
 
 Parsing costs about 27 µs an answer whatever the server writes.
 Community Solid Server writes every IRI in full, so it sends almost
@@ -360,7 +380,7 @@ options, indexed once for the card. A card not studied yet says so.
 
 Whether an answer repeats another to the same prompt that day depends
 on the prompt's earlier answers, so recall, lapses and course answers
-read chains. [answerChain.ts](../packages/domain/src/answerChain.ts)
+read chains. [answerChain.ts](../packages/core/domain/src/answerChain.ts)
 groups the answers by prompt (deck, card and direction) in the order
 they were given, once for each set of figures.
 
@@ -370,14 +390,14 @@ they were given, once for each set of figures.
 | Repeat | An answer to a prompt after its first answer that study day: a card failed and put back in the session, or a course question answered again in the chapter's review. A study day is never split between months, so this never depends on how many months are read. |
 | Scored review | An answer to a prompt already introduced, not a repeat, recalled and graded by the learner (not chosen among a course's options): `isScoredReview`. |
 | Recall | Scored reviews remembered (graded 3 or more) of all scored reviews, young and mature apart by the interval before the answer. |
-| Lapse | A scored review graded below 3: `isLapse`. A leech is a card with 4 lapses or more, in either direction (`LEECH_LAPSES`). The hardest cards are those with lapses, the most first, then the largest share of their scored reviews (`hardestCardsOf`). |
+| Lapse | A scored review graded below 3: `isLapse`. A leech is a card with 4 lapses or more, in either direction (`LEECH_LAPSES`), until it's learned again: each direction that lapsed was recalled 3 times in a row since its last lapse (`LEECH_RECALLS`, `isLeech`). Only scored reviews count toward the run, as for the lapses, and a new lapse starts it over. The hardest cards are those with lapses, the most first, then the largest share of their scored reviews (`hardestCardsOf`). |
 | First try | Prompts remembered (graded 3 or more) at their first introduction, of the prompts introduced, each once, recalled and graded only. Only a prompt's first answer read counts: one introduced again after a Studio "forget", or after reviews of a card seen before the months read, is no first try. A course's first answers are its graded course answers. Per deck and per month too. |
 | Answer buttons | The grade of each introduction and scored review, recalled and graded only, as its button: 0 to 2 Again, 3 Hard, 4 Good, 5 Easy. The four buttons give 1, 3, 4 and 5, so both scales read the same. |
 | Graded course answers | Right multiple-choice answers of the multiple-choice answers that aren't repeats, never called recall. Practice answers, and right answers to a card already graded that day, aren't logged ([srs.md](srs.md#multiple-choice-answers-in-a-course)), so this isn't every answer given in a course. |
 
 ### Growth and depth of memory
 
-[memoryCurve.ts](../packages/domain/src/memoryCurve.ts) reads the same
+[memoryCurve.ts](../packages/core/domain/src/memoryCurve.ts) reads the same
 chains for how memory grows. The log holds the answers only, not the
 Studio's edits, so what it replays is approximate, and the page says
 so.
@@ -401,7 +421,7 @@ An answer before vocabulary 1.19 records when it was given, not how
 long it took. Since then it records its response times and the
 device's UTC offset ([data-model.md](data-model.md#the-answer-log),
 [below](#response-times)).
-[studyTime.ts](../packages/domain/src/studyTime.ts) counts the times
+[studyTime.ts](../packages/core/domain/src/studyTime.ts) counts the times
 recorded from the first answer read that has one, and estimates the
 time before it from the pauses between answers. Every
 figure of it says "about", as recorded times are rounded and the rest
@@ -430,7 +450,7 @@ says.
 |---|---|
 | `recallMillis` | In study, from the card shown to Reveal; in a course, from the question shown to the option checked (`useStopwatch` in [stopwatch.ts](../packages/ui/src/ui/stopwatch.ts), on `performance.now()`). The time the page is hidden is left out. |
 | `gradeMillis` | In study, from Reveal to the grade, measured the same way; when saving failed and the learner grades again, to the last grade pressed. A course answer has none. |
-| Either | In whole milliseconds, and left out above ten minutes (`MAX_RESPONSE_MILLIS`, `recordedResponseTimes` in [answer.ts](../packages/domain/src/answer.ts)). A time read that isn't a whole number in that range is left out too (`answerFromRecord`). An answer given without a screen timing it, as when the Studio's trial plays the days to come, has neither. |
+| Either | In whole milliseconds, and left out above ten minutes (`MAX_RESPONSE_MILLIS`, `recordedResponseTimes` in [answer.ts](../packages/core/domain/src/answer.ts)). A time read that isn't a whole number in that range is left out too (`answerFromRecord`). An answer given without a screen timing it, as when the Studio's trial plays the days to come, has neither. |
 | `priorDue` | The prompt's due day before the answer, from its review state (`applyGrade`); none on a first answer. |
 | `utcOffsetMinutes` | The device's offset from UTC as the answer is given (`utcOffsetMinutesAt`). |
 
@@ -456,8 +476,8 @@ Nothing in the pod changed.
 
 | Layer | Files |
 |---|---|
-| Domain | [answerChain.ts](../packages/domain/src/answerChain.ts): the chains, repeats, scored reviews and lapses. [memoryCurve.ts](../packages/domain/src/memoryCurve.ts): recall by interval, lateness and week, where the cards stood, memory span and time to mature. [studyTime.ts](../packages/domain/src/studyTime.ts): time studied, sessions, time left today, answers by hour. [statistics.ts](../packages/domain/src/statistics.ts): activity by study day, totals, streaks, recall, recall by month, graded course answers, each deck's figures, the running total of cards introduced, the prompts introduced and grown mature (`promptGrowthOf`), and `todayOf`. [answerCsv.ts](../packages/domain/src/answerCsv.ts): the answers as CSV. [studyPatterns.ts](../packages/domain/src/studyPatterns.ts): the answer buttons, first try, this week and month beside the last, the days studied of the last 30, the weekdays, recall each way, and the new cards beside the reviews by week. [cardProgress.ts](../packages/domain/src/cardProgress.ts): new, relearning, young and mature, and when new cards run out. [cardHistory.ts](../packages/domain/src/cardHistory.ts): a deck's answers as its cards are named now, a card's answers, lapses, the hardest cards and the wrong options chosen most. [course.ts](../packages/domain/src/course.ts): `courseProgressOf`, a course's chapters done and its graded answers chapter by chapter. [scheduleInsight.ts](../packages/domain/src/scheduleInsight.ts): the forecast, the interval and ease histograms, shared with the Studio, what is overdue and the days the daily limit takes to catch up. |
-| Application | `getStatistics`, `saveAnswers`, `getCardProgress` and `getCourseStatistics` in [statistics.ts](../packages/application/src/statistics.ts): which months and documents to read. The answer store's `readMonths` ([answerStore.ts](../packages/application/src/answerStore.ts)) keeps the months read, for `loadAnswerLog` too, and reads a month asked for twice at once only once. `cardAnswers` for a card's history. `getTodayFigures` for the today strip, from the digest's month summaries. |
+| Domain | [answerChain.ts](../packages/core/domain/src/answerChain.ts): the chains, repeats, scored reviews and lapses. [memoryCurve.ts](../packages/core/domain/src/memoryCurve.ts): recall by interval, lateness and week, where the cards stood, memory span and time to mature. [studyTime.ts](../packages/core/domain/src/studyTime.ts): time studied, sessions, time left today, answers by hour. [statistics.ts](../packages/core/domain/src/statistics.ts): activity by study day, totals, streaks, recall, recall by month, graded course answers, each deck's figures, the running total of cards introduced, the prompts introduced and grown mature (`promptGrowthOf`), and `todayOf`. [answerCsv.ts](../packages/core/domain/src/answerCsv.ts): the answers as CSV. [studyPatterns.ts](../packages/core/domain/src/studyPatterns.ts): the answer buttons, first try, this week and month beside the last, the days studied of the last 30, the weekdays, recall each way, and the new cards beside the reviews by week. [cardProgress.ts](../packages/core/domain/src/cardProgress.ts): new, relearning, young and mature, and when new cards run out. [cardHistory.ts](../packages/core/domain/src/cardHistory.ts): a deck's answers as its cards are named now, a card's answers, lapses, the hardest cards and the wrong options chosen most. [course.ts](../packages/core/domain/src/course.ts): `courseProgressOf`, a course's chapters done and its graded answers chapter by chapter. [scheduleInsight.ts](../packages/core/domain/src/scheduleInsight.ts): the forecast, the interval and ease histograms, shared with the Studio, what is overdue and the days the daily limit takes to catch up. |
+| Application | `getStatistics`, `saveAnswers`, `getCardProgress` and `getCourseStatistics` in [statistics.ts](../packages/core/application/src/statistics.ts): which months and documents to read. The answer store's `readMonths` ([answerStore.ts](../packages/core/application/src/answerStore.ts)) keeps the months read, for `loadAnswerLog` too, and reads a month asked for twice at once only once. `cardAnswers` for a card's history. `getTodayFigures` for the today strip, from the digest's month summaries. |
 | UI | [StatisticsContainer.tsx](../packages/ui/src/ui/StatisticsContainer.tsx) (the page, of the instance or of a deck), [StatisticsScreen.tsx](../packages/ui/src/ui/StatisticsScreen.tsx) (its range and tabs) and [StatisticsSections.tsx](../packages/ui/src/ui/StatisticsSections.tsx) (the overview, activity and memory tabs). The `statistics` and `deckStatistics` routes in [router.ts](../packages/ui/src/ui/router.ts). [CardProgressContainer.tsx](../packages/ui/src/ui/CardProgressContainer.tsx): where the cards stand. [HardestCardsContainer.tsx](../packages/ui/src/ui/HardestCardsContainer.tsx) and [HardestCards.tsx](../packages/ui/src/ui/HardestCards.tsx): what is hard, and the leeches a cram crams (`leechesOf`), from the same read as [CramContainer.tsx](../packages/ui/src/ui/CramContainer.tsx), the leeches' cram. [CourseStatistics.tsx](../packages/ui/src/ui/CourseStatistics.tsx): "Your courses". [CardHistoryContainer.tsx](../packages/ui/src/ui/CardHistoryContainer.tsx) and [CardHistory.tsx](../packages/ui/src/ui/CardHistory.tsx): a card's history. [charts/](../packages/ui/src/ui/charts/): tiles, calendar, bar charts stacked or side by side, histograms, line charts, the answer buttons and maturity bars, a module each, gathered for the Studio in [StatisticsCharts.tsx](../packages/ui/src/ui/StatisticsCharts.tsx). [DeckStatisticsContainer.tsx](../packages/ui/src/ui/DeckStatisticsContainer.tsx), and the today strip above. |
 
 The statistics are the same for a guest ([guest-mode.md](guest-mode.md)).

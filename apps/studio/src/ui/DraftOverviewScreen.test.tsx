@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/preact";
+import { cleanup, fireEvent, render as renderBare, screen, within } from "@testing-library/preact";
 import {
   applyDraftChanges,
   blankDraft,
@@ -15,7 +15,10 @@ import { problem } from "@solid-memo/domain/release/problems";
 import type { DraftField } from "@solid-memo/domain/release/releaseCheck";
 import { AppError } from "@solid-memo/domain/appError";
 import { DraftOverviewScreen, type OverviewCheck } from "./DraftOverviewScreen";
-import { courseDraft, DRAFT_URL, draftLinks } from "../test/fixtures";
+import { OUTLINE_LIMIT } from "./DraftOutline";
+import { courseDraft, DRAFT_URL, draftLinks, longCourseDraft } from "../test/fixtures";
+import { deviceWrapper, makeDeviceValuesFake } from "@solid-memo/ui/test/fakes/deviceValues";
+import type { ComponentChild } from "preact";
 
 const idle = { saving: false, failure: null };
 
@@ -41,7 +44,13 @@ function renderScreen(
   return onEdit;
 }
 
-beforeEach(() => localStorage.clear());
+let device = makeDeviceValuesFake();
+beforeEach(() => {
+  device = makeDeviceValuesFake();
+});
+
+/** Renders under the values this device keeps, `device`, fresh for each test. */
+const render = (ui: ComponentChild) => renderBare(ui, { wrapper: deviceWrapper(device) });
 
 /** States the language of the field's main text: English. */
 function pickEnglish(field: HTMLElement) {
@@ -165,7 +174,7 @@ describe("DraftOverviewScreen", () => {
       { kind: "addChapter", id: "ch-thoughts", text: { title: { en: "Ideas" } } },
     ]);
     expect(title).toHaveValue("");
-    expect(recentLanguages("deck")).toEqual(["en"]);
+    expect(recentLanguages("deck", device)).toEqual(["en"]);
     // A chapter of no title yet, by number.
     expect(within(form).getByRole("textbox", { name: "Id" })).toHaveValue("ch-1");
     fireEvent.click(within(form).getByRole("button", { name: "Add the chapter" }));
@@ -191,6 +200,23 @@ describe("DraftOverviewScreen", () => {
     );
     fireEvent.click(within(retired).getAllByRole("button", { name: "Restore" })[0]!);
     expect(onEdit).toHaveBeenCalledWith([{ kind: "restore", of: "chapter", id: "ch-apps" }]);
+  });
+
+  it("lists OUTLINE_LIMIT of many chapters retired at first, and more at a button", () => {
+    const draft = longCourseDraft({ chapters: 120 });
+    renderScreen({
+      ...draft,
+      chapters: draft.chapters.map((node, at) =>
+        at === 0 ? node : { ...node, data: { ...node.data, deprecated: true } },
+      ),
+    });
+    const retired = screen.getByRole("heading", { name: "Retired chapters" })
+      .nextElementSibling as HTMLElement;
+    expect(within(retired).getAllByRole("listitem")).toHaveLength(OUTLINE_LIMIT);
+    fireEvent.click(screen.getByRole("button", { name: "Show 50 more" }));
+    expect(within(retired).getAllByRole("listitem")).toHaveLength(2 * OUTLINE_LIMIT);
+    fireEvent.click(screen.getByRole("button", { name: "Show 19 more" }));
+    expect(within(retired).getAllByRole("listitem")).toHaveLength(119);
   });
 
   it("adds a deck's cards here, and names a draft of no title", () => {

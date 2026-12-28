@@ -93,7 +93,7 @@ export function makeStatisticsUseCasesFake(
         scheduled: 0,
         intervals: intervalHistogram([]),
         eases: easeHistogram([]),
-        lapses: { lapses: new Map(), since: null },
+        lapses: { lapses: new Map(), struggling: new Set<string>(), since: null },
         leeches: [],
       })),
       getCardProgress: vi.fn(async () => ({ today: "2026-09-21", decks: [] })),

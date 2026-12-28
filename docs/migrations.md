@@ -4,12 +4,15 @@ A pod (the learner's own Solid storage) may hold data an older version
 of Solid Memo wrote, and every stored item says which format version
 it's in. This page says how the app brings old data up to the format
 it writes now, leaves data from a newer version alone, and updates a
-deck copied from the library to its newer release.
+deck copied from the library to its newer release. Answers are the
+exception to leaving newer data alone when a day is reset or an answer
+undone: they're removed whole. A review state a newer version wrote
+isn't: resetting a day leaves it out and resets the other cards.
 
 The formats are the [shapes](shapes.md). The steps between them are the
 migration modules in
-[domain/shapes/migrations](../packages/domain/src/shapes/migrations/),
-the plan is in [domain/migration.ts](../packages/domain/src/migration.ts),
+[domain/shapes/migrations](../packages/core/domain/src/shapes/migrations/),
+the plan is in [domain/migration.ts](../packages/core/domain/src/migration.ts),
 and the notice the user sees is in
 [MigrationContainer.tsx](../packages/ui/src/ui/MigrationContainer.tsx).
 
@@ -19,7 +22,7 @@ Every subject Solid Memo writes carries `sm:formatVersion`. A missing
 one means 1, the format that predates the field; preferences without
 one that hold a value only a later format has don't fit
 ([validation.md](validation.md#the-invalid-data-policy)). `LATEST_VERSION` in
-the generated [shapes module](../packages/vocab/src/types.generated.ts)
+the generated [shapes module](../packages/lib/vocab/src/types.generated.ts)
 is what the app writes today; `DECK_FORMAT_VERSION` and friends are
 aliases of it.
 
@@ -384,6 +387,18 @@ migration and moved no format version:
 - **No re-check.** No shape file changed, and the check doesn't read
   the term.
 
+A deck's pause (vocabulary 1.29, `sm:deckPausedAt` and
+`sm:deckResumesOn`, [srs.md](srs.md#pausing-a-deck)) needs no
+migration and moved no format version:
+
+- **It belongs to no shape**, as a deck's `sm:deckCardLanguage`, so
+  `DeckV6` is unchanged and every writer of the deck keeps it. This
+  version sets it only on the entry as it is then (`setPause`). An
+  older one keeps it, ignores it, and studies the deck as if it weren't
+  paused, which changes no review state either.
+- **No re-check.** No shape file changed, and the check doesn't read
+  the terms.
+
 The release a card was taken from (vocabulary 1.27, `sm:fromRelease`,
 see the library upgrades below) needs no migration and moved no format
 version:
@@ -431,20 +446,48 @@ Rules that hold across versions:
   version above the latest is read with the latest shape this app has;
   the model keeps the stored version, and the migration plan never
   counts it. `recordThing`, through which every subject is written
-  ([records.ts](../packages/solid/src/records.ts)), refuses one whose
+  ([records.ts](../packages/adapters/solid/src/records.ts)), refuses one whose
   stored version is above the version it writes for that kind. It
   refuses before anything is sent (`writtenByNewerApp`: "A newer
   version of Solid Memo has updated this data, so this version does not
-  save over it. Reload the page…"). The digest is the exception: it's
+  save over it. Use a newer version of Solid Memo instead."). The digest is the exception: it's
   derived data, so each entry is written new.
 - **`unlessNewer` refuses the same for the writes that change or remove
   a subject without recording it.** These are a deck's position or
-  completed chapter, a deck group's removal, the catalog's links, a
-  repair, and the removal of a card, a distractor, a review state, a
-  deck entry or a day's answers. It refuses a subject stamped above
+  completed chapter, a deck group's removal, the catalog's links, and
+  the removal of a card, a distractor, a review state or a
+  deck entry. It refuses a subject stamped above
   every version this app writes for its class. Where a shape fixes
   values the subject has (an FSRS-6 review state), the bound is the
-  version for that shape's kind.
+  version for that shape's kind. Five removals leave such a subject as
+  it is and go on, as no write needs it gone. One removes what's Solid
+  Memo's from a document (`removeOwned`). One removes the agent nodes
+  no deck names any more. One removes a deck's entry and leaves a newer
+  subject at its distribution's IRI in place (`withoutDecks`). One
+  removes the distractors no card names
+  any more (`withoutUnnamedDistractors`), and a card's removal leaves
+  a newer subject at its id that isn't a card (`withoutCardSubjects`).
+  The last removes every review state of a card
+  (`withoutReviewStates`): a card moved, removed or set back to new. A
+  newer state the app doesn't read of the card stays, and its other
+  states go. The card and the state the app reads of it are what the
+  removal is for, so a newer one of those is refused. An agent node
+  stamped above the agent format, whatever its classes, is never
+  removed or rewritten by a catalog write: a deck saved over it names
+  its author's next node. So is a subject at a deck's distribution IRI
+  stamped above the distribution format, whatever its classes: the
+  deck's save leaves it out of the write and keeps the entry's link to
+  it only when it is a distribution.
+  Answers are the exception: they're never rewritten, only added and
+  removed whole, so resetting a day or undoing an answer removes one a
+  newer version wrote too.
+- **Resetting a day leaves a newer review state out.** A state of the
+  day stamped above the version this app writes, SM-2's or FSRS-6's,
+  is neither restored nor removed (`resetStudyDay`, `resetFsrsStudyDay`
+  in [scheduling.ts](../packages/core/domain/src/scheduling.ts)). It stays as
+  the newer version wrote it, and the other cards' states go back in
+  the same save. One such state used to make the whole reset fail
+  after the day's answers were removed.
 - **A tab opened before a deploy** can't write older formats over what
   the update wrote, unless its version predates these guards. The
   library import refuses newer data too, with a clear message.
@@ -491,6 +534,10 @@ every kind, every step is pure, the latest record passes through
 untouched, and, with the real shapes, every step's output conforms to
 the shape it moves to.
 
+Every step runs on a record read within its kind's bounds
+([shapes.md](shapes.md#bounds)), so it never sees more values than they
+let through.
+
 A step's output is held to the bound on a term, 16,383 characters, as
 every read and write is
 ([data-model.md](data-model.md#write-discipline)), each term measured
@@ -504,9 +551,14 @@ writes in English, with `@en` after it. A deck or release whose
 migration gives it one past the bound is read as not fitting its shape
 (`migrateWithinBound`), since no write of it would be accepted. A deck
 from before format 3 names its authors itself, and a write names their
-agents anew, refusing one past the bound. The format update leaves
-such an entry as it is, so that it doesn't keep the others from being
-brought up to date.
+agents anew, refusing one past the bound. At most its first
+`MAX_DECK_METADATA` (100) authors are read, before the step names
+their agents, which is all a deck keeps at most
+([data-model.md](data-model.md#decks-and-cards)). An author whose node an
+earlier deck took is given a longer one. The format update names the
+agents of each entry in turn, as its write does, after the entries
+before it. It leaves an entry with an agent past the bound as it is,
+so that it doesn't keep the others from being brought up to date.
 
 ## The pod migration
 
@@ -517,9 +569,9 @@ other apps' links still hold. Nothing outside the instance is written:
 no type index registration is added or changed. No copy or backup is
 kept. A document that can't be updated now is left as it is, readable,
 and the update goes on; run again, it updates what's still outdated
-([instanceUpdate.ts](../packages/domain/src/instanceUpdate.ts),
+([instanceUpdate.ts](../packages/core/domain/src/instanceUpdate.ts),
 `updateInstance` in
-[instances.ts](../packages/application/src/instances.ts)).
+[instances.ts](../packages/core/application/src/instances.ts)).
 
 ```mermaid
 flowchart TD
@@ -553,14 +605,22 @@ flowchart TD
   at a version the instance's [digest](data-model.md#the-digest) says
   has nothing outdated isn't read again. The result is cached for the
   session per instance.
-- **The user decides.** The notice names what's outdated and which
-  formats this app now writes. For each kind, it says what the steps
-  after the oldest version found added (`oldestFormat` in the plan, the
-  step tables in
+- **The user decides.** The notice says in two short sentences that some
+  data is stored in a newer way, that cards, review history and settings
+  stay as they are, and that nothing changes until the update starts.
+  It lists what's outdated: the instance record, the catalog, the
+  preferences, and each deck with what's outdated in it. The notice
+  sits above every screen, so it lists at most `LIST_LIMIT` (50) decks
+  ([`bounded`](../packages/ui/src/ui/bounded.ts)) and says how many
+  more there are; its button counts them all. What the new
+  formats add is folded away, a sentence per kind, without version
+  numbers: what the steps after the oldest version found added (`oldestFormat`
+  in the plan, the step tables in
   [MigrationNotice.tsx](../packages/ui/src/ui/MigrationNotice.tsx)).
   It says a deck without a description gets one only when a deck entry
-  older than deck format 3 is outdated. Its button opens a confirmation,
-  which says:
+  older than deck format 3 is outdated. How the update keeps the data
+  safe isn't on the notice: its button opens a confirmation, which
+  says:
   - the documents are updated one by one, each where it is, in one
     write the pod makes whole or not at all;
   - where the pod checks this, a write is made only if nothing else
@@ -603,7 +663,8 @@ flowchart TD
   everything again and says so. Otherwise it lists
   each document left — the instance record, the preferences, the
   catalog of the decks, or a deck's cards or review states — with why,
-  and how many it did update. **Try again** plans afresh and writes only
+  and how many it did update. It names at most `LIST_LIMIT` of them and
+  says how many more there are. **Try again** plans afresh and writes only
   what's still outdated. Closed, the notice shows what's left.
 - **Nothing outside the instance.** The update writes no type index
   registration. The instance's data is reached from its folder
@@ -623,7 +684,7 @@ flowchart TD
   write over it. That's so for a document any save wrote too, as both
   stamp their formats, so updating is the user's choice.
 
-On a server that ignores `If-Match` (node-solid-server), a write can't
+On a server that ignores `If-Match` (node-solid-server before 6.1.0), a write can't
 be held to the version read. A change another device makes between the
 update's read and its write is kept by a PATCH, which changes only the
 update's triples (and fails when a triple it deletes is gone). The PUT
@@ -674,10 +735,16 @@ file and shared access, and checks that:
 
 On Community Solid Server 6, whose ETags are to the second, the
 update's test of a change made "elsewhere" waits for the next second.
-On node-solid-server, which ignores `If-Match`, the tests of such a
+On node-solid-server 5, which ignores `If-Match`, the tests of such a
 change are skipped. The tests start a Community Solid Server in memory;
 `SOLID_SERVER_URL` points them at another server that lets anyone read
 and write. `npm test` doesn't run them.
+
+A user journey
+([format-update.journey.ts](../e2e/journeys/journeys/format-update.journey.ts))
+runs the same update through the notice in the built app, against
+Community Solid Server 7. It covers a tab closed part-way, which the pod
+tests can't: the next opening offers only the rest.
 
 ### The backup
 
@@ -694,15 +761,13 @@ left, is now an ordinary folder: the app no longer lists it or offers
 to restore it, and the user may delete it by hand. `meta.ttl` keeps
 `dcterms:replaces` and `dcterms:modified`, which the app ignores.
 
-Repairs edit in place, as the update does.
-
 ## Catching up with the library
 
 A deck imported from the [deck library](deck-library.md) says which
 release it came from (`prov:wasDerivedFrom <…/decks/name/vN.ttl>`).
 When the library publishes a newer release, the deck page (and a
 course's page) offers to bring the copy up to it (`planLibraryUpgrade`
-in [domain/libraryUpgrade.ts](../packages/domain/src/libraryUpgrade.ts),
+in [domain/libraryUpgrade.ts](../packages/core/domain/src/libraryUpgrade.ts),
 shown by
 [LibraryUpgradeContainer.tsx](../packages/ui/src/ui/LibraryUpgradeContainer.tsx)).
 The Studio lists every copy of an instance, and upgrades several in
@@ -716,7 +781,7 @@ The deck list marks a copy the library has a newer release of with
 offer (`newerRelease` of `useCopies` in
 [deckTreeEditor.ts](../packages/ui/src/ui/deckTreeEditor.ts)). The list
 tells this from the library's index alone (`libraryCopiesOf`,
-`offersNewerRelease` in [library.ts](../packages/domain/src/library.ts)),
+`offersNewerRelease` in [library.ts](../packages/core/domain/src/library.ts)),
 as the Studio's library copies screen does, and reads no release and
 plans no upgrade. So it
 marks some copies the deck page offers nothing for. One is a copy whose
@@ -760,7 +825,10 @@ and each card they write names the release from then on.
 
 The notice names the cards an upgrade removes and those it retires by
 their fronts (`LibraryUpgradeNotice`), so the user sees which cards
-leave study before agreeing.
+leave study before agreeing. Each list shows at most `LIST_LIMIT` (50)
+fronts ([`bounded`](../packages/ui/src/ui/bounded.ts)) and says how many
+more there are, as a release can hold any number of cards; the sentence
+above it counts them all.
 
 Retiring isn't a change of the card's content, so it applies to cards
 the user changed too. A library release never removes a card any more:
@@ -782,7 +850,7 @@ removed that it lacks is no offer. The course's outline (its
 chapters, steps and theory) is never copied, but read from the release
 the deck names. A release that changes only the outline is an offer of
 its own (`LibraryUpgradePlan.outline`, compared by `sameOutline` in
-[domain/course.ts](../packages/domain/src/course.ts)): it writes no
+[domain/course.ts](../packages/core/domain/src/course.ts)): it writes no
 card and moves the deck to the release. So is a release that changes
 only questions the learner hasn't reached
 (`LibraryUpgradePlan.unreached`): their content, wrong options,
@@ -836,7 +904,8 @@ wrote changes. That applies only to a copy of a series the library's
 index lists. A release added from a link stays on its creator's server,
 which can change it at any time, so a copy of one gets new languages
 only from an upgrade the user agrees to. The notice lists
-the notes of every release in between.
+the notes of the releases in between, at most `LIST_LIMIT` (50) of
+them, and says how many more there are.
 
 Nothing is offered for a release that isn't newer, uses a card format
 this app doesn't know, or would change nothing. A copy already as the
@@ -862,12 +931,16 @@ of the cards it removes (SM-2's and FSRS-6's, in one write), then its
 catalog entry, which says which release the deck is. The entry is
 checked before the first write (`checkDeckEntryUpgrade`), so one the
 [write check](validation.md#the-write-check) refuses leaves the deck as
-it was. A later failure stops it
+it was. The writes of the cards and the review states are made and
+checked before the first is sent too (`prepareCardChanges`,
+`prepareReviewChanges`). A removed card's state a newer version of the
+app wrote refuses the upgrade with nothing written. A later failure
+stops it
 where it is and puts nothing back; planned again, the upgrade is
 offered and finishes
-([domain/deckUpgrade.ts](../packages/domain/src/deckUpgrade.ts),
+([domain/deckUpgrade.ts](../packages/core/domain/src/deckUpgrade.ts),
 `applyLibraryUpgrade` in
-[library.ts](../packages/application/src/library.ts)). The deck, its
+[library.ts](../packages/core/application/src/library.ts)). The deck, its
 documents and its cards keep their addresses and ids, so the answer log
 (statistics count a card by its deck and id) and other apps' links
 still name them.
@@ -876,7 +949,7 @@ still name them.
 flowchart TD
     accTitle: Upgrading a library deck
     accDescr: The upgrade reads the deck, puts its cards, drops the removed cards' review states and moves the entry to the new release, and an error stops it where it is.
-    offer["Notice: what the upgrade changes"] -->|Update to release n| read["1 read: the deck's entry and cards;<br/>the plan again must change the same cards;<br/>the review states, when cards go;<br/>the new entry checked"]
+    offer["Notice: what the upgrade changes"] -->|Update to release n| read["1 read: the deck's entry and cards;<br/>the plan again must change the same cards;<br/>the review states, when cards go;<br/>the new entry and both writes checked"]
     read --> cards["2 cards: one PUT of the whole document,<br/>If-Match the read the plan was made from<br/>(none when no card changes)"]
     cards --> reviews["3 reviews: the removed cards' states dropped,<br/>If-Match the read (none when there are none)"]
     reviews --> entry["4 entry: moved to the new release,<br/>with the deck's texts, If-Match the read"]
@@ -897,7 +970,12 @@ flowchart TD
   has review states, the reviews document isn't touched, and reviews
   saved meanwhile on another device land as before. Otherwise it's
   written in place without the removed cards' states, after the cards
-  (a state of a removed card is read as no card's).
+  (a state of a removed card is read as no card's). The write is made
+  and checked before the cards are written, and sent `If-Match` that
+  read; a reviews document changed since (a grade on another device)
+  has it made again from a fresh read. A removed card's state a newer
+  version of the app wrote refuses the upgrade before anything is
+  written.
 - **The entry is the last write.** The catalog entry
   (`prov:wasDerivedFrom`) is written once, conditionally, only while it
   says what was read (`sameDeckState`), and moves the deck to the new
@@ -919,7 +997,9 @@ flowchart TD
   wrote is taken for one the user changed. If a newer release is out by
   then, the deck is offered that one, planned with the release the
   cut-off upgrade was to. The newer one changes the cards it wrote as it
-  would its own.
+  would its own. A removed card's state a newer version of the app
+  wrote is the exception: it refuses the upgrade each time, with
+  nothing written, until that newer version applies it.
 - **Nothing is kept beside the deck**: no copy, backup or note in the
   browser, and no undoing.
 - **Sharing is untouched**: no access control is written.
@@ -931,7 +1011,7 @@ flowchart TD
 - **Progress.** The deck page shows every step and a progress bar in
   place of the offer.
 
-On a server that ignores `If-Match` (node-solid-server), the cards' PUT
+On a server that ignores `If-Match` (node-solid-server before 6.1.0), the cards' PUT
 can't be held to the plan's read: a card another device edited in
 between is written over.
 
@@ -974,31 +1054,42 @@ shared with a friend, and checks that:
 - the keywords the user changed are kept, and a deck an earlier version
   moved to documents of its own is upgraded where they are.
 
-## Adding a format version
+## Adding data without a format version
 
-1. Write `ns/shapes/<class>/v<N+1>.ttl`: copy `v<N>.ttl`, change the
-   `@base` to its own address and the version assertion to
-   `sh:hasValue N+1`, and add or change the properties. Add any new
-   terms to the [vocabulary](vocab.md). A shape's `sh:name` version must
-   match its file's, with no gaps, so a class whose shape shares a file
-   with another's moves to a folder of its own when only it gets a new
-   version. Library deck 5 is
-   `ns/shapes/library-deck/v5.ttl`, a self-contained copy of
-   `LibraryDeckV4` from `ns/shapes/deck/v4.ttl`.
-2. `npm run generate`: the new record type, descriptor and
-   `LATEST_VERSION` appear.
-3. Add `packages/domain/src/shapes/migrations/<class>/<N>-to-<N+1>.ts`
-   and register it in `migrations/index.ts`.
-4. Adjust `<class>FromRecord` / `<class>ToRecord` in
-   `packages/domain/src/` if the model changed, and the writers that
-   build the record.
-5. Add fixtures under `packages/vocab/fixtures/<class>/v<N+1>/` and the
-   conformance fixture; document the version in the table above.
-6. For a deck, card, review state or preferences version, say what the
-   step added, which the format update notice names. Add a message
-   under `migrationNotice` in every [message file](i18n.md), and its key
-   at the end of the class's step table in
-   [MigrationNotice.tsx](../packages/ui/src/ui/MigrationNotice.tsx).
+No kind of data gets a further format version: an app refuses to save
+over a format newer than its own, so each new format shut every earlier
+version of the app out of what a later one saved
+([releasing.md](releasing.md#what-never-changes)). The formats in the
+table above are the ones every later version writes, and the steps
+between them stay, for pods an older version wrote.
+[formats.api.test.ts](../packages/core/domain/src/shapes/migrations/formats.api.test.ts)
+fails when a format rises, and `npm run check:breaking` fails on the
+line that would go from `semver-public-api-declaration/frozen/formats.txt`, whatever the commit
+says.
 
-The chain test, the conformance test, the drift check and the plan and
-notice tests fail until all of that agrees. Nothing else needs touching.
+Data added later goes one of the four ways of the
+[versioning policy](vocab.md#versioning-policy):
+
+1. **A term outside every shape.** Add the term to the
+   [vocabulary](vocab.md#adding-a-term), and to the small shape of the
+   terms beside the kind's record, `<#terms>` in
+   `ns/bounds/<kind>.ttl`, with its bounds
+   ([shapes.md](shapes.md#bounds)). Read it with `readTerms` and write
+   it in the subject's mapper, beside the record, as
+   [deckMapper.ts](../packages/adapters/solid/src/mappers/deckMapper.ts) does
+   for `sm:deckCardLanguage`. A missing value means the default, and
+   it needs no migration.
+2. **A new class.** Write `ns/shapes/<class>/v1.ttl` and run
+   `npm run generate`: the record type, the descriptor and its entry in
+   `LATEST_VERSION` appear, at format 1. Add fixtures under
+   `packages/lib/vocab/fixtures/<class>/v1/`, and the class to the
+   [shapes' table](shapes.md#version-by-version).
+3. **A new scheduler's review state**: a shape of its own, as the
+   second way, with `sm:scheduler` fixed to the new concept
+   ([shapes.md](shapes.md)).
+4. **A new choice in a closed list**: the first way, with the owned
+   term left at a value older versions accept.
+
+Whichever way, an older version of the app keeps running on the same
+pod, as it is: check what it does with the new data when it edits,
+copies, exports or removes the subject beside it.

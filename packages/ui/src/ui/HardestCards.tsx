@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { useId } from "preact/hooks";
+import { useId, useMemo } from "preact/hooks";
 import type { DeckProgress } from "@solid-memo/application/statistics";
-import { LEECH_LAPSES, type HardCard } from "@solid-memo/domain/cardHistory";
+import { LEECH_LAPSES, LEECH_RECALLS, type HardCard } from "@solid-memo/domain/cardHistory";
 import { isMarkdown, type Card, type Deck } from "@solid-memo/domain/deck";
+import { LIST_LIMIT, usePaged } from "./bounded";
 import { CardLanguage } from "./cardLanguage";
 import { cardName, cardNameText, DataLine } from "./DataText";
 import { useI18n } from "./i18n";
@@ -40,20 +41,21 @@ function useForgottenText(): (hard: HardCard<Card>) => string {
       count: hard.reviews,
     });
     const text = t("statistics.forgottenTimes", { count: hard.lapses, share });
-    return hard.lapses >= LEECH_LAPSES ? t("statistics.leechMark", { text }) : text;
+    return hard.leech ? t("statistics.leechMark", { text }) : text;
   };
 }
 
 /**
- * The leeches of the decks given (cards forgotten LEECH_LAPSES times or
- * more in their reviews of the last twelve months), each with its deck,
+ * The leeches of the decks given (isLeech: cards forgotten LEECH_LAPSES
+ * times or more in their reviews of the last twelve months, and not
+ * recalled LEECH_RECALLS times in a row since), each with its deck,
  * the most forgotten first, then the most often forgotten of their
  * reviews: what the statistics list and a cram crams.
  */
 export function leechesOf(decks: readonly DeckProgress[]): { deck: Deck; hard: HardCard<Card> }[] {
   return decks
     .flatMap(({ deck, hardest }) =>
-      hardest.cards.filter((hard) => hard.lapses >= LEECH_LAPSES).map((hard) => ({ deck, hard })),
+      hardest.cards.filter((hard) => hard.leech).map((hard) => ({ deck, hard })),
     )
     .sort(
       (a, b) =>
@@ -102,7 +104,9 @@ export function HardestCards({
   return (
     <>
       <h4>{t("statistics.hardest")}</h4>
-      <p class="hint">{t("statistics.hardestHint", { count: LEECH_LAPSES })}</p>
+      <p class="hint">
+        {t("statistics.hardestHint", { count: LEECH_LAPSES, recalls: LEECH_RECALLS })}
+      </p>
       {hardest.cards.length === 0 ? (
         <p>{t("statistics.noHardest")}</p>
       ) : (
@@ -115,7 +119,9 @@ export function HardestCards({
           ))}
         </ol>
       )}
-      {leechesOf([progress]).length > 0 && <CramLink href={cramHref(instanceUrl, deck.url)} />}
+      {hardest.cards.some((hard) => hard.leech) && (
+        <CramLink href={cramHref(instanceUrl, deck.url)} />
+      )}
     </>
   );
 }
@@ -166,11 +172,15 @@ export function ConfusedOptions({
 }
 
 /**
- * The leeches of every deck (cards forgotten LEECH_LAPSES times or more
- * in their reviews of the last twelve months), the most forgotten first,
+ * The leeches of every deck (isLeech: cards forgotten LEECH_LAPSES times
+ * or more in their reviews of the last twelve months, and not recalled
+ * LEECH_RECALLS times in a row since), the most forgotten first,
  * each a link to its page, with its deck and how often of how many
  * reviews, and, with one, a link to cram them all. A deck since removed
- * has no cards to name, so none of its.
+ * has no cards to name, so none of its. The answer log decides which
+ * cards are leeches, so there can be any number of them: the list shows
+ * a page of LIST_LIMIT at a time (usePaged), with a button for more,
+ * and the cram crams them all.
  */
 export function Leeches({
   instanceUrl,
@@ -181,16 +191,19 @@ export function Leeches({
 }) {
   const { t, tx } = useI18n();
   const forgotten = useForgottenText();
-  const leeches = leechesOf(decks);
+  const leeches = useMemo(() => leechesOf(decks), [decks]);
+  const { shown, more, showMore } = usePaged(leeches);
   return (
     <>
       <h4>{t("statistics.leeches")}</h4>
-      <p class="hint">{t("statistics.leechesHint", { count: LEECH_LAPSES })}</p>
+      <p class="hint">
+        {t("statistics.leechesHint", { count: LEECH_LAPSES, recalls: LEECH_RECALLS })}
+      </p>
       {leeches.length === 0 ? (
         <p>{t("statistics.noLeeches")}</p>
       ) : (
         <ol class="hardest-cards" aria-label={t("statistics.leeches")}>
-          {leeches.map(({ deck, hard }) => (
+          {shown.map(({ deck, hard }) => (
             <li key={hard.card.url}>
               <CardLink instanceUrl={instanceUrl} deck={deck} card={hard.card} />{" "}
               <span class="hint">
@@ -202,6 +215,14 @@ export function Leeches({
             </li>
           ))}
         </ol>
+      )}
+      {more > 0 && (
+        <p class="hint">
+          {t("statistics.moreLeeches", { count: more })}{" "}
+          <button type="button" onClick={showMore}>
+            {t("statistics.showMoreLeeches", { count: Math.min(more, LIST_LIMIT) })}
+          </button>
+        </p>
       )}
       {leeches.length > 0 && <CramLink href={cramHref(instanceUrl)} />}
     </>

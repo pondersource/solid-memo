@@ -18,8 +18,8 @@
     // CI cannot tell a malicious version from a good one, since such a
     // version is made to pass the tests: a person merges every update
     // (GOVERNANCE.md#dependency-updates), unless the first of the
-    // packageRules below lets it merge on its own, and only the images and
-    // commits of the end-to-end tests' servers are there. Such an update is
+    // packageRules below lets it merge on its own, and only new versions
+    // of the end-to-end tests' servers' images are there. Such an update is
     // merged through a pull request once CI's ci-ok check passes, as
     // anyone's change is (docs/testing.md#continuous-integration): the pull
     // request is where the update's commit links to. The rules after that
@@ -30,8 +30,8 @@
     // An update is proposed only once its version has been public for 3
     // days, so that the registry and the package's users have time to
     // find a bad or malicious version and pull it before it reaches main
-    // unreviewed (GOVERNANCE.md#dependency-updates), where the release
-    // job holds the deploy key (docs/releasing.md#the-deploy-key).
+    // unreviewed (GOVERNANCE.md#dependency-updates), from where a release
+    // is pushed with the deploy key (docs/releasing.md#the-deploy-key).
     // 'strict' makes no branch, and so no pull request, before then. This
     // wait is on the version an update names: the .npmrc files'
     // min-release-age and uv.toml's exclude-newer hold every package npm
@@ -39,7 +39,13 @@
     // at once: Renovate's vulnerabilityAlerts lift the age by default, and
     // say so here too, should that default change. npm and uv still lock
     // no version younger than 3 days, so a maintainer locks such a fix by
-    // hand.
+    // hand. A new digest under an unchanged version has no date to wait
+    // on, and is proposed at once, for a person (the digest rule below).
+    // Nor has lock file maintenance, which moves many packages and names
+    // no version: its pull requests' renovate/stability-days status would
+    // stay pending forever, so both kinds below are 'timestamp-optional'.
+    // That status then passes without Renovate reading a date: the
+    // .npmrc files and uv.toml are what hold those packages to 3 days.
     minimumReleaseAge: '3 days',
     internalChecksFilter: 'strict',
     vulnerabilityAlerts: {
@@ -89,6 +95,7 @@
             schedule: [
                 '* 0-3 1 * *',
             ],
+            minimumReleaseAgeBehaviour: 'timestamp-optional',
             automerge: false,
         },
     },
@@ -124,6 +131,7 @@
             schedule: [
                 '* 0-3 * * 1',
             ],
+            minimumReleaseAgeBehaviour: 'timestamp-optional',
             automerge: false,
             semanticCommitType: 'fix',
         },
@@ -171,18 +179,19 @@
     ],
     packageRules: [
         // The only updates that merge on their own once CI passes: a new
-        // image, or a new commit to build, for an end-to-end test server,
-        // which runs only in a container the tests start and throw away
-        // (docs/testing.md). Every other update waits for a person: the
-        // npm packages and the workflows' actions, which run where the
-        // deploy key is; the Python tools in scripts/requirements-*.in,
-        // which maintainers install and run with their own credentials,
-        // as the dev container and the weekly taxonomy job on main do;
-        // the dev container's image and features, which run as root while
-        // it is built; and the Node version in .nvmrc, which every job
-        // runs. A manager added later is held too, until a person adds it
-        // here. scripts/renovateConfig.test.ts checks that no other rule
-        // merges an update on its own.
+        // version of an end-to-end test server's image, which runs only in a
+        // container the tests start and throw away (docs/testing.md). A new
+        // digest, of an image or of a commit to build, is held below. Every
+        // other update waits for a person: the npm packages, whose release
+        // commit is pushed with the deploy key, and the workflows' actions,
+        // which run where the deploy key is; the Python tools in
+        // scripts/requirements-*.in, which maintainers install and run with
+        // their own credentials, as the dev container and the weekly taxonomy
+        // job on main do; the dev container's image and features, which run as
+        // root while it is built; and the Node version in .nvmrc, which every
+        // job runs. A manager added later is held too, until a person adds it
+        // here. scripts/renovateConfig.test.ts checks that no other rule merges
+        // an update on its own.
         {
             matchFileNames: [
                 'e2e/**',
@@ -194,7 +203,6 @@
             ],
             matchDatasources: [
                 'docker',
-                'git-refs',
             ],
             automerge: true,
         },
@@ -226,6 +234,15 @@
                 'solidproject/community-server',
             ],
             versioning: 'semver',
+        },
+        // lychee's releases are tagged lychee-v<version>, beside its
+        // library's, tagged lychee-lib-v<version>, which has no binary: only
+        // the tool's tags are versions (.github/workflows/links.yml).
+        {
+            matchDepNames: [
+                'lycheeverse/lychee',
+            ],
+            versioning: 'regex:^lychee-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$',
         },
         {
             matchFileNames: [
@@ -288,10 +305,10 @@
             ],
             allowedVersions: '<25',
         },
-        // The dev container's image keeps to Node 24, as .nvmrc and CI do.
+        // The dev container's image keeps to Node 26, as .nvmrc and CI do.
         // Its tags put the image's own version first and Node's after it
-        // (5.2.3-24-bookworm), so the rule matches the tag's end: a range
-        // such as '<25' matches none of them.
+        // (5.2.6-26-bookworm), so the rule matches the tag's end: a range
+        // such as '<27' matches none of them.
         {
             matchFileNames: [
                 '.devcontainer/devcontainer.json',
@@ -299,7 +316,7 @@
             matchDepNames: [
                 'mcr.microsoft.com/devcontainers/typescript-node',
             ],
-            allowedVersions: '/-24-bookworm$/',
+            allowedVersions: '/-26-bookworm$/',
         },
         // Pivot's image keeps to Node 22, which Pivot's own CI runs.
         {
@@ -335,8 +352,8 @@
             ],
             allowedVersions: '<23',
         },
-        // Solid-Nextcloud's app is tested on Nextcloud 31 to 35, but only 31
-        // and 32 must pass its CI.
+        // Solid-Nextcloud's image keeps to the oldest Nextcloud its Solid
+        // app's main branch supports, 33; the app's CI tests 33 to 35.
         {
             matchFileNames: [
                 'e2e/pod/servers/nextcloud/Dockerfile',
@@ -344,7 +361,7 @@
             matchDepNames: [
                 'nextcloud',
             ],
-            allowedVersions: '<33',
+            allowedVersions: '<34',
         },
         // The JavaScript Solid Server's image keeps to Node 24. Its tag names
         // the Alpine release too (alpine3.24), and Renovate keeps to it: the
@@ -358,15 +375,20 @@
             ],
             allowedVersions: '<25',
         },
-        // The Community Solid Server's tags are pushed again now and then:
-        // a new digest for the same version is for a person to look at.
+        // A new digest under an unchanged version (an image's tag pushed
+        // again, a new commit on a branch a server builds) has no release
+        // date Renovate can read, and by default Renovate never proposes
+        // an update with no date while minimumReleaseAge is set. Such an
+        // update is proposed when Renovate finds it ('timestamp-optional'),
+        // and one that has a date still waits the 3 days. Without the wait,
+        // nothing gives others time to find a bad build, so a person merges
+        // every digest update, after reading what it changes
+        // (GOVERNANCE.md#dependency-updates).
         {
-            matchDepNames: [
-                'solidproject/community-server',
-            ],
             matchUpdateTypes: [
                 'digest',
             ],
+            minimumReleaseAgeBehaviour: 'timestamp-optional',
             automerge: false,
         },
         // An action runs in the workflows' jobs, and some of those hold the
@@ -401,9 +423,10 @@
         // and no rule after this one merges one on its own again
         // (scripts/renovateConfig.test.ts). The development tools are held
         // too: the build that makes the deployed site runs Vite, its
-        // plugins and turbo; the release job runs semantic-release, its
-        // plugins and what docs:archive loads while it holds the deploy
-        // key (docs/releasing.md#the-deploy-key); and an update of any of
+        // plugins and turbo; the release's prepare job runs
+        // semantic-release, its plugins and what docs:archive loads, and
+        // the commit it makes is pushed with the deploy key
+        // (docs/releasing.md#the-deploy-key); and an update of any of
         // them can move, in package-lock.json, a package the app ships and
         // shares with it. A rule matches only the package an update names,
         // not what the update moves in the lockfile, so no npm update is
@@ -437,7 +460,7 @@
         },
         // Playwright and the browser it downloads move together: one pinned
         // version, @playwright/test's in e2e/journeys/package.json and
-        // playwright's in packages/site/package.json (one group, as a
+        // playwright's in packages/build-tools/package.json (one group, as a
         // monorepo's packages), which CI keys its browser caches by.
         {
             matchDepNames: [

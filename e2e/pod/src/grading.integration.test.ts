@@ -29,7 +29,6 @@ import { createSolidDigestRepository } from "@solid-memo/solid/solidDigestReposi
 import { createSolidInstanceCopier } from "@solid-memo/solid/solidInstanceCopier";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
-import { createSolidRepairRepository } from "@solid-memo/solid/solidRepairRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
 import { createWriteFence } from "@solid-memo/solid/writeFence";
@@ -95,7 +94,6 @@ function page() {
     preferencesRepository: createSolidPreferencesRepository({ fetch: podFetch, checkWrite }),
     reviewStateRepository,
     shapeValidator,
-    repairRepository: createSolidRepairRepository({ fetch: podFetch }),
     instanceCopier: createSolidInstanceCopier({ fetch: podFetch }),
     writeFence,
     digestRepository: createSolidDigestRepository({ fetch: podFetch, checkWrite }),
@@ -224,12 +222,14 @@ describe.each(SERVERS)("grading on $name", ({ url: server }) => {
     requests.length = 0;
     const graded = await here.grade(a!, 5);
     // Edited as the queue read it, where the server enforces If-Match: refused (412), read again and graded again.
+    // node-solid-server finds no decimal to delete spelled as it served it (409), so there the edit is sent once more.
     if ((await preconditionsOf(server)).edits)
-      expect(requests.filter(ofReviews(deck)).map((r) => `${r.method} ${r.status}`)).toEqual([
-        "PATCH 412",
-        "GET 200",
-        expect.stringMatching(/^PATCH 20\d$/),
-      ]);
+      expect(
+        requests
+          .filter(ofReviews(deck))
+          .map((r) => `${r.method} ${r.status}`)
+          .join(", "),
+      ).toMatch(/^PATCH 412, GET 200, (PATCH 409, )?PATCH 20\d$/);
     // Three grades of it in all, each built on the one before.
     expect(graded.repetitions).toBe(3);
     const stored = (await page().useCases.listDeckReviewStates(deck)).sm2;

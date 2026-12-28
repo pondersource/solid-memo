@@ -4,7 +4,7 @@
 
 import { createContext } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
-import { queryOptions, useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DraftEdit } from "@solid-memo/application/releaseDrafts";
 import type { UseCases } from "@solid-memo/application/useCases";
 import { changedDocuments, draftPlaceOf } from "@solid-memo/domain/release/draftLayout";
@@ -17,28 +17,11 @@ import {
 } from "@solid-memo/domain/release/releaseDraft";
 import { useDataCheck, type ReadOnlyReason } from "@solid-memo/ui/dataCheck";
 import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /** The queue a write of a draft waits in, after the draft's writes before it, whatever their documents. */
 export function draftScope(draftUrl: string): string {
   return `draft ${draftUrl}`;
-}
-
-/**
- * The query of a draft, as every screen that reads it asks for it: the
- * editors (useDraftEditor), the workspace and a trial. A query takes the
- * options of the screen that asked last, so they all ask alike. The
- * draft on screen holds changes not yet written: it is read afresh only
- * when asked. The draft kept is the very one an edit made, not a copy
- * shared with the one before it (structural sharing), so the next edit
- * finds its layout known (changedDocuments).
- */
-export function releaseDraftQuery(useCases: UseCases, draftUrl: string) {
-  return queryOptions({
-    queryKey: queryKeys.releaseDraft(draftUrl),
-    queryFn: () => useCases.getReleaseDraft(draftUrl),
-    staleTime: Infinity,
-    structuralSharing: false,
-  });
 }
 
 /** What a draft's editor tells the Studio's status bar: how many documents of its changes wait to be written, and whether its last change failed. */
@@ -92,14 +75,31 @@ export interface DraftEditor {
    * Make changes: at once on the screen, then in the pod. With
    * `debounce` (typing), the write waits until the document has had no
    * other for DEBOUNCE_MS; the changes of that time are written
-   * together. A change refused at once (an id taken, say) is not made,
-   * and its refusal returned; else null.
+   * together, a field's change that only replaces the one typed just
+   * before it (lastWins) in its place. A change refused at once (an id
+   * taken, say) is not made, and its refusal returned; else null.
    */
   edit: (changes: readonly DraftChange[], options?: { debounce?: boolean }) => DraftRefusal | null;
   /** Changes are waiting to be written, or being written. */
   saving: boolean;
   /** The last write that failed, until the next edit. */
   failure: DraftFailure | null;
+}
+
+/**
+ * Whether `change` makes `before`, the change just before it, as if it
+ * had never been made, so that only `change` need be written: the
+ * contact set again, or the notes of the release's making set again to
+ * some text. Notes with none are not: notes typed before them may have
+ * made the release's own making, which they leave.
+ */
+function lastWins(before: DraftChange | undefined, change: DraftChange): boolean {
+  if (before?.kind !== change.kind) return false;
+  if (change.kind === "setContact") return true;
+  return (
+    change.kind === "setMakingNotes" &&
+    Object.values(change.notes).some((text) => text.trim() !== "")
+  );
 }
 
 /** Changes waiting for their document to be still for a moment. */
@@ -152,7 +152,7 @@ export function useDraftEditor(useCases: UseCases, draftUrl: string): DraftEdito
   // A draft's screens are routed only at a draft's URL.
   const instanceUrl = draftPlaceOf(draftUrl)!.instanceUrl;
   const check = useDataCheck(useCases, instanceUrl);
-  const query = useQuery(releaseDraftQuery(useCases, draftUrl));
+  const query = useQuery(queries.releaseDraft(useCases, draftUrl));
   const [failure, setFailure] = useState<DraftFailure | null>(null);
   const waiting = pendingOf(draftUrl);
   const [waitingCount, setWaitingCount] = useState(0);
@@ -230,7 +230,7 @@ export function useDraftEditor(useCases: UseCases, draftUrl: string): DraftEdito
   useEffect(() => () => report(self.current, { waiting: 0, failed: false }), []);
 
   const released = query.data?.root.releasedAs !== undefined;
-  const readOnly: DraftReadOnly | null = released ? "released" : check.readOnly();
+  const readOnly: DraftReadOnly | null = released ? "released" : check.hold({ kind: "instance" });
 
   function edit(
     changes: readonly DraftChange[],
@@ -255,8 +255,11 @@ export function useDraftEditor(useCases: UseCases, draftUrl: string): DraftEdito
     const documentUrl = documents[0]!;
     const held = waiting.documents.get(documentUrl);
     if (held !== undefined) clearTimeout(held.timer);
+    const waited = held?.changes ?? [];
+    // A keystroke's change that only replaces the one before it takes its place: a write makes each change it is given.
+    const replaced = changes.length === 1 && lastWins(waited.at(-1), changes[0]!);
     waiting.documents.set(documentUrl, {
-      changes: [...(held?.changes ?? []), ...changes],
+      changes: [...(replaced ? waited.slice(0, -1) : waited), ...changes],
       timer: setTimeout(() => flush(documentUrl), DEBOUNCE_MS),
     });
     told();

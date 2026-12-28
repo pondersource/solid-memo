@@ -9,6 +9,7 @@ import type { UseCases } from "@solid-memo/application/useCases";
 import { AppError } from "@solid-memo/domain/appError";
 import type { UnclaimedDeck } from "@solid-memo/domain/validation";
 import { makeUseCasesFake } from "../test/useCasesFake";
+import { LIST_LIMIT } from "./bounded";
 import { UnclaimedDecksNotice } from "./UnclaimedDecksNotice";
 
 const INSTANCE = "https://pod.example/";
@@ -59,7 +60,12 @@ describe("UnclaimedDecksNotice", () => {
     fireEvent.click(screen.getByRole("button", { name: "These are this deck's documents" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark them as the deck's" }));
     await waitFor(() =>
-      expect(useCases.claimDeckDocuments).toHaveBeenCalledWith(INSTANCE, SPANISH.deckUrl),
+      // With the addresses it showed, so that only those are claimed.
+      expect(useCases.claimDeckDocuments).toHaveBeenCalledWith(
+        INSTANCE,
+        SPANISH.deckUrl,
+        SPANISH.documents,
+      ),
     );
     await waitFor(() =>
       expect(invalidate).toHaveBeenCalledWith({ queryKey: ["validation", INSTANCE] }),
@@ -90,11 +96,29 @@ describe("UnclaimedDecksNotice", () => {
           }),
       ),
     });
-    renderNotice(useCases);
+    const { invalidate } = renderNotice(useCases);
     fireEvent.click(screen.getByRole("button", { name: "These are this deck's documents" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark them as the deck's" }));
     expect(await screen.findByRole("button", { name: "Marking…" })).toBeDisabled();
-    fail(new AppError("changedElsewhere", { url: SPANISH.documents[0]! }));
+    fail(new AppError("changedElsewhere", { url: SPANISH.deckUrl }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+    // The instance is checked again, so that the addresses the deck names now are shown.
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["validation", INSTANCE] }),
+    );
+  });
+
+  it("lists at most LIST_LIMIT decks, and says how many more there are", () => {
+    const decks = Array.from({ length: LIST_LIMIT + 3 }, (_, index) => ({
+      ...SPANISH,
+      deckUrl: `${INSTANCE}catalog.ttl#deck-${index}`,
+      title: { en: `Deck ${index}` },
+    }));
+    renderNotice(makeUseCasesFake(), decks);
+    expect(screen.getAllByText(/its documents don't say they belong to this deck/)).toHaveLength(
+      LIST_LIMIT,
+    );
+    expect(screen.queryByText(`Deck ${LIST_LIMIT}`)).toBeNull();
+    expect(screen.getByText("And 3 more decks, not listed here.")).toBeInTheDocument();
   });
 });

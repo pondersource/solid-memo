@@ -34,7 +34,7 @@ export interface HomeQuery {
 /** What Home knows of a deck to tell the views it is in: today's due cards (or that they are still counted, or could not be), and its badges. */
 export interface DeckFacts {
   due: number | "loading" | "unreadable";
-  badges: readonly (string | { from: string })[];
+  badges: readonly (string | { from: string } | { pausedUntil: string })[];
 }
 
 /**
@@ -53,7 +53,9 @@ export function inView(view: HomeView, { due, badges }: DeckFacts): boolean {
     case "courses":
       return badges.includes("course");
     case "copies":
-      return badges.some((badge) => badge === "library" || typeof badge === "object");
+      return badges.some(
+        (badge) => badge === "library" || (typeof badge === "object" && "from" in badge),
+      );
     case "attention":
       return badges.includes("invalid") || badges.includes("unreadable");
   }
@@ -136,10 +138,14 @@ export function paramsText(params: Record<string, string>): string {
   return new URLSearchParams(params).toString();
 }
 
+/** How many saved views of each table the device keeps for an instance (prefs.ts), the first saved first. */
+export const SAVED_VIEWS = 50;
+
 /**
  * The saved views with one saved under `name` (trimmed): a name is a
  * view's own, so one saved under a name taken replaces that view, where
- * it was; another is added at the end.
+ * it was; another is added at the end, unless there are as many as the
+ * device keeps (SAVED_VIEWS), when it is not saved.
  */
 export function withSavedView(
   views: readonly SavedView[],
@@ -149,7 +155,9 @@ export function withSavedView(
   const view = { name: name.trim(), params };
   return views.some((each) => each.name === view.name)
     ? views.map((each) => (each.name === view.name ? view : each))
-    : [...views, view];
+    : views.length < SAVED_VIEWS
+      ? [...views, view]
+      : [...views];
 }
 
 /** The saved views with one renamed (`from`), where it was: another of the new name gives way to it. */

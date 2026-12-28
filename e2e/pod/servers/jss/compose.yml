@@ -5,7 +5,9 @@
 # JavaScript Solid Server, built from ./Dockerfile: an advisory server
 # (docs/testing.md), with Turtle (--conneg), open to anyone (--public,
 # which skips its access control: run as it would host several pods, its
-# quota takes each folder for a pod and fails to write into a new one).
+# quota takes each folder for a pod and fails to write into a new one),
+# and with no limit on writes (--write-rate-limit 0: the tests make more
+# than its default 600 a minute, all from one address, and get 429).
 # It makes its URLs from each request's Host, so it needs telling none;
 # the harness (../../servers.ts) sets E2E_PORT, the port on 127.0.0.1 it
 # is reached at.
@@ -14,7 +16,7 @@ services:
     build: .
     image: localhost/solid-memo-e2e-jss:local
     pull_policy: never
-    command: [--public, --conneg, --root, /data, --host, 0.0.0.0, --port, "4443"]
+    command: [--public, --conneg, --write-rate-limit, "0", --root, /data, --host, 0.0.0.0, --port, "4443"]
     ports: ["127.0.0.1:${E2E_PORT:?}:4443"]
     init: true
     cap_drop: [ALL]

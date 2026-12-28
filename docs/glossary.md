@@ -17,6 +17,12 @@ status.
 - **ACR** (Access Control Resource): an ACP pod's counterpart of an
   ACL. [Specification](https://solidproject.org/TR/acp#access-control-resource);
   [data-model.md](data-model.md).
+- **Client ID Document**: a JSON-LD document at the app's own address
+  that names it and the addresses a provider may send the learner back
+  to, so that Solid-OIDC needs no registration. Solid Memo's is
+  `clientid.jsonld` on its domain.
+  [Specification](https://solidproject.org/TR/oidc#clientids);
+  [authentication.md](authentication.md#the-client-id-document).
 - **CSP** (Content Security Policy): what the browser lets a page load
   and run.
   [Specification](https://www.w3.org/TR/CSP3/);
@@ -33,6 +39,12 @@ status.
 - **LDP** (Linked Data Platform): rules for a server's containers
   (folders) of linked data, which Solid pods follow.
   [Specification](https://www.w3.org/TR/ldp/).
+- **LWS** (Linked Web Storage): the W3C's protocol for a storage of
+  linked data, which its Working Group is writing as the Solid
+  Protocol's successor. Solid Memo works on a server that speaks it and
+  the Solid Protocol's requests too.
+  [Specification](https://www.w3.org/TR/lws10-core/);
+  [lws.md](lws.md).
 - **OIDC** (OpenID Connect): a standard for logging in with another
   site's account.
   [Specification](https://openid.net/specs/openid-connect-core-1_0.html).
@@ -178,7 +190,9 @@ status.
   `srs.md#the-sm-2-transition`,
   [statistics.md](statistics.md#what-the-figures-count).
 - **Leech**: a card with four or more lapses, in either direction,
-  flagged in the Studio. [studio.md](studio.md#a-decks-schedule).
+  until it's recalled three times in a row since its last lapse;
+  flagged in the Studio. `statistics.md#what-the-figures-count`,
+  [studio.md](studio.md#a-decks-schedule).
 - **Prompt**: one card seen from one side, front to back or back to
   front, scheduled on its own. [srs.md](srs.md#prompts-and-directions).
 - **Retrievability**: under FSRS-6, the chance of recalling a card
@@ -262,7 +276,7 @@ status.
   ports, which adapters connect outside; each part can be replaced or
   tested alone. `architecture.md`.
 - **Node.js**: runs JavaScript outside the browser; the site is built
-  and tested with version 24 (`.nvmrc`).
+  and tested with version 26 (`.nvmrc`).
   [nodejs.org](https://nodejs.org/);
   [README](../README.md#develop).
 - **npm**: Node.js's package manager, installing dependencies and
@@ -281,8 +295,9 @@ status.
   [reuse.software](https://reuse.software/);
   [style.md](style.md#licenses).
 - **semantic-release**: picks each version's number from the commits'
-  Conventional Commits types, writes the changelog, tags the commit
-  and makes the GitHub release.
+  Conventional Commits types, writes the changelog, and commits and
+  tags the release, which the release workflow then pushes and makes a
+  GitHub release of.
   [semantic-release's docs](https://semantic-release.gitbook.io/);
   `releasing.md`.
 - **SemVer** (Semantic Versioning): version numbers MAJOR.MINOR.PATCH,

@@ -29,6 +29,14 @@ const kanji: Deck = {
   description: { en: "Characters." },
 };
 
+/** A text in 150 languages, qaa to qft (private use): more than a picker suggests (LANGUAGE_CHOICE_LIMIT). */
+const MANY_LANGUAGES = Object.fromEntries(
+  Array.from({ length: 150 }, (_, i) => [
+    `q${String.fromCharCode(97 + Math.floor(i / 26))}${String.fromCharCode(97 + (i % 26))}`,
+    "x",
+  ]),
+);
+
 function renderContainer(useCases: UseCases, deck: Deck = kanji, instance = instanceA) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
@@ -83,7 +91,7 @@ describe("DeckAboutContainer", () => {
     expect(screen.getByRole("radio", { name: "Front → back" })).toBeDisabled();
     checked(invalidReport([kanji]));
     expect(
-      await screen.findByRole("link", { name: "Repair it on the health screen." }),
+      await screen.findByRole("link", { name: "See what does not conform on the health screen." }),
     ).toHaveAttribute("href", "#/health");
     expect(screen.getByRole("radio", { name: "Front → back" })).toBeDisabled();
     expect(screen.getByRole("link", { name: "Open this deck in Solid Memo" })).toBeInTheDocument();
@@ -112,6 +120,15 @@ describe("DeckAboutContainer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("button", { name: "Rename" })).toBeInTheDocument();
+  });
+
+  it("suggests at most LANGUAGE_CHOICE_LIMIT of the deck's languages for its name", async () => {
+    renderContainer(makeUseCasesFake(), { ...kanji, description: MANY_LANGUAGES });
+    fireEvent.click(await screen.findByRole("button", { name: "Rename" }));
+    fireEvent.click(document.getElementById("deck-name-language-0")!);
+    const tags = screen.getAllByRole("radio").map((radio) => radio.getAttribute("value"));
+    expect(tags).toContain("qdu");
+    expect(tags).not.toContain("qdv");
   });
 
   it("describes the deck", async () => {
@@ -339,6 +356,37 @@ describe("DeckAboutContainer", () => {
     expect(listed.map((button) => button.getAttribute("aria-label"))).toEqual(
       ids.slice(0, 20).map((id) => `Mark ${id} not done`),
     );
+  });
+
+  it("lists a course's chapters 50 at a time", async () => {
+    const course = makeCourse();
+    const [chapter] = course.outline.chapters;
+    const [progress] = course.progress.chapters;
+    const many = {
+      ...course,
+      outline: {
+        ...course.outline,
+        chapters: Array.from({ length: 120 }, (_, at) => ({
+          ...chapter!,
+          id: `ch-${at}`,
+          url: `${chapter!.url}-${at}`,
+          title: { en: `Chapter ${at}` },
+        })),
+      },
+      progress: { ...course.progress, chapters: Array<typeof progress>(120).fill(progress) },
+    };
+    const useCases = makeUseCasesFake({
+      listLibraryDecks: vi.fn(async () => [courseLibraryDeck]),
+      getCourse: vi.fn(async () => many),
+    });
+    renderContainer(useCases, many.deck, courseInstance);
+    const section = await screen.findByRole("region", { name: "Course progress" });
+    const listed = () => section.querySelectorAll(".studio-chapters > li").length;
+    await waitFor(() => expect(listed()).toBe(50));
+    fireEvent.click(within(section).getByRole("button", { name: "Show 50 more" }));
+    fireEvent.click(within(section).getByRole("button", { name: "Show 20 more" }));
+    expect(listed()).toBe(120);
+    expect(within(section).queryByRole("button", { name: /^Show/ })).toBeNull();
   });
 
   it("says while a course is read, and why it could not be", async () => {

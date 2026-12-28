@@ -7,10 +7,13 @@ import { makeSessionUseCasesFake } from "./fakes/session";
 import { makeInstanceUseCasesFake } from "./fakes/instances";
 import { makePreferenceUseCasesFake } from "./fakes/preferences";
 import { makeDeckUseCasesFake } from "./fakes/decks";
+import { makeDeckPauseUseCasesFake } from "./fakes/deckPauses";
 import { makeCardUseCasesFake } from "./fakes/cards";
 import { makeLibraryUseCasesFake } from "./fakes/library";
 import { makeMistakeReportUseCasesFake } from "./fakes/mistakeReports";
 import { makeWhatsNewUseCasesFake } from "./fakes/whatsNew";
+import { makePodWaitUseCasesFake } from "./fakes/podWaits";
+import { makeDeviceValuesFake } from "./fakes/deviceValues";
 import { makeCourseUseCasesFake } from "./fakes/courses";
 import { makeStudyUseCasesFake } from "./fakes/study";
 import { makeStatisticsUseCasesFake } from "./fakes/statistics";
@@ -32,10 +35,14 @@ export function makeUseCasesFake(overrides: Partial<UseCases> = {}): UseCases {
   makeInstanceUseCasesFake({}, fake);
   makePreferenceUseCasesFake({}, fake);
   makeDeckUseCasesFake({}, fake);
+  makeDeckPauseUseCasesFake({}, fake);
   makeCardUseCasesFake({}, fake);
   makeLibraryUseCasesFake({}, fake);
   makeMistakeReportUseCasesFake({}, fake);
   makeWhatsNewUseCasesFake({}, fake);
+  makePodWaitUseCasesFake({}, fake);
+  // The values the device keeps, in memory: `stored` and `tab` on the fake show them.
+  Object.assign(fake, makeDeviceValuesFake());
   makeCourseUseCasesFake({}, fake);
   makeStudyUseCasesFake({}, fake);
   makeStatisticsUseCasesFake({}, fake);

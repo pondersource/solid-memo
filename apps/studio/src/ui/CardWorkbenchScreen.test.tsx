@@ -49,7 +49,7 @@ function Harness({
         rows={rows}
         total={4}
         languages={["en", "ja", "unstated"]}
-        lapses={{ lapses: new Map([[water.id, 2]]), since: "2025-03" }}
+        lapses={{ lapses: new Map([[water.id, 2]]), struggling: new Set(), since: "2025-03" }}
         lapsesFailed={false}
         healthHref="#/health"
         query={query}
@@ -106,7 +106,7 @@ describe("CardWorkbenchScreen", () => {
     ).toBeInTheDocument();
     rerender(<Harness lapses={undefined} />);
     expect(screen.getByText("Reading the answer log for the lapses…")).toBeInTheDocument();
-    rerender(<Harness lapses={{ lapses: new Map(), since: null }} />);
+    rerender(<Harness lapses={{ lapses: new Map(), struggling: new Set(), since: null }} />);
     expect(
       screen.getByText("Lapses count the card's forgotten reviews: none are logged yet."),
     ).toBeInTheDocument();
@@ -403,10 +403,9 @@ describe("CardWorkbenchScreen", () => {
     const plan = planCardEdit([water, fire], ["water"], { kind: "retire" });
     render(<Harness readOnly="setAside" lastEdit={{ edit: { kind: "retire" }, plan }} />);
     expect(screen.getByText(/This deck has invalid data, so it is set aside/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Repair it on the health screen." })).toHaveAttribute(
-      "href",
-      "#/health",
-    );
+    expect(
+      screen.getByRole("link", { name: "See what does not conform on the health screen." }),
+    ).toHaveAttribute("href", "#/health");
     fireEvent.click(screen.getByRole("checkbox", { name: "Select 水" }));
     const bulk = screen.getByRole("group", { name: "Selected cards" });
     expect(bulk).toHaveTextContent("1 card selected");

@@ -1,0 +1,29 @@
+{
+  "name": "@solid-memo/build-tools",
+  "description": "Node-only build of the Solid Memo site: the values it is built with, its robots.txt, sitemap and Client ID Document, the Vite plugin that publishes ns/ and decks/ with it, and the docs rendered to static pages, their diagrams drawn to SVG.",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --coverage",
+    "test:unit": "vitest run",
+    "test:watch": "vitest",
+    "browsers": "playwright install --only-shell chromium"
+  },
+  "devDependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "mermaid": "13.0.0",
+    "playwright": "1.66.1",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@solid-memo/markdown": "*",
+    "@solid-memo/turtle": "*",
+    "@solid-memo/vocab": "*"
+  }
+}

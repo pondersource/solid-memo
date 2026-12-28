@@ -157,6 +157,44 @@ describe("useScreenFocus", () => {
     expect(heading).toHaveAttribute("tabindex", "0");
   });
 
+  it("leaves focus where the user took it outside the screen while it loaded", async () => {
+    const { rerender } = render(<Screen route={home} change="initial" />);
+    rerender(
+      <Screen route={other} change="pop">
+        <p class="loading">Loading…</p>
+      </Screen>,
+    );
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    elsewhere.focus();
+    await act(async () => {
+      rerender(
+        <Screen route={other} change="pop">
+          <h2>Storages</h2>
+        </Screen>,
+      );
+    });
+    expect(elsewhere).toHaveFocus();
+    // Given up once, for good: what the screen shows next takes nothing.
+    rerender(
+      <Screen route={other} change="pop">
+        <h2>Storages</h2>
+        <p>More</p>
+      </Screen>,
+    );
+    expect(elsewhere).toHaveFocus();
+  });
+
+  it("still focuses the heading when the control used to navigate keeps focus", () => {
+    const { rerender } = render(<Screen route={home} change="initial" />);
+    screen.getByRole("button", { name: "Elsewhere" }).focus();
+    rerender(
+      <Screen route={other} change="pop">
+        <h2>Storages</h2>
+      </Screen>,
+    );
+    expect(screen.getByRole("heading", { name: "Storages" })).toHaveFocus();
+  });
+
   it("focuses a screen without a heading itself", () => {
     const { rerender } = render(<Screen route={home} change="initial" />);
     rerender(

@@ -35,21 +35,19 @@ path = [
     # (docs/markdown.md#the-docs-index).
     "docs/docs.ttl",
     # Test data.
-    "packages/vocab/fixtures/**",
+    "packages/lib/vocab/fixtures/**",
     "e2e/pod/servers/nss/seed/**",
     "e2e/pod/servers/nss/signed-in/**",
     "e2e/pod/servers/nextcloud/open.acl",
     # Written by tools (.gitattributes).
-    "packages/vocab/src/*.generated.ts",
-    "packages/shacl/node/deckLibrary.golden.txt",
+    "packages/lib/vocab/src/*.generated.ts",
+    "packages/adapters/shacl/node/deckLibrary.golden.txt",
     # The Python tools' lock files, which `uv pip compile` writes whole
     # (docs/testing.md#the-workflows).
     "scripts/requirements-*.txt",
     # The public API, one promise a line, each file written by a test
-    # (api/README.md).
-    "api/**/*.txt",
-    # The deck library's index, written by `npm run library`.
-    "decks/index.ttl",
+    # (semver-public-api-declaration/README.md).
+    "semver-public-api-declaration/**/*.txt",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Anton Wiklund and Solid Memo contributors"
@@ -61,6 +59,7 @@ SPDX-License-Identifier = "MIT"
 # version's dcterms:license is the one named here (docs/deck-library.md).
 [[annotations]]
 path = [
+    "decks/a-year-in-sweden/*.ttl",
     "decks/academy-award-best-picture/*.ttl",
     "decks/brain-regions/*.ttl",
     "decks/capitals-of-the-world/*.ttl",
@@ -100,11 +99,13 @@ path = [
     "decks/korean-at-the-table/*.ttl",
     "decks/korean-basics/*.ttl",
     "decks/korean-phrases/*.ttl",
+    "decks/kubernetes/*.ttl",
     "decks/latin-phrases/*.ttl",
     "decks/mathematical-symbols/*.ttl",
     "decks/media-types/*.ttl",
     "decks/minerals/*.ttl",
     "decks/morse-code/*.ttl",
+    "decks/movie-stars/*.ttl",
     "decks/musical-terms/*.ttl",
     "decks/network-ports/*.ttl",
     "decks/nobel-peace-prize/*.ttl",
@@ -118,6 +119,7 @@ path = [
     "decks/norse-mythology/*.ttl",
     "decks/olympic-games/*.ttl",
     "decks/open-licenses/*.ttl",
+    "decks/openshift/*.ttl",
     "decks/periodic-table/*.ttl",
     "decks/physics-equations/*.ttl",
     "decks/portuguese-basics/*.ttl",
@@ -204,16 +206,16 @@ SPDX-License-Identifier = "CC0-1.0"
 SPDX-FileComment = "CC0-1.0 covers the deck's own work. The lines on the cards' fronts are short quotations from the films each card names, used to identify them; any rights in them stay with those films' rights holders, and CC0 does not cover them."
 
 # The vendored shapes, kept byte for byte as their authors publish them
-# (packages/vocab/vendor/README.md, whose manifest.json names each file's
+# (packages/lib/vocab/vendor/README.md, whose manifest.json names each file's
 # license). Each folder's LICENSE is the upstream one.
 [[annotations]]
-path = "packages/vocab/vendor/dcat-ap/**"
+path = "packages/lib/vocab/vendor/dcat-ap/**"
 precedence = "override"
 SPDX-FileCopyrightText = "European Union, SEMIC"
 SPDX-License-Identifier = "CC-BY-4.0"
 
 [[annotations]]
-path = "packages/vocab/vendor/skohub/**"
+path = "packages/lib/vocab/vendor/skohub/**"
 precedence = "override"
 SPDX-FileCopyrightText = "SkoHub contributors (https://github.com/skohub-io/skohub-shapes)"
 SPDX-License-Identifier = "Apache-2.0"

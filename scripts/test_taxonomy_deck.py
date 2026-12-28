@@ -514,6 +514,24 @@ class Refusals(Deck):
         self.assertFalse((self.deck / "v2.ttl").exists())
 
 
+class HandOver(unittest.TestCase):
+    def test_a_name_handed_over_and_back_follows_the_concept_that_had_it_last(self) -> None:
+        # As Miljöingenjör/Miljövårdsingenjör in taxonomy versions 27 and 32:
+        # "old" is replaced by "new" with the same name, which in turn is
+        # replaced by "old" again, live under its earlier name.
+        def snap(*concepts: tuple[str, str, bool, list[str]]) -> dict[str, td.Concept]:
+            return {cid: td.Concept(cid, label, gone, by) for cid, label, gone, by in concepts}
+
+        both, short = "Miljöingenjör/Miljövårdsingenjör", "Miljöingenjör"
+        snaps = {1: snap(("old", both, LIVE, [])),
+                 2: snap(("old", short, GONE, ["new"]), ("new", both, LIVE, [])),
+                 3: snap(("old", short, LIVE, []), ("new", both, GONE, ["old"]))}
+        cards, _, met = td.build_cards(snaps, 2, 3)
+        card = next(c for c in cards if c.front == both)
+        self.assertEqual((card.concept_ids, card.replacements, card.version), (["new"], [short], 3))
+        self.assertEqual(met["handed_over"], [f"{both}: from old to a new concept with the same name"])
+
+
 class PreviousVersion(unittest.TestCase):
     def test_picks_the_highest_number_not_the_last_name(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

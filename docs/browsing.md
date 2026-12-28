@@ -10,11 +10,12 @@ The [Studio](studio.md) does the same work in bulk. Routes are in
 
 ## The deck creator
 
-`#/new-deck`, from "Create deck" under the deck list, asks for the
-deck's name and the language it's in, which starts as the last one
-chosen on this device for a deck's text, else none (never guessed
-from the page). Creating a deck whose name has no language says so
-and focuses the language picker. A created deck is on the deck list
+`#/new-deck` opens from "Create deck" in the Add deck menu above the
+deck list. It asks for the deck's name and the language it's in, which
+starts as the last one chosen on this device for a deck's text, else
+none (never guessed from the page). Creating a deck whose name has no
+language says so and focuses the language picker. A created deck is
+on the deck list
 ([DeckCreatorScreen.tsx](../packages/ui/src/ui/DeckCreatorScreen.tsx),
 [DeckCreatorContainer.tsx](../packages/ui/src/ui/DeckCreatorContainer.tsx)).
 
@@ -91,6 +92,9 @@ and, under them, the card's **wrong options**. These are the other answers of a
   One the deck's library release published is only ever retired.
 - Hints under the options point out too few options for a course,
   and an option whose languages don't match the back's.
+- A course release can give a card any number of wrong options, so the
+  list shows at most `LIST_LIMIT` (50) of them, and the hints at most
+  50 too, each with a line for how many more there are.
 
 Save writes the card and its wrong options at once. "Remove card" asks
 first, then returns to the Browser. An unknown card falls back to the

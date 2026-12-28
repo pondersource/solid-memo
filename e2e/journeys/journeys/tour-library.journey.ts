@@ -8,7 +8,8 @@ import { BRIGHTEST_STARS } from "../pages/Library.ts";
 
 /**
  * The theme tour of the library (harness/screens.ts): the deck library,
- * a deck's page and a link to a deck it does not have, Add from a link
+ * a deck's page, its cards and one of them, and a link to a deck it does
+ * not have, Add from a link
  * with a release shown, and the course for newcomers from its page to a
  * chapter's question, its final review and the statistics of its
  * answers, each screen checked in every palette and theme but Standard
@@ -44,6 +45,22 @@ test("the library screens in every palette and theme @tour-library", async ({ ap
     await app.step("03 · Open a library deck's page", () => app.library.openDeck(stars), {
       screen: "library-deck",
     });
+
+    await app.step(
+      "03b · Browse the deck's cards",
+      async () => {
+        await app.libraryBrowser.open(stars);
+      },
+      { screen: "library-browser" },
+    );
+
+    await app.step(
+      "03c · Open a card of it",
+      async () => {
+        await app.libraryBrowser.openFirstCard(stars);
+      },
+      { screen: "library-card" },
+    );
 
     await app.step(
       "04 · Follow a link to a deck the library does not have",

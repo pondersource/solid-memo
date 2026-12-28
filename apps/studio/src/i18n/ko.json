@@ -172,7 +172,9 @@
         "course": "코스",
         "invalid": "잘못된 데이터",
         "unreadable": "읽을 수 없음",
-        "from": "{host}에서 가져옴"
+        "from": "{host}에서 가져옴",
+        "paused": "일시 정지됨",
+        "pausedUntil": "{day}까지 일시 정지됨"
       },
       "healthOf": "{deck}에서"
     },
@@ -241,7 +243,7 @@
         "other": "덱 {count}개를 삭제했어요."
       },
       "export": "내보내기",
-      "moveSetAside": "이 덱들의 정리 정보에 잘못된 데이터가 있어서, 복구될 때까지 덱을 그룹으로 옮길 수 없어요.",
+      "moveSetAside": "이 덱들의 정리 정보에 잘못된 데이터가 있어서, 고쳐질 때까지 덱을 그룹으로 옮길 수 없어요.",
       "groups": {
         "edit": "편집",
         "editCards": "편집: 선택한 카드",
@@ -369,8 +371,7 @@
         "chapter": "챕터 삭제",
         "step": "단계 삭제",
         "card": "카드 삭제"
-      },
-      "removeData": "Pod에서 삭제"
+      }
     },
     "schedule": {
       "loading": "복습 일정을 불러오는 중…",
@@ -452,6 +453,9 @@
       "noAnswers": "아직 기록된 답변이 없어요.",
       "leechHint": "자주 잊는 카드는 {count}번 이상 잊은 카드예요. 계속 복습을 잡아먹으니, 다시 쓰거나 나누거나 사용 중지해 주세요.",
       "noLeeches": "자주 잊는 카드가 없어요.",
+      "moreLeeches": {
+        "other": "이 밖에 자주 잊는 카드 {count}장이 더 있어요. 여기에는 나오지 않아요."
+      },
       "leechLapses": {
         "other": "{count}번 잊음"
       },
@@ -519,6 +523,15 @@
         "distractorNote": "오답 선택지의 메모"
       },
       "removed": "(삭제됨)",
+      "moreCards": {
+        "other": "그 밖에 바뀌는 카드 {count}장."
+      },
+      "moreChanges": {
+        "other": "이 카드의 다른 변경 {count}개."
+      },
+      "moreSkipped": {
+        "other": "그 밖에 그대로 두는 카드 {count}장."
+      },
       "confirmReplace": {
         "other": "카드 {count}장에서 바꾸기"
       },
@@ -661,13 +674,11 @@
       "allWell": "이 덱에는 아무 문제가 없어요.",
       "dataHeading": "데이터 검사",
       "dataHint": "카탈로그에 있는 덱 항목과 덱 문서를 Solid Memo의 셰이프로 검사해요.",
-      "held": "데이터가 복구될 때까지 이 덱은 아무것도 바꿀 수 없어서, 아래 문제는 해당 양식으로 연결하지 않고 이름만 보여 줘요. 여기서 복구할 수 있는 것은 복구하고, 복구할 수 없는 것은 삭제해 주세요.",
+      "held": "데이터가 고쳐질 때까지 이 덱은 아무것도 바꿀 수 없어서, 아래 문제는 해당 양식으로 연결하지 않고 이름만 보여 줘요.",
       "instanceDataHint": "인스턴스의 문서를 Solid Memo의 셰이프로 검사해요. 마지막으로 통과한 뒤 바뀌지 않은 문서는 다시 검사하지 않아요.",
       "deckEntry": "덱 항목",
       "deckDistribution": "덱 배포본",
       "inDeck": "{deck}에서",
-      "remove": "{subject} 삭제",
-      "removeHint": "복구할 방법이 없어요. 문서에서 고치거나 삭제해 주세요.",
       "decksHeading": "덱",
       "decksHint": "각 덱은 화면에 나타나면 검사해요.",
       "languagesHeading": "언어",
@@ -709,6 +720,9 @@
         },
         "healthy": "문제 없음",
         "failed": "검사 안 됨"
+      },
+      "moreCards": {
+        "other": "카드 {count}개 더"
       }
     },
     "library": {
@@ -819,12 +833,11 @@
     "readOnly": {
       "checking": "이 인스턴스의 데이터를 검사하는 중이에요. 검사가 끝날 때까지 아무것도 바꿀 수 없어요.",
       "unchecked": "이 인스턴스의 데이터를 검사할 수 없어서, 검사할 수 있을 때까지 아무것도 바꿀 수 없어요. 검사하지 않고 바꾸려면 Solid Memo 설정에서 ‘경고만 표시’를 선택하세요.",
-      "blocked": "이 인스턴스에 잘못된 데이터가 있고, 설정에 따라 복구될 때까지 닫혀 있어서 여기에서는 아무것도 바꿀 수 없어요. {repair}",
-      "deck": "이 덱에 잘못된 데이터가 있어서 제외됐어요. 여기에 표시되지만, 복구될 때까지 덱 안의 어떤 것도 바꿀 수 없어요. {repair}",
-      "decks": "잘못된 데이터가 있는 덱은 제외돼요. 복구될 때까지 선택하거나 바꿀 수 없어요. {repair}",
-      "catalogue": "인스턴스의 카탈로그나 그룹 중 하나에 잘못된 데이터가 있어서 제외됐어요. 복구될 때까지 여기에 아무것도 추가하거나 바꿀 수 없어요. {repair}",
-      "repair": "상태 점검 화면에서 복구해 주세요.",
-      "repairDecks": "상태 점검 화면에서 복구해 주세요."
+      "blocked": "이 인스턴스에 잘못된 데이터가 있고, 설정에 따라 Solid Memo 밖에서 고쳐질 때까지 닫혀 있어서 여기에서는 아무것도 바꿀 수 없어요. {health}",
+      "deck": "이 덱에 잘못된 데이터가 있어서 제외됐어요. 여기에 표시되지만, Solid Memo 밖에서 고쳐질 때까지 덱 안의 어떤 것도 바꿀 수 없어요. {health}",
+      "decks": "잘못된 데이터가 있는 덱은 제외돼요. Solid Memo 밖에서 고쳐질 때까지 선택하거나 바꿀 수 없어요. {health}",
+      "catalogue": "인스턴스의 카탈로그나 그룹 중 하나에 잘못된 데이터가 있어서 제외됐어요. Solid Memo 밖에서 고쳐질 때까지 여기에 아무것도 추가하거나 바꿀 수 없어요. {health}",
+      "health": "형식에 맞지 않는 것은 상태 점검 화면에서 볼 수 있어요."
     },
     "drafts": {
       "crumb": "초안",
@@ -911,6 +924,12 @@
       "stepCount": {
         "other": "{count}단계"
       },
+      "moreSteps": {
+        "other": "단계 {count}개 더"
+      },
+      "moreQuestions": {
+        "other": "질문 {count}개 더"
+      },
       "actions": "{name} 작업",
       "moveTo": "챕터로 옮기기",
       "inChapter": "{chapter} 안",
@@ -949,6 +968,14 @@
       "retired": "사용 중지됨",
       "place": "나오는 곳",
       "nowhere": "아직 없음",
+      "chapter": "챕터",
+      "elsewhere": "이 챕터에 없음",
+      "moreChapters": {
+        "other": "챕터 {count}개 더 보기"
+      },
+      "moreSteps": {
+        "other": "단계 {count}개 더 보기"
+      },
       "atStep": "{chapter}, 단계 {step}",
       "atReview": "{chapter}, 마무리 복습",
       "preview": "코스에서 나오는 모습",
@@ -1011,6 +1038,9 @@
       "notAskedThere": "이 id는 그 자리에 정렬되지 않아서, 질문이 ‘나오는 위치’에 적힌 곳에 나오지 않아요. 그 자리에 정렬되는 id를 써 주세요.",
       "retire": "사용 중지",
       "restore": "복원",
+      "showMore": {
+        "other": "{count}개 더 보기"
+      },
       "delete": "삭제",
       "published": "이전 릴리스에서 게시한 항목이라 학습자의 진행 상황에 들어 있을 수 있어요. 사용 중지할 수는 있지만 삭제할 수는 없어요.",
       "life": {
@@ -1053,6 +1083,9 @@
       },
       "errors": "오류",
       "warnings": "경고",
+      "more": {
+        "other": "문제가 {count}개 더 있지만 여기에는 나열하지 않아요."
+      },
       "shapesHeading": "셰이프",
       "shapesHint": "셰이프와 DCAT-AP, SKOS 프로필은 릴리스를 게시된 데이터로 보고 검사해요. 초안이 크면 시간이 걸리기 때문에 요청할 때만 실행돼요.",
       "shapesRun": "셰이프로 검사",
@@ -1158,6 +1191,9 @@
       "textFormatMisplaced": "텍스트 형식을 밝히고 있는데, 텍스트 형식은 카드, 단계, 챕터만 밝힐 수 있어요.",
       "textFormatUnknown": "이 앱이 모르는 텍스트 형식 {format}을(를) 밝히고 있어요. 텍스트는 일반 텍스트로 표시돼요.",
       "markdown": "{field}, {language}: {finding}",
+      "markdownMore": {
+        "other": "표시되지 않은 Markdown 문제가 {count}개 더 있어요. 표시된 문제를 고친 뒤 다시 확인해 주세요."
+      },
       "theoryEmptyChunk": "{field}, {language}: 구분선이 맨 앞이나 맨 뒤에 있거나 다른 구분선 바로 뒤에 있으면 빈 부분이 생기고, 앱은 이 부분을 빼요. 단계의 설명은 구분선으로 나뉘어 한 부분씩 표시돼요. 두 구분선 사이마다 텍스트를 넣어 주세요.",
       "theoryChunks": "{field}: {counts}. 학습자가 언어를 바꿔도 진행 위치를 유지할 수 있도록, 단계의 설명은 언어마다 같은 수의 부분으로 나뉘어야 해요.",
       "theoryChunkCount": {
@@ -1168,6 +1204,7 @@
       "missingTheme": "주제: {theme}이(가) 없어요.",
       "missingContact": "연락처: 라이브러리 연락처 {contact}이(가) 없어요. 라이브러리용 릴리스는 이메일이 아니라 이 연락처를 적어요.",
       "emailNamed": "이메일이 있어요: 라이브러리용 릴리스에는 누구의 이메일도 넣지 않고 라이브러리 연락처만 적어요.",
+      "contactAmbiguous": "연락처: 연락처가 둘 이상이거나 웹 페이지가 둘 이상인 연락처가 있어서, 학습자에게는 실수를 알릴 연락처가 없어요. 하나만 남기려면 연락처를 다시 입력하세요.",
       "required": "{field}: 아직 지정되지 않았어요.",
       "previousUnread": "이어받는 이전 릴리스 {previous}을(를) 읽을 수 없어서, 그에 대해서는 아무것도 검사하지 않았어요. 나중에 다시 검사해 주세요.",
       "libraryUnread": "덱 라이브러리 색인을 읽을 수 없어서, 덱 라이브러리에서 초안의 위치는 검사하지 않았어요. 나중에 다시 검사해 주세요.",
@@ -1302,6 +1339,12 @@
       "authorsHint": "릴리스를 만든 사람들이에요. 릴리스 안에 저장돼요.",
       "noAuthors": "아직 저자가 없어요.",
       "otherAuthors": "주소로만 지정되어 있고 그대로 유지되는 저자: {authors}",
+      "authorsMore": {
+        "other": "릴리스에 적힌 저자가 {count}명 더 있어요. 여기에는 나열하지 않지만 릴리스에는 그대로 남아요."
+      },
+      "otherAuthorsMore": {
+        "other": "주소로만 지정된 저자가 {count}명 더 있어요. 여기에는 나열하지 않지만 릴리스에는 그대로 남아요."
+      },
       "authorName": "이름",
       "authorEmail": "이메일(선택)",
       "saveAuthor": "저장",
@@ -1327,6 +1370,9 @@
       "used": "이 버전을 만들 때 사용함",
       "usedEarlier": "이전 버전을 만들 때 사용했어요.",
       "sourceMoreCreators": "그대로 유지되는 다른 만든 사람: {names}",
+      "sourceCreatorsMore": {
+        "other": "{names} 외 {count}명"
+      },
       "sourceOthers": {
         "other": "이 출처에 대한 다른 진술 {count}개는 그대로 유지돼요."
       },
@@ -1393,6 +1439,8 @@
       "releasedAt": "이 초안은 {url}에 릴리스되었어요.",
       "askingPublic": "누구나 읽을 수 있는지 확인하는 중…",
       "public": "주소를 아는 사람은 누구나 읽을 수 있어요.",
+      "copyTryLink": "체험 링크 복사",
+      "tryLinkHint": "누구나 계정 없이 Solid Memo에서 열어 추가할 수 있어요.",
       "private": "나만 읽을 수 있어요. Pod가 공개로 설정하지 않았어요. 다시 시도하거나, Pod 제공자의 도구로 누구나 읽을 수 있게 설정해 주세요.",
       "makePublic": "공개하기",
       "makePublicConfirm": "주소를 아는 사람은 누구나 {release}을(를) 읽을 수 있게 돼요. Studio에서는 다시 비공개로 바꿀 수 없어요.",
@@ -1404,10 +1452,10 @@
       "downloaded": "{file}을(를) {url}의 릴리스로 저장했어요.",
       "stepsIntro": "라이브러리에 제안하려면 Solid Memo 저장소의 사본에서 다음을 진행해 주세요:",
       "stepCopy": "파일을 decks/에 {file}(으)로 넣어 주세요.",
-      "stepLibrary": "파일 서식을 맞추고 라이브러리 색인에 추가해 주세요:",
+      "stepLibrary": "파일 서식을 맞추고 라이브러리를 검사해 주세요:",
       "stepCheck": "라이브러리 규칙에 맞는지 검사해 주세요:",
       "stepAll": "모든 검사를 실행해 주세요:",
-      "stepPullRequest": "새 파일과 색인으로 풀 리퀘스트를 열어 주세요.",
+      "stepPullRequest": "새 파일로 풀 리퀘스트를 열어 주세요.",
       "libraryCheck": "먼저 라이브러리 기준으로 초안 검사하기"
     },
     "releases": {
@@ -1479,7 +1527,7 @@
       "vocabularyUndrawn": {
         "other": "어휘 용어로 가는 간선 {count}개는 선택하거나 가리킨 노드의 것만 그려요."
       },
-      "tooLarge": "노드 {nodes}개와 간선 {edges}개를 그려야 해서, 페이지가 부드럽게 그릴 수 있는 양보다 많아요. 필터로 일부를 숨기거나, 표로 보거나, 그래도 그려 보세요.",
+      "tooLarge": "그래프에 노드 {nodes}개와 간선 {edges}개가 있어서, 필터로 무엇을 숨기든 페이지가 부드럽게 배치하고 그릴 수 있는 양보다 많아요. 표로 보거나, 그래도 그려 보세요.",
       "drawAnyway": "그래도 그리기",
       "placing": "노드를 배치하는 중",
       "prompt": "노드를 가리키거나 화살표 키를 사용하면 무엇인지 보여요. Enter를 누르거나 클릭하면 열리고, 빈 곳을 클릭하면 선택이 풀려요. +, −, 0으로 확대, 축소, 전체 보기를 하고, 끌어서 옮길 수 있어요.",
@@ -1505,6 +1553,9 @@
         "kind": "종류",
         "document": "정의된 문서",
         "types": "클래스",
+        "moreTypes": {
+          "other": "외 {count}개"
+        },
         "pages": "노드 페이지"
       },
       "edges": {
@@ -1530,9 +1581,6 @@
         "noLinks": "없음.",
         "showAll": {
           "other": "링크 {count}개 모두 보기"
-        },
-        "showAllTypes": {
-          "other": "클래스 {count}개 모두 보기"
         },
         "showAllValues": {
           "other": "값 {count}개 모두 보기"

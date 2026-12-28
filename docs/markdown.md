@@ -63,7 +63,7 @@ a code-only back may be `@zxx`.
 
 ## The package
 
-`@solid-memo/markdown` (`packages/markdown/`) is the only code that
+`@solid-memo/markdown` (`packages/lib/markdown/`) is the only code that
 touches the parser, and only in `src/parse.ts`. The parser is
 `markdown-it`, its `commonmark` preset with its `table` rule, and
 `markdown-it-cjk-friendly`. It keeps a link's URL as written: it
@@ -109,11 +109,17 @@ shapes of Markdown make the parser slow.
 - **`MAX_CHARS`, 20,000 characters.** A longer text is plain, its
   source still readable, its hidden characters as markers. The longest
   course text is about 2,600.
-- **`MAX_WORK`, 40 units of the parser's work for each character** (of
-  at least 1,000). Each try of one of the parser's rules, each step
-  through a link's label and each token it makes is a unit, counted as
-  the parser works. A try that reads more than its one unit covers
-  costs what it reads. A block rule's silent try asks whether a line
+- **`MAX_WORK`, 12 units of the parser's work for each character**, and
+  300 more for the text as a whole (`WORK_FLOOR`). So a short text's
+  few blocks read, such as a list of seven one-letter items or a table
+  of a few rows. The 300 are added, not given as a least length, so
+  many short texts cost within a small multiple, for each character, of
+  what as much text in a few long ones costs. Each try of one of the
+  parser's rules and each step through a link's label is a unit,
+  counted as the parser works. Each token it makes is 8 units
+  (`TOKEN_WORK`), as making one takes about as long as that many tries.
+  A try that reads more than its one unit covers costs what it reads.
+  A block rule's silent try asks whether a line
   ends the block before it. It costs a unit for each character it reads
   past its first 8, as the tries of raw HTML, a fence, a thematic
   break, a list and a table may read on through a line. A block quote's
@@ -124,8 +130,14 @@ shapes of Markdown make the parser slow.
   read lines that later tries read again. Every other try reads its own
   line, or the lines its block holds, besides a table's try that fails,
   which reads the next line too, and a code block's, which reads the
-  blank lines after it, each once. Each byte of a link's or a
-  picture's URL in UTF-8 is a unit too, each time it's used. A
+  blank lines after it, each once. Each link is 112 units more
+  (`LINK_WORK`). Drawing one takes far longer than its few tokens: its
+  element, its icon, the words that say it opens a new tab and the host
+  beside it. No text the budget lets through holds links denser than
+  inline links back to back, such as `[a](https://b)` again and again.
+  A text of reference links to one definition with but a few
+  characters between them, or of autolinks back to back, is past it. Each byte of a link's
+  or a picture's URL in UTF-8 is a unit too, each time it's used. A
   reference link resolves to its definition's URL however often a text
   uses it, and the check and the renderer handle the URL of each use on
   its own. An `href` takes at most three characters for each byte, a
@@ -134,11 +146,15 @@ shapes of Markdown make the parser slow.
   is plain, as past `MAX_CHARS`, so no text costs more than time linear
   in its length.
   markdown-it reads most text in such time, but some shapes make it
-  read the rest of a text again and again: a block quote after each
-  line of a paragraph, or link openers before an unclosed declaration
-  such as `<!X`. The budget stops them whatever their shape. A text in
-  `decks/` takes at most about 1 unit a character, and a list of
-  one-word items about 8.
+  read the rest of a text again and again, such as a block quote after
+  each line of a paragraph. The budget stops them whatever their shape. A text in
+  `decks/` takes at most about 2 units a character, and a list of
+  one-word items about 11. So whatever a text holds, short or long, the
+  parser reads it in a small multiple of the time such text of its
+  length takes. Dense Markdown of more than a few rows may show as
+  plain text: a table of one-character cells written without spaces, or
+  a long list of one-letter items. Such a table written with spaces
+  reads.
 - **`MAX_DEPTH`, 8.** Blocks and phrasing nested deeper show as their
   source, so every walker of the tree recurses at most 8 deep. Each
   quote, list item, paragraph, emphasis and link is a level: in seven
@@ -154,13 +170,17 @@ shapes of Markdown make the parser slow.
   a block past `MAX_DEPTH`, which shows as its source, whole, and ends
   where it would have.
 - **Tables:** a table of more than 20 columns (the header's) or 2,000
-  cells shows as its source. Its rows are found but not read, as
-  markdown-it would fill each short row of a wide table with cells.
+  cells shows as its source. Every row counts as many cells as the
+  header has, a short row's included, as markdown-it fills it with empty
+  cells. The rows of such a table are found but not read.
 - **`labelText`** reads one run of lines up to a blank line at a time,
   going on only while what it has read shows no text (a rule, a
-  definition), at most 2,000 characters in all. A label costs the same
-  however long the text. A reference defined after a blank line isn't
-  resolved there, and reads as written. The label of each text's
+  definition), at most 2,000 characters in all. After 16 runs that show
+  no text, it reads the rest of those characters at once, a list's
+  empty items left out. So a label costs about one parse of 2,000
+  characters however the text is written, and the same however long
+  the text. A reference defined after a blank line isn't resolved
+  there, and reads as written. The label of each text's
   first 2,000 characters is kept, so a long list such as a draft's
   outline reads none of its labels again when it's shown again. It's
   kept under a copy of those characters alone, so a lookup costs the
@@ -175,7 +195,13 @@ length cap. Each reads within 25 times what plain prose of the same
 length takes, or within 4 times what its first eighth takes read eight
 times over. Time linear in the length gives about once, quadratic time
 about eight. Both are CPU time, which a busy CI runner doesn't stretch
-as it does the time on the clock.
+as it does the time on the clock. The costliest shapes the budget lets
+through each read within 7 times what text like a course's step of the
+same length takes. Among them are a heading on each line, lists of
+one-word items, tables of empty rows and a link every few characters.
+Drawn, a text of links as dense as the budget lets through, inline
+links or reference links, takes within 10 times what such a step of its
+length takes, timed on the test's own thread.
 
 ### Chunks
 
@@ -307,10 +333,10 @@ input at build time only, never for data:
 
 ## Diagrams
 
-The site's build in `@solid-memo/site` (`packages/site/`) draws the
+The site's build in `@solid-memo/build-tools` (`packages/build-tools/`) draws the
 docs' Mermaid blocks to SVG at build time, in Node:
-[diagrams.ts](../packages/site/src/diagrams.ts) and
-[drawDiagrams.ts](../packages/site/src/drawDiagrams.ts). It runs the
+[diagrams.ts](../packages/build-tools/src/diagrams.ts) and
+[drawDiagrams.ts](../packages/build-tools/src/drawDiagrams.ts). It runs the
 official Mermaid in Chromium through Playwright, the same parser family
 and layout engine as GitHub's. GitHub's own Mermaid version and HTML
 labels differ, so a diagram is still checked there after an edit
@@ -325,9 +351,12 @@ labels differ, so a diagram is still checked there after an edit
   (`FONT_CHARS`, [below](#the-diagrams-font)). It throws one
   `DiagramError` listing every problem of the page, each with its file
   and line.
-- **How it is drawn.** A block is drawn light (Mermaid's `default`
-  theme) and dark, with labels as SVG text (`htmlLabels: false`, no
-  `<foreignObject>`), and ids stable across builds. A node label wraps
+- **How it is drawn.** A block is drawn light and dark, in the app's
+  Standard palette: Mermaid's `base` theme, its colors taken from
+  Standard's roles (`DIAGRAM_ROLES`, [theme.md](theme.md#color-roles)),
+  a box in the soft green of a selected row, edged in the primary
+  green. Labels are SVG text (`htmlLabels: false`, no
+  `<foreignObject>`), and ids are stable across builds. A node label wraps
   at 400 pixels, so no word of the docs' labels splits. Mermaid wraps
   an edge label at 200 pixels regardless, so no word in one is longer.
   `drawDiagrams` launches one browser and draws in a page per theme. A
@@ -357,7 +386,7 @@ labels differ, so a diagram is still checked there after an edit
   reading the cache, so a build's output depends on the setting alone.
   `npm run dev` needs none of it ([below](#the-docs-as-a-site)).
   `npm run check` fails under it: the test that draws in the real
-  browser is skipped, and `site`'s coverage drops below 100%.
+  browser is skipped, and `build-tools`' coverage drops below 100%.
 
 ### A drawing is safe to serve
 
@@ -417,11 +446,11 @@ repository, so `REUSE.toml` and `LICENSES/` don't name it.
 
 ## The docs as a site
 
-The site's build in `@solid-memo/site` renders the docs to static
-pages. `renderDocsSite` in [docsSite.ts](../packages/site/src/docsSite.ts)
+The site's build in `@solid-memo/build-tools` renders the docs to static
+pages. `renderDocsSite` in [docsSite.ts](../packages/build-tools/src/docsSite.ts)
 reads each page of `docs/` with `parseDocument`, and its own emitter
 writes the HTML, escaping every text, with no way to write raw HTML.
-[publishDocs.ts](../packages/site/src/publishDocs.ts), the Vite plugin
+[publishDocs.ts](../packages/build-tools/src/publishDocs.ts), the Vite plugin
 of the site's build ([vite.config.ts](../apps/web/vite.config.ts)),
 emits the pages under `docs/`. Every build, each release's among them,
 publishes its own docs at `/docs/`
@@ -490,7 +519,7 @@ nowhere:
 - a diagram's problems ([above](#diagrams))
 - a Mermaid block in a list or quote, which isn't drawn
 
-`site`'s tests render the repository's own docs, so `npm run check`
+`build-tools`' tests render the repository's own docs, so `npm run check`
 fails on any of these.
 
 ### The docs' index
@@ -547,7 +576,7 @@ committed: it exists in the build and in each release's archive.
   strong, and no link or line break (the link checks read only
   Markdown files). The index is the build's input, not a published
   format: no vocabulary term marks it as Markdown, and it has no shape.
-  `readDocsIndex` in [docsIndex.ts](../packages/site/src/docsIndex.ts)
+  `readDocsIndex` in [docsIndex.ts](../packages/build-tools/src/docsIndex.ts)
   checks everything it may say, and refuses any other subject or
   property.
 
@@ -568,11 +597,11 @@ text is rendered, and none relies on a check of the data.
 |---|---|
 | Raw HTML, `<script>`, `<img onerror>` | Text: the tree has no HTML node. |
 | An HTML sink | None. The renderer turns each node into one fixed element with fixed attributes; data only becomes text children, never markup, a class, a style, an id or a handler. No `dangerouslySetInnerHTML`, no sanitizer. |
-| `javascript:`, `data:`, `http:`, `mailto:`, relative and `#/route` links, a URL with a user name or password | Shown as their text: only an absolute `https:` URL without credentials is followed (`liveLink`). Data can't run script, steer the app, fill in a mail, or hide its host behind `user@`. An address in a plain-text description follows the same rule. A deck's source and license links are followed for `http:` too, as sources carry it, but never with `user@` (`DataLink`), and so is the "Report a mistake" link of a release from a link. Any other address the app shows from a pod or a profile, such as a subject on the Validation, Repair or Health screens, is followed for `http:` and `mailto:` too, but never with a user name or password, nor a `mailto:` address with a query or fragment that would fill in the mail (`ExternalLink`). |
+| `javascript:`, `data:`, `http:`, `mailto:`, relative and `#/route` links, a URL with a user name or password | Shown as their text: only an absolute `https:` URL without credentials is followed (`liveLink`). Data can't run script, steer the app, fill in a mail, or hide its host behind `user@`. An address in a plain-text description follows the same rule. A deck's source and license links are followed for `http:` too, as sources carry it, but never with `user@` (`DataLink`), and so is the "Report a mistake" link of a release from a link. Any other address the app shows from a pod or a profile, such as a subject on the Validation or Health screens or in the Data check notice, is followed for `http:` and `mailto:` too, but never with a user name or password, nor a `mailto:` address with a query or fragment that would fill in the mail (`ExternalLink`). Every followed link, a card's picture and a release Studio opens use the address as the URL parser has it, the one that was checked, never the address as written: a browser reads an `https:` address without `//` against the page's own address, so as written it could lead elsewhere than the host the check named. |
 | Link spoofing | A followed link opens in a new tab and says so. When its text isn't its own URL, or its host is an international one, the host follows it in sight: "the spec (solidproject.org)", punycode kept, so `<https://bаnk.example>` with a Cyrillic "а" shows "(xn--bnk-6cd.example)". Text counts as its own URL only when each label of its host is the one the URL parser reads, give or take case, or an international one the parser writes in punycode, and its port is the same (`writtenHost`). A percent escape, an ideographic or full-width dot or letter, an IPv4 address in short form or a default port written out shows the host the link opens. An address in a plain-text description does the same, with its hidden characters as markers, as does a deck's source. Any other address the app shows from a pod or a profile reads with its hidden characters as markers, and as the URL parser has it, punycode kept, when it doesn't name its host as the parser reads it or that host is an international one (`ExternalLink`). For a deck's source, a title beside its link counts as text that isn't its URL. A license gets a short name such as "CC BY 4.0" only at its address on the Creative Commons or GNU site; any other shows its URL, with its host when it needs one. The link and its host are each isolated against a bidi override in the text before them. The host, and an address shown as itself, run left to right (`dir="ltr"`); other link text takes its first letter's direction (`dir="auto"`), so a link in Arabic reads right to left. |
 | Tracking pictures | Never loaded: alt text only. Pictures belong in `sm:frontImage`/`sm:backImage`, with a description. |
 | Trojan Source | Hidden characters in code and link text shown as markers ([the package](#the-package)); links isolated from the text around them. |
-| Denial of service | The limits above, at every entry point for data, and each text parsed once. `markdownCache.ts` keeps the last 500 texts' blocks; the blocks of every chapter description of the last 8 courses whose page was opened, by release (`COURSES_KEPT`), so opening a course again parses none of them again, for as long as the app is open, which can be much of 8 releases' size; a theory's chunks, split from its cached blocks; the plain text of every card of the deck the Studio's workbench searches; the phrasing of every option of the course question shown, for as long as it is shown, so choosing an option, or typing a question in the Studio while its preview asks it, parses none of them again; the phrasing of every wrong option of the card being edited, so typing in its editor parses none of them again and draws again only the options that change; the hints of each language of a text being edited, one text each, so typing checks only the language typed in; the problems of every text of each field rule the Studio's release check reads, for the last draft it checked; and `labelText` keeps the label of each text's start, so a draft's outline shown again reads none of them again. No cache is keyed by a whole text: V8's `Map` hashes a long string by its length alone, and would compare a lookup with every long text of that length. The chapter descriptions' are kept by position, the labels by a text's start, the hints by field and language entry, and the others under a hash of all of a text's characters (`textHash`, from a seed drawn once a page), each lookup compared with the one text kept there. |
+| Denial of service | The limits above, at every entry point for data, and each text parsed once. A text's line-break opportunities after a slash (`breakable`, plain text too) come only after a slash between two other characters, neither a slash nor white space, and at most `MAX_BREAKS` (64) of them; the rest of the text is one string, so slashes add a bounded number of elements to a page. `markdownCache.ts` keeps the last 500 texts' blocks; the blocks of every chapter description of the last 8 courses whose page was opened, by release (`COURSES_KEPT`), so opening a course again parses none of them again, for as long as the app is open, an eighth of `CACHE_WEIGHT` of each course at most, a description past that parsed each time it's shown; a theory's chunks, split from its cached blocks; the plain text of every card of the deck the Studio's workbench searches; the phrasing of every option of the course question shown, for as long as it is shown, so choosing an option, or typing a question in the Studio while its preview asks it, parses none of them again; the phrasing of every wrong option of the card being edited, so typing in its editor parses none of them again and draws again only the options that change; the hints of each language of a text being edited, one text each, so typing checks only the language typed in; the problems of every text of each field rule the Studio's release check reads, for the last draft it checked; and `labelText` keeps the label of each text's start, so a draft's outline shown again reads none of them again. Each cache of `markdownCache.ts` kept under a text's hash, the release check's and a deck's health's too, holds no more than `CACHE_WEIGHT` (64 MiB) in all, counted from each text's length and the objects of what it keeps for it, the oldest going first: the tree of a text of short Markdown lines is many times the size of the text, so a count of texts alone wouldn't bound it. No cache is keyed by a whole text: V8's `Map` hashes a long string by its length alone, and would compare a lookup with every long text of that length. The chapter descriptions' are kept by position, the labels by a text's start, the hints by field and language entry, and the others under a hash of all of a text's characters (`textHash`, from a seed drawn once a page), each lookup compared with the one text kept there. |
 
 [`parseDocument`](#repository-markdown) lifts `MAX_CHARS` and is never
 given data: it reads the repository's own files at build time, and no
@@ -620,6 +649,12 @@ each card.
 | A heading underlined with dashes (`dashHeading`): a line of text with `---` right under it, no blank line between | It looks like text over a thematic break, which a blank line before the `---` makes it (ending a [chunk](#chunks) in a step's theory). That blank line, or a `##` heading, avoids it; `===` underlining passes. |
 | An option that isn't one paragraph (`notOneParagraph`): a distractor's `distractorText`, and the `back` of a card with distractors (field `OPTION`) | Options show on one line, in the inline profile, and must look alike, or the odd one out gives the answer away. A heading is no paragraph: it shows bold on a revealed back. |
 | Past the [limits](#limits): longer than `MAX_CHARS` (`tooLong`), past `MAX_WORK` (`tooComplex`), nested past `MAX_DEPTH` (`tooDeep`, unless it's plain text that shows as written anyway, with no hidden characters), a table past its caps (`largeTable`) | The text, or that part of it, shows as plain text or as its source, its hidden characters as markers. |
+
+A dense text can have a problem every few characters, so
+`markdownProblems` lists at most `MAX_PROBLEMS` (20) of a text's and
+then counts the rest (`more`). The card editor's hints, the Studio's
+checks and the caches that keep what it finds hold no more than that
+of a text.
 
 A step's theory is held to its chunks too: none of them empty, and as
 many in each language, so a learner who switches language keeps their

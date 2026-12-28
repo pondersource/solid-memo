@@ -18,6 +18,7 @@ import {
   viewOf,
   withCardView,
   withoutView,
+  SAVED_VIEWS,
   withSavedView,
   withView,
   type DeckFacts,
@@ -43,6 +44,8 @@ describe("inView", () => {
     ],
     ["one with invalid data", { due: 0, badges: ["invalid"] }, ["all", "attention"]],
     ["one whose cards could not be read", { due: 0, badges: ["unreadable"] }, ["all", "attention"]],
+    ["one paused", { due: 0, badges: ["paused"] }, ["all"]],
+    ["one paused until a day", { due: 0, badges: [{ pausedUntil: "2026-12-01" }] }, ["all"]],
   ])("keeps %s in its views", (_, facts, views) => {
     expect(HOME_VIEWS.filter((view) => inView(view, facts))).toEqual(views);
   });
@@ -154,6 +157,13 @@ describe("the saved views", () => {
       { name: "Due", params: "show=courses" },
       kanji,
     ]);
+  });
+
+  it("save no view past as many as the device keeps, though one of a name taken is still replaced", () => {
+    const full = Array.from({ length: SAVED_VIEWS }, (_, n) => ({ name: `${n}`, params: "" }));
+    expect(withSavedView(full, "Kanji", "q=kanji")).toEqual(full);
+    expect(withSavedView(full, "0", "q=kanji")[0]).toEqual({ name: "0", params: "q=kanji" });
+    expect(withSavedView(full.slice(1), "Kanji", "q=kanji")).toEqual([...full.slice(1), kanji]);
   });
 
   it("rename a view where it is, another of the new name giving way", () => {

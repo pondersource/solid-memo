@@ -15,7 +15,9 @@ What the app does today:
 - **Keyboard**: the screens work with the keyboard alone. The first
   Tab reaches "Skip to content", and as a screen opens, the focus moves
   to its heading, so a screen reader says where the learner is
-  ([user-guide.md](user-guide.md#on-every-screen)).
+  ([user-guide.md](user-guide.md#on-every-screen)). A learner who moves
+  the focus elsewhere while the screen loads, into the masthead's menu
+  say, keeps it there.
 - **Languages**: each text, the app's and a deck's, is marked with its
   language for a screen reader, and right-to-left text, such as Arabic,
   reads right to left
@@ -81,7 +83,7 @@ but the journeys:
   - text, muted text and field edges on every surface;
   - text on a primary fill, links, danger and warning text, the
     masthead's text, an answer button's text on its grade's tint, and
-    the text of the today strip gone gold for a day done;
+    the text on the gold of a day done (the today strip, a deck's row);
   - a chart's steps on the surfaces, at a field edge's ratio;
   - in the Color-blind friendly palette, that neighboring grades stay
     apart under each color vision deficiency.
@@ -91,7 +93,7 @@ but the journeys:
   surface it uses (surfaces without text left out by name), and the
   sidebar's faint pin at a field edge's ratio. Every built-in palette
   passes the editor's check of a palette of one's own
-  ([`customPalette.test.ts`](../packages/domain/src/customPalette.test.ts)).
+  ([`customPalette.test.ts`](../packages/core/domain/src/customPalette.test.ts)).
   It measures every pair the tests check among the colors such a
   palette paints, and `style.test.ts` checks that it does.
 - **Text size**: unit tests fail on a font size or a breakpoint in
@@ -160,10 +162,12 @@ A planned gap links to its issue; an issue for another is welcome
 ## Report a barrier
 
 A learner who finds Solid Memo or the Studio hard or impossible to use
-with their setup can
-[open an issue](https://github.com/solid-memo/website/issues/new/choose)
-with the bug report form. The issue should say what they tried, what
-happened, and what they use: browser, screen reader or other assistive
-technology, and device. It's labeled `accessibility` and handled as a bug.
+with their setup can report it with the
+[accessibility barrier form](https://github.com/solid-memo/website/issues/new?template=accessibility.yml).
+It asks what they tried, what happened, and what they use: browser,
+screen reader or other assistive technology, and device. It labels the
+issue `accessibility`, and the barrier is handled as a bug. How a
+report is answered, and how its severity is set, is in
+[ACCESSIBILITY.md](../ACCESSIBILITY.md#report-a-barrier).
 Discussions are open for a question or an idea
 ([CONTRIBUTING.md](../CONTRIBUTING.md)).

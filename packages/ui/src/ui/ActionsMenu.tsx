@@ -4,7 +4,9 @@
 
 import { createContext, createPortal, type ComponentChildren } from "preact";
 import { useContext, useId, useLayoutEffect, useRef } from "preact/hooks";
-import { MoreIcon } from "./icons";
+import { isHttpUrl, isLinkableUrl } from "@solid-memo/domain/webId";
+import { ExternalIcon, MoreIcon } from "./icons";
+import { useI18n } from "./i18n";
 
 /** The room kept between the menu and the viewport's edges, in px. */
 export const MENU_EDGE = 8;
@@ -296,6 +298,31 @@ export function MenuLink({ href, children }: { href: string; children: Component
   return (
     <a role="menuitem" tabIndex={-1} href={href} onClick={() => choose()}>
       {children}
+    </a>
+  );
+}
+
+/**
+ * An item of an ActionsMenu that opens a web address outside the app,
+ * in a new tab, and says so, seen and heard, as ExternalLink does. An
+ * address that is not a safe web link (ExternalLink) makes no item.
+ */
+export function MenuExternalLink({ url, children }: { url: string; children: ComponentChildren }) {
+  const choose = useContext(Choose)!;
+  const { t } = useI18n();
+  if (!isHttpUrl(url) || !isLinkableUrl(url)) return null;
+  return (
+    <a
+      role="menuitem"
+      tabIndex={-1}
+      href={new URL(url).href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => choose()}
+    >
+      {children}
+      <ExternalIcon />
+      <span class="visually-hidden"> {t("common.opensInNewTab")}</span>
     </a>
   );
 }

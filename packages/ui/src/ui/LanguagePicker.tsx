@@ -5,11 +5,13 @@
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { AppError } from "@solid-memo/domain/appError";
+import { languageChoices } from "@solid-memo/domain/cardQuery";
 import { canonicalTag, NO_LANGUAGE } from "@solid-memo/domain/languageTag";
 import { composing } from "./composing";
 import { ErrorMessage } from "./ErrorMessage";
 import { useI18n, type MessageKey } from "./i18n";
 import { recentLanguages, RECENT_LANGUAGES, type RecentLanguageKind } from "./remembered";
+import { useDeviceValues } from "./deviceValues";
 
 /** Which text a picker says the language of: names its legend. */
 export type LanguageRole =
@@ -66,6 +68,20 @@ function recentKinds(role: LanguageRole): RecentLanguageKind[] {
  */
 export function languageTextId(id: string): string {
   return `${id}-text`;
+}
+
+/**
+ * The languages of a deck's texts, for a picker to suggest: their stated
+ * tags, in order (languageChoices, so at most LANGUAGE_CHOICE_LIMIT, the
+ * most used), untagged text aside. Texts with very many language tags
+ * would otherwise make the picker too long to draw and to use.
+ */
+export function textLanguages(...texts: (object | undefined)[]): string[] {
+  const counts = new Map<string, number>();
+  for (const text of texts)
+    for (const tag of Object.keys(text ?? {}))
+      if (tag !== "") counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return languageChoices(counts);
 }
 
 /**
@@ -129,6 +145,7 @@ export function LanguagePicker({
   field?: ComponentChildren;
   onChange: (tag: string) => void;
 }) {
+  const device = useDeviceValues();
   const { t, locale, languageParts } = useI18n();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -199,7 +216,7 @@ export function LanguagePicker({
           tags={choices(
             [
               ...suggestions,
-              ...choices(recentKinds(role).flatMap((kind) => recentLanguages(kind))).slice(
+              ...choices(recentKinds(role).flatMap((kind) => recentLanguages(kind, device))).slice(
                 0,
                 RECENT_LANGUAGES,
               ),

@@ -4,12 +4,33 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { InstanceGraph } from "@solid-memo/domain/instanceGraph";
+import { instanceGraphOf, type InstanceGraph } from "@solid-memo/domain/instanceGraph";
+import { SM } from "@solid-memo/vocab/vocab.generated";
 import { forget } from "@solid-memo/ui/remembered";
 import { instanceA } from "../../test/fixtures";
-import { CARD, CARDS, largeGraph, REVIEW, smallGraph } from "../../test/graph";
+import {
+  CARD,
+  CARDS,
+  crowdedGraph,
+  largeGraph,
+  REVIEW,
+  smallGraph,
+  typedGraph,
+} from "../../test/graph";
 import { WithKeys } from "../../test/keys";
+import { searchedText } from "../searchText";
 import { GraphScreen } from "./GraphScreen";
+import { createLayout } from "./layout";
+
+vi.mock("../searchText", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../searchText")>();
+  return { searchedText: vi.fn(actual.searchedText) };
+});
+
+vi.mock("./layout", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./layout")>();
+  return { ...actual, createLayout: vi.fn(actual.createLayout) };
+});
 
 function show(graph: InstanceGraph = smallGraph(), selected: string | null = null) {
   const onSelect = vi.fn();
@@ -30,6 +51,7 @@ const counts = () => screen.getByText(/ shown$/).textContent;
 const box = (name: string) => screen.getByRole("checkbox", { name });
 
 afterEach(() => {
+  vi.mocked(createLayout).mockClear();
   forget(`studio.graphFilters.${instanceA.url}`);
   forget(`studio.graphLayout.${instanceA.url}`);
 });
@@ -169,12 +191,57 @@ describe("GraphScreen", () => {
     expect(screen.queryByRole("button", { name: "_:b0" })).toBeNull();
   });
 
+  it("matches a node by the start of its address and of its name, folded once, not for each letter", () => {
+    const long = `${CARDS}#long-${"é".repeat(16_000)}-tail`;
+    const graph = instanceGraphOf({
+      instanceUrl: instanceA.url,
+      storages: ["https://pod.example/"],
+      documents: [
+        {
+          url: CARDS,
+          found: true,
+          triples: [
+            {
+              subject: long,
+              predicate: "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+              object: { kind: "iri", value: SM.Card },
+            },
+          ],
+        },
+      ],
+    });
+    show(graph);
+    const folds = vi.mocked(searchedText).mock.calls.length;
+    const search = screen.getByRole("searchbox", { name: "Find a node" });
+    for (const typed of ["LONG", "LONG-É", `long-${"e".repeat(100)}`]) {
+      fireEvent.input(search, { target: { value: typed } });
+      expect(screen.getByRole("status")).toHaveTextContent("1 node found");
+    }
+    // Typing folds no node again: they were folded when the graph was shown.
+    expect(vi.mocked(searchedText).mock.calls.length).toBe(folds);
+    // Past the start of its address and of its name, a node is not searched.
+    fireEvent.input(search, { target: { value: "e-tail" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No node shown matches");
+  });
+
   it("lists the first nodes found, and says how many more there are", () => {
     show(largeGraph(20));
     fireEvent.input(screen.getByRole("searchbox"), { target: { value: "card-1" } });
     // card-1, card-1-d1, and card-10 to card-19 and theirs, with their review states.
     expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(10);
     expect(screen.getByText(/^and \d+ more: type more to narrow them down$/)).toBeInTheDocument();
+  });
+
+  it("names a node's first classes in its row, and how many more it has", () => {
+    show(crowdedGraph(5_000));
+    fireEvent.click(box("Show as a table"));
+    const nodes = screen.getByRole("table", { name: "Nodes of the graph" });
+    const row = within(nodes)
+      .getAllByRole("row")
+      .find((each) => within(each).queryByText(CARD) !== null)!;
+    const types = within(row).getAllByRole("cell").at(-1)!;
+    const named = [0, 1, 2].map((n) => `https://vocab.example/ns#Class${n}`).join(", ");
+    expect(types.textContent).toBe(`${named}, and 4,997 more`);
   });
 
   it("shows the nodes and the edges as tables, a page at a time, a node's name selecting it", () => {
@@ -216,18 +283,18 @@ describe("GraphScreen", () => {
     expect(onSelect).toHaveBeenCalledTimes(4);
   });
 
-  it("does not draw a graph too large to draw smoothly until asked, and never leaves a node out unsaid", () => {
+  it("does not lay out or draw a graph too large to draw smoothly until asked, and never leaves a node out unsaid", () => {
     const graph = largeGraph(7000);
     show(graph);
-    fireEvent.click(box("Vocabulary terms"));
     expect(screen.queryByRole("img")).toBeNull();
     const many = (count: number) => count.toLocaleString("en");
     expect(
       screen.getByText(
-        `This would draw ${many(graph.nodes.length)} nodes and ${many(graph.edges.length)} edges, more than the page draws smoothly. Hide some with the filters, show it as a table, or draw it anyway.`,
+        `The graph has ${many(graph.nodes.length)} nodes and ${many(graph.edges.length)} edges, too many for the page to lay out and draw smoothly, even with the filters hiding some. Show it as a table, or draw it anyway.`,
       ),
     ).toBeInTheDocument();
     // Nor says what of it is drawn for the node selected alone.
+    fireEvent.click(box("Vocabulary terms"));
     const undrawn = /vocabulary terms are drawn only/;
     expect(screen.queryByText(undrawn)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Draw anyway" }));
@@ -236,10 +303,54 @@ describe("GraphScreen", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "0");
   });
 
-  it("draws a graph made small enough by the filters", () => {
-    show(largeGraph(7000));
+  it("weighs the whole graph, the nodes and edges the filters hide too, as all of them are laid out", async () => {
+    // Few nodes shown, and tens of thousands of edges to vocabulary terms hidden.
+    const graph = crowdedGraph(30_001);
+    show(graph);
+    expect(counts()).toMatch(/^\d of [\d,]+ nodes and \d of [\d,]+ edges shown$/);
+    expect(screen.getByRole("button", { name: "Draw anyway" })).toBeInTheDocument();
+    // Hiding more makes it no smaller to lay out.
     fireEvent.click(box("Wrong options"));
-    expect(screen.queryByRole("button", { name: "Draw anyway" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Draw anyway" })).toBeInTheDocument();
+    expect(screen.queryByText("Placing the nodes")).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(createLayout).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Draw anyway" }));
     expect(screen.getByText("Placing the nodes")).toBeInTheDocument();
+  });
+
+  it("weighs the edges alone: a graph of few nodes and a great many hidden edges to vocabulary terms is not laid out until asked", async () => {
+    const graph = typedGraph(2_000, 31);
+    expect(graph.nodes.length).toBeLessThan(20_000);
+    expect(graph.edges.filter((edge) => edge.kind === "vocabulary").length).toBeGreaterThan(60_000);
+    show(graph);
+    // The vocabulary terms, and their edges, hidden as they are at first.
+    expect(counts()).toMatch(/^[\d,]+ of [\d,]+ nodes and [\d,]+ of [\d,]+ edges shown$/);
+    expect(screen.getByRole("button", { name: "Draw anyway" })).toBeInTheDocument();
+    expect(screen.queryByText("Placing the nodes")).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(createLayout).not.toHaveBeenCalled();
+  });
+
+  it("asks again for another graph too large, once one was drawn anyway", async () => {
+    const view = (graph: InstanceGraph, selected: string | null = null) => (
+      <WithKeys>
+        <GraphScreen instance={instanceA} graph={graph} selected={selected} onSelect={vi.fn()} />
+      </WithKeys>
+    );
+    const first = largeGraph(7000);
+    const { rerender } = render(view(first));
+    fireEvent.click(screen.getByRole("button", { name: "Draw anyway" }));
+    expect(screen.getByText("Placing the nodes")).toBeInTheDocument();
+    // The same graph stays drawn, whatever node is selected.
+    rerender(view(first, CARD));
+    expect(screen.getByText("Placing the nodes")).toBeInTheDocument();
+    // A larger one, read later, is weighed afresh.
+    vi.mocked(createLayout).mockClear();
+    rerender(view(largeGraph(8000)));
+    expect(screen.getByRole("button", { name: "Draw anyway" })).toBeInTheDocument();
+    expect(screen.queryByText("Placing the nodes")).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(createLayout).not.toHaveBeenCalled();
   });
 });

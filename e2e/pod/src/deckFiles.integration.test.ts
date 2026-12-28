@@ -20,7 +20,7 @@ import { SHAPE_SOURCES, shapesFetch } from "@solid-memo/vocab/tooling/testing/sh
 import { SM_NS as SM } from "@solid-memo/vocab/vocab.generated";
 import { createUseCases } from "@solid-memo/application/useCases";
 import { NO_PORTS } from "@solid-memo/application/testing/noPorts";
-import type { FileExchange } from "@solid-memo/application/ports";
+import type { FileExchange } from "@solid-memo/application/ports/device";
 import type { Card, Deck } from "@solid-memo/domain/deck";
 import { DECK_FILE_FORMATS } from "@solid-memo/domain/deckFile";
 import { createShaclShapeValidator } from "@solid-memo/solid/shaclShapeValidator";
@@ -31,7 +31,6 @@ import { createSolidDigestRepository } from "@solid-memo/solid/solidDigestReposi
 import { createSolidInstanceCopier } from "@solid-memo/solid/solidInstanceCopier";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
-import { createSolidRepairRepository } from "@solid-memo/solid/solidRepairRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
 import { createWriteFence } from "@solid-memo/solid/writeFence";
@@ -78,7 +77,6 @@ function page(fileExchange: FileExchange = files()) {
     preferencesRepository: createSolidPreferencesRepository({ fetch: podFetch, checkWrite }),
     reviewStateRepository: createSolidReviewStateRepository({ fetch: podFetch, checkWrite }),
     shapeValidator,
-    repairRepository: createSolidRepairRepository({ fetch: podFetch }),
     instanceCopier: createSolidInstanceCopier({ fetch: podFetch }),
     writeFence,
     digestRepository: createSolidDigestRepository({ fetch: podFetch, checkWrite }),
@@ -152,7 +150,7 @@ async function seed(server: string) {
       new Date(),
     );
   }
-  return { main, other, deck, useCases, webId };
+  return { main, other, deck, useCases };
 }
 
 /** A document as N-Triples: every IRI written out in full, whatever the server's Turtle abbreviates. */
@@ -169,15 +167,17 @@ async function triples(url: string): Promise<string> {
 const contentOf = (cards: readonly Card[]) =>
   cards.map(({ url: _, ...card }) => card).sort((a, b) => a.id.localeCompare(b.id));
 const statesOf = async (deck: Deck) =>
-  (await page().listDeckReviewStates(deck)).sm2.sort((a, b) => a.cardId.localeCompare(b.cardId));
+  [...(await page().listDeckReviewStates(deck)).sm2].sort((a, b) =>
+    a.cardId.localeCompare(b.cardId),
+  );
 
 describe.each(SERVERS)("decks as files on $name", ({ url: server }) => {
   for (const format of DECK_FILE_FORMATS) {
     it(`takes a deck through ${format} into another instance, its progress with it`, async () => {
-      const { main, other, deck, webId } = await seed(server);
+      const { main, other, deck } = await seed(server);
       const exchange = files();
       const useCases = page(exchange);
-      await useCases.exportDeckFile(main.url, deck, { format, withProgress: true }, webId);
+      await useCases.exportDeckFile(main.url, deck, { format, withProgress: true });
       expect(exchange.saved).toHaveLength(1);
       const file = (await useCases.openDeckFile())!;
       expect(file).toMatchObject({
@@ -214,10 +214,10 @@ describe.each(SERVERS)("decks as files on $name", ({ url: server }) => {
   }
 
   it("imports a deck without its progress, and one exported and removed back at its URLs", async () => {
-    const { main, other, deck, webId } = await seed(server);
+    const { main, other, deck } = await seed(server);
     const exchange = files();
     const useCases = page(exchange);
-    await useCases.exportDeckFile(main.url, deck, { format: "turtle", withProgress: false }, webId);
+    await useCases.exportDeckFile(main.url, deck, { format: "turtle", withProgress: false });
     const file = (await useCases.openDeckFile())!;
     expect(file.content.reviews).toBeUndefined();
     const fresh = await useCases.importDeckFile(other.url, file, { withProgress: false });

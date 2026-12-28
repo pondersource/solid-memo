@@ -7,5 +7,5 @@
 # with acp-e2e.json, its default configuration with ACP in place of Web
 # Access Control. Renovate keeps it on 7 and on css-7's release
 # (renovate.json5).
-FROM solidproject/community-server:7.3.0@sha256:58073541889f0cd113dc482b4ddbb834bcd39463dc077d49fd1cf9f55337c4b6
+FROM solidproject/community-server:7.3.1@sha256:93a1c84f40c8e6091cf4a845f9ed1929db95b416783530c9c0ac86f998f8ea84
 COPY acp-e2e.json /community-server/config/acp-e2e.json

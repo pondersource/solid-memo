@@ -25,9 +25,10 @@ import {
   type DraftEntry,
   type LangTextDraft,
 } from "./LangTextField";
-import type { LanguageRole } from "./LanguagePicker";
+import { textLanguages, type LanguageRole } from "./LanguagePicker";
 import { CardPreview, MarkdownHelp, readsDifferently, useEntryHints } from "./MarkdownEditing";
 import { recentLanguages } from "./remembered";
+import type { DeviceValueUseCases } from "@solid-memo/application/deviceValues";
 
 /**
  * The fields of a card as typed: each text as LangTextField edits it, in
@@ -160,17 +161,22 @@ function fieldOf(invalid: CardFieldsError): string | undefined {
  * forms use it: the language new text of each group starts in — the one
  * the deck's cards usually have, and for the user's own text, failing
  * that, the one last chosen for it on this device — and the languages
- * each group's pickers suggest first: that one, then the deck name's.
+ * each group's pickers suggest first: that one, then the deck name's
+ * (textLanguages, so at most LANGUAGE_CHOICE_LIMIT).
  */
-export function cardLanguageHints(languages: DeckLanguages, title: LangText): CardLanguageHints {
+export function cardLanguageHints(
+  languages: DeckLanguages,
+  title: LangText,
+  device: DeviceValueUseCases,
+): CardLanguageHints {
   const defaults: CardLanguageDefaults = {
     front: languages.front,
     back: languages.back,
-    own: languages.own ?? recentLanguages("own")[0],
+    own: languages.own ?? recentLanguages("own", device)[0],
   };
   const suggest = (group: LanguageGroup) => [
     ...(defaults[group] === undefined ? [] : [defaults[group]]),
-    ...Object.keys(title),
+    ...textLanguages(title),
   ];
   return {
     defaults,
@@ -311,8 +317,7 @@ export function textFormatOfDraft(draft: CardDraft, saved?: CardContent): string
 
 /** Outcome of checking a card's draft: its content, validated, or why it is refused. */
 export type CardDraftCheck =
-  | { ok: true; content: CardContent }
-  | { ok: false; invalid: CardFieldsError };
+  { ok: true; content: CardContent } | { ok: false; invalid: CardFieldsError };
 
 /**
  * A draft switched to Markdown, or from it (`on`): on, it notes the
@@ -338,8 +343,18 @@ export function switchMarkdown(draft: CardDraft, on: boolean): CardDraft {
  * not; or nowhere, once each is changed, or Markdown switched off.
  */
 export function stillReadOtherwise(draft: CardDraft): "main" | "translation" | undefined {
-  const unchanged = draft.readOtherwise.filter(({ part, id, value }) =>
-    draft[part].some((entry) => entry.id === id && entry.value === value),
+  /** Each part's values by entry id, read once: a text may be in any number of languages. */
+  const values = new Map<CardTextPart, Map<number, string>>();
+  const valueAt = (part: CardTextPart, id: number) => {
+    let ids = values.get(part);
+    if (ids === undefined) {
+      ids = new Map(draft[part].map((entry) => [entry.id, entry.value]));
+      values.set(part, ids);
+    }
+    return ids.get(id);
+  };
+  const unchanged = draft.readOtherwise.filter(
+    ({ part, id, value }) => valueAt(part, id) === value,
   );
   if (unchanged.some(({ part, id }) => draft[part][0]!.id === id)) return "main";
   return unchanged.length > 0 ? "translation" : undefined;
@@ -413,9 +428,13 @@ export function draftChanged(draft: CardDraft, from: CardDraft): boolean {
 }
 
 /** Notes the languages of the user's own text a saved card states, as this device's latest choices for it. */
-export function rememberCardLanguages(content: CardContent, draft: CardDraft): void {
+export function rememberCardLanguages(
+  content: CardContent,
+  draft: CardDraft,
+  device: DeviceValueUseCases,
+): void {
   for (const part of TEXT_PARTS) {
-    if (groupOf(part) === "own") rememberLanguages("own", content[part] ?? {}, draft[part]);
+    if (groupOf(part) === "own") rememberLanguages("own", content[part] ?? {}, draft[part], device);
   }
 }
 

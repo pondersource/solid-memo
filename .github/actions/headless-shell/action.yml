@@ -15,7 +15,7 @@
 # (renovate.json5), after checking that the zip is the same file as
 # Chrome for Testing's own download. `npm run check:shell` fails until
 # the version, the revision and the hash here are the installed
-# playwright-core's, and release.yml's docs job, which downloads the
+# playwright-core's, and release.yml's docs-render job, which downloads the
 # shell with a step of its own, is this step, but for its if. The
 # check with sha256sum fails the step, under set -e, before the zip is
 # unpacked, which check:shell holds both copies to. The hash is Linux
@@ -27,9 +27,9 @@ runs:
   steps:
     - shell: bash
       env:
-        CHROMIUM_HEADLESS_SHELL_VERSION: 158.0.8127.18
-        CHROMIUM_HEADLESS_SHELL_REVISION: "1254"
-        CHROMIUM_HEADLESS_SHELL_SHA256: 18352d22cb0cdf520cbff2ad8c41391f0e02a72886cb53b0fde4bdfc4bd075d6
+        CHROMIUM_HEADLESS_SHELL_VERSION: 161.0.8219.4
+        CHROMIUM_HEADLESS_SHELL_REVISION: "1260"
+        CHROMIUM_HEADLESS_SHELL_SHA256: 5a72bbd73f9031eaca95a604d8e0c2a88286bf35109f2036928ca28c0152a430
       run: |
         set -eo pipefail
         if [ "$RUNNER_OS" != Linux ] || [ "$RUNNER_ARCH" != X64 ]; then

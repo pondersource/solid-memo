@@ -12,6 +12,7 @@ import { studioRouteToHash, type StudioRoute } from "../router";
 import type { WorkItem } from "./prefs";
 import { keysOf } from "./shortcuts";
 import { draftNameOf } from "./titles";
+import { searchedText } from "../searchText";
 import {
   sectionHome,
   SIDEBAR_SECTIONS,
@@ -81,7 +82,9 @@ export interface CommandSources {
  * sections, with their `g` chords, and all the instances; each instance,
  * at its decks; the open instance's decks, at their cards, and its drafts
  * (those that can be read), at their overview; and the cards of the deck
- * shown, each in the inspector.
+ * shown, each in the inspector. A card is named the first time its label
+ * is asked, not before: with nothing typed the palette shows no card, so
+ * opening it names none.
  */
 export function buildCommands(
   sources: CommandSources,
@@ -141,12 +144,16 @@ export function buildCommands(
           label: draftNameOf(draft, i18n),
         }),
       ),
-    ...(sources.cards?.cards ?? []).map(
-      (card): Command => ({
+    ...(sources.cards?.cards ?? []).map((card): Command => {
+      let label: string | undefined;
+      return {
         ...at("cards", { screen: "card", deckUrl: sources.cards!.deckUrl, cardUrl: card.url }),
-        label: cardName(card, cardText),
-      }),
-    ),
+        get label() {
+          label ??= cardName(card, cardText);
+          return label;
+        },
+      };
+    }),
   ];
 }
 
@@ -166,24 +173,28 @@ export interface CommandSection {
   commands: Command[];
 }
 
-/**
- * How much of an entry's name is matched, in UTF-16 code units: a name as
- * long as a card's front can be costs no more to search than one this long.
- */
-const MATCHED_LENGTH = 200;
-
 /** An entry of the palette with its name as rankCommands matches it: its start, folded. */
 export interface IndexedCommand {
   command: Command;
   name: string;
 }
 
-/** The palette's entries made ready to rank: done once, when it opens, not for each letter typed. */
+/**
+ * The palette's entries made ready to rank: each name folded once, the
+ * first time it is matched, not for each letter typed, and not before,
+ * so opening the palette names none of a deck's cards (buildCommands).
+ */
 export function indexCommands(commands: readonly Command[]): IndexedCommand[] {
-  return commands.map((command) => ({
-    command,
-    name: folded(command.label.slice(0, MATCHED_LENGTH)),
-  }));
+  return commands.map((command) => {
+    let name: string | undefined;
+    return {
+      command,
+      get name() {
+        name ??= searchedText(command.label);
+        return name;
+      },
+    };
+  });
 }
 
 /** An entry to show, under the heading it goes under. */
@@ -200,7 +211,7 @@ interface ShownCommand {
  * every other but the cards, in their order. Else those whose name holds the
  * letters typed in their order (matchScore), case and accents aside, the
  * best first, and their groups in the order of their best. A name is matched
- * by its start alone (MATCHED_LENGTH).
+ * by its start alone (searchedText).
  */
 export function rankCommands(
   entries: readonly IndexedCommand[],

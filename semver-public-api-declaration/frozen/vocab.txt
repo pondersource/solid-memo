@@ -1,0 +1,203 @@
+sm:Answer: class
+sm:AnswerModes: scheme
+sm:Card: class
+sm:Chapter: class
+sm:ColorSet: class
+sm:Deck: class
+sm:DeckGroup: class
+sm:DeckSchedule: class
+sm:Distractor: class
+sm:DocumentReceipt: class
+sm:Instance: class
+sm:InvalidDataPolicies: scheme
+sm:MonthSummary: class
+sm:Palette: class
+sm:Palettes: scheme
+sm:Preferences: class
+sm:ReviewState: class
+sm:Schedulers: scheme
+sm:Step: class
+sm:StudyDirections: scheme
+sm:TextFormats: scheme
+sm:TextSizes: scheme
+sm:Themes: scheme
+sm:answerMode: property, range skos:Concept, domain sm:Answer
+sm:answerScale: property, range xsd:string, domain sm:Preferences
+sm:answeredAt: property, range xsd:dateTime, domain sm:Answer
+sm:answeredCard: property, range sm:Card, domain sm:Answer
+sm:answeredDeck: property, range sm:Deck, domain sm:Answer
+sm:answeredDirection: property, range skos:Concept, domain sm:Answer
+sm:answeredOn: property, range xsd:string, domain sm:Answer
+sm:back: property, range xsd:string, domain sm:Card
+sm:backImage: property, range http://www.w3.org/2000/01/rdf-schema#Resource, domain sm:Card
+sm:backImageDescription: property, range xsd:string, domain sm:Card
+sm:backLabel: property, range xsd:string, domain sm:Card
+sm:backNote: property, range xsd:string, domain sm:Card
+sm:backToFront: concept
+sm:backgroundColor: property, range xsd:string, domain sm:ColorSet
+sm:basedOn: property, range skos:Concept, domain sm:Palette
+sm:bidirectional: concept
+sm:blockInstance: concept
+sm:blockSubject: concept
+sm:borderColor: property, range xsd:string, domain sm:ColorSet
+sm:cardCount: property, range xsd:integer, domain sm:Deck
+sm:cardsDocument: property, range http://www.w3.org/2000/01/rdf-schema#Resource, domain sm:Deck
+sm:cardsVersion: property, range xsd:string, domain sm:DeckSchedule
+sm:checkedBy: property, range sm:Card, domain sm:Step
+sm:chosenDistractor: property, range sm:Distractor, domain sm:Answer
+sm:colorVisionPalette: concept
+sm:completedChapter: property, range sm:Chapter, domain sm:Deck
+sm:conformedTo: property, range xsd:string, domain sm:DocumentReceipt
+sm:connectedScreenSkipped: property, range xsd:boolean, domain sm:Preferences
+sm:dangerColor: property, range xsd:string, domain sm:ColorSet
+sm:darkColors: property, range sm:ColorSet, domain sm:Palette
+sm:darkTheme: concept
+sm:dayBoundaryHour: property, range xsd:integer, domain sm:Preferences
+sm:deckCardLanguage: property, range xsd:string, domain sm:Deck
+sm:deckMaxReviewsPerDay: property, range xsd:integer, domain sm:Deck
+sm:deckNewCardsPerDay: property, range xsd:integer, domain sm:Deck
+sm:deckPausedAt: property, range xsd:dateTime, domain sm:Deck
+sm:deckPictureHost: property, range xsd:string, domain sm:Deck
+sm:deckResumesOn: property, range xsd:string, domain sm:Deck
+sm:defaultTextSize: concept
+sm:desiredRetention: property, range xsd:decimal, domain sm:Preferences
+sm:developerMode: property, range xsd:boolean, domain sm:Preferences
+sm:difficulty: property, range xsd:decimal, domain sm:ReviewState
+sm:direction: property, range xsd:string, domain sm:Deck
+sm:distractor: property, range sm:Distractor, domain sm:Card
+sm:distractorNote: property, range xsd:string, domain sm:Distractor
+sm:distractorText: property, range xsd:string, domain sm:Distractor
+sm:documentVersion: property, range xsd:string, domain sm:DocumentReceipt
+sm:due: property, range xsd:string, domain sm:ReviewState
+sm:dueOnDay: property, range xsd:string, domain sm:DeckSchedule
+sm:easeFactor: property, range xsd:decimal, domain sm:ReviewState
+sm:fieldEdgeColor: property, range xsd:string, domain sm:ColorSet
+sm:firstReviewedAt: property, range xsd:dateTime, domain sm:ReviewState
+sm:formatVersion: property, range xsd:integer
+sm:fromRelease: property, range http://www.w3.org/ns/dcat#Dataset, domain sm:Card
+sm:front: property, range xsd:string, domain sm:Card
+sm:frontImage: property, range http://www.w3.org/2000/01/rdf-schema#Resource, domain sm:Card
+sm:frontImageDescription: property, range xsd:string, domain sm:Card
+sm:frontLabel: property, range xsd:string, domain sm:Card
+sm:frontNote: property, range xsd:string, domain sm:Card
+sm:frontToBack: concept
+sm:fsrs6: concept
+sm:grade0Color: property, range xsd:string, domain sm:ColorSet
+sm:grade1Color: property, range xsd:string, domain sm:ColorSet
+sm:grade2Color: property, range xsd:string, domain sm:ColorSet
+sm:grade3Color: property, range xsd:string, domain sm:ColorSet
+sm:grade4Color: property, range xsd:string, domain sm:ColorSet
+sm:grade5Color: property, range xsd:string, domain sm:ColorSet
+sm:grade: property, range xsd:integer, domain sm:Answer
+sm:gradeMillis: property, range xsd:integer, domain sm:Answer
+sm:highContrastPalette: concept
+sm:intervalDays: property, range xsd:integer, domain sm:ReviewState
+sm:introducedOnDayCount: property, range xsd:integer, domain sm:DeckSchedule
+sm:invalidDataPolicy: property, range skos:Concept, domain sm:Preferences
+sm:largeTextSize: concept
+sm:largerTextSize: concept
+sm:largestTextSize: concept
+sm:lastReviewedAt: property, range xsd:dateTime, domain sm:ReviewState
+sm:latestFormat: property, range xsd:boolean, domain sm:DocumentReceipt
+sm:lightColors: property, range sm:ColorSet, domain sm:Palette
+sm:lightTheme: concept
+sm:linkColor: property, range xsd:string, domain sm:ColorSet
+sm:markdown: concept
+sm:maxReviewsPerDay: property, range xsd:integer, domain sm:Preferences
+sm:multipleChoice: concept
+sm:mutedTextColor: property, range xsd:string, domain sm:ColorSet
+sm:newCardsPerDay: property, range xsd:integer, domain sm:Preferences
+sm:newcomerCourse: property, range http://www.w3.org/ns/dcat#DatasetSeries, domain http://www.w3.org/ns/dcat#Catalog
+sm:nextIntervalDays: property, range xsd:integer, domain sm:Answer
+sm:onPrimaryColor: property, range xsd:string, domain sm:ColorSet
+sm:palette: property, range skos:Concept, domain sm:Preferences
+sm:parchmentPalette: concept
+sm:plainText: concept
+sm:position: property, range xsd:integer
+sm:previousDifficulty: property, range xsd:decimal, domain sm:ReviewState
+sm:previousDue: property, range xsd:string, domain sm:ReviewState
+sm:previousEaseFactor: property, range xsd:decimal, domain sm:ReviewState
+sm:previousIntervalDays: property, range xsd:integer, domain sm:ReviewState
+sm:previousLastReviewedAt: property, range xsd:dateTime, domain sm:ReviewState
+sm:previousRepetitions: property, range xsd:integer, domain sm:ReviewState
+sm:previousStability: property, range xsd:decimal, domain sm:ReviewState
+sm:primaryColor: property, range xsd:string, domain sm:ColorSet
+sm:primaryFillColor: property, range xsd:string, domain sm:ColorSet
+sm:priorDue: property, range xsd:string, domain sm:Answer
+sm:priorIntervalDays: property, range xsd:integer, domain sm:Answer
+sm:publishedRelease: property, range http://www.w3.org/ns/dcat#Dataset, domain http://www.w3.org/ns/dcat#Catalog
+sm:recall: concept
+sm:recallMillis: property, range xsd:integer, domain sm:Answer
+sm:recallSecondsCount: property, range xsd:string, domain sm:MonthSummary
+sm:receiptOf: property, range http://www.w3.org/2000/01/rdf-schema#Resource, domain sm:DocumentReceipt
+sm:releaseDraft: property, range sm:Deck, domain http://www.w3.org/ns/dcat#Catalog
+sm:releasedAs: property, range http://www.w3.org/ns/dcat#Dataset, domain sm:Deck
+sm:repetitions: property, range xsd:integer, domain sm:ReviewState
+sm:reviewDirection: property, range skos:Concept, domain sm:ReviewState
+sm:reviewOf: property, range sm:Card, domain sm:ReviewState
+sm:reviewQuestion: property, range sm:Card, domain sm:Chapter
+sm:reviewedOnDayCount: property, range xsd:integer, domain sm:DeckSchedule
+sm:reviewsDocument: property, range http://www.w3.org/2000/01/rdf-schema#Resource, domain sm:Deck
+sm:reviewsVersion: property, range xsd:string, domain sm:DeckSchedule
+sm:scheduleOf: property, range sm:Deck, domain sm:DeckSchedule
+sm:scheduledDayBoundaryHour: property, range xsd:integer, domain sm:DeckSchedule
+sm:scheduledDirection: property, range skos:Concept, domain sm:DeckSchedule
+sm:scheduledOn: property, range xsd:string, domain sm:DeckSchedule
+sm:scheduledWith: property, range skos:Concept, domain sm:DeckSchedule
+sm:scheduler: property, range skos:Concept, domain sm:ReviewState
+sm:schedulerInvitationDismissed: property, range xsd:boolean, domain sm:Preferences
+sm:sm2: concept
+sm:stability: property, range xsd:decimal, domain sm:ReviewState
+sm:standardPalette: concept
+sm:studyDayCounts: property, range xsd:string, domain sm:MonthSummary
+sm:studyDirection: property, range skos:Concept, domain sm:Deck
+sm:studyScheduler: property, range skos:Concept, domain sm:Preferences
+sm:summarizedVersion: property, range xsd:string, domain sm:MonthSummary
+sm:summaryOf: property, range http://www.w3.org/2000/01/rdf-schema#Resource, domain sm:MonthSummary
+sm:sunkenSurfaceColor: property, range xsd:string, domain sm:ColorSet
+sm:surfaceColor: property, range xsd:string, domain sm:ColorSet
+sm:systemTheme: concept
+sm:textColor: property, range xsd:string, domain sm:ColorSet
+sm:textFormat: property, range skos:Concept
+sm:textSize: property, range skos:Concept, domain sm:Preferences
+sm:theme: property, range skos:Concept, domain sm:Preferences
+sm:theory: property, range xsd:string, domain sm:Step
+sm:unreviewedCount: property, range xsd:integer, domain sm:DeckSchedule
+sm:utcOffsetMinutes: property, range xsd:integer, domain sm:Answer
+sm:warnOnly: concept
+sm:warningColor: property, range xsd:string, domain sm:ColorSet
+sm:youngRecalledCount: property, range xsd:integer, domain sm:MonthSummary
+sm:youngReviewCount: property, range xsd:integer, domain sm:MonthSummary
+topics:arabic: topic
+topics:art: topic
+topics:astronomy: topic
+topics:biology: topic
+topics:chemistry: topic
+topics:computing: topic
+topics:economics: topic
+topics:english: topic
+topics:film: topic
+topics:finnish: topic
+topics:french: topic
+topics:geography: topic
+topics:german: topic
+topics:greek: topic
+topics:history: topic
+topics:italian: topic
+topics:japanese: topic
+topics:korean: topic
+topics:labour-market: topic
+topics:languages: topic
+topics:latin: topic
+topics:linked-data: topic
+topics:literature: topic
+topics:mathematics: topic
+topics:music: topic
+topics:mythology: topic
+topics:physics: topic
+topics:portuguese: topic
+topics:psychology: topic
+topics:science: topic
+topics:spanish: topic
+topics:sports: topic
+topics:swedish: topic

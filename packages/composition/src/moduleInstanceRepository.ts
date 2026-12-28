@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { InstanceRepository } from "@solid-memo/application/ports";
+import type { InstanceRepository } from "@solid-memo/application/ports/pod";
 
 /** The module's native documents and any earlier adapter records, kept in place. */
 export interface ModuleStorageSources {

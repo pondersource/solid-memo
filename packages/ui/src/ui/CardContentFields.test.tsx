@@ -5,7 +5,9 @@
 import { describe, expect, it } from "vitest";
 import type { CardContent } from "@solid-memo/domain/deck";
 import { SM } from "@solid-memo/vocab/vocab.generated";
+import { LANGUAGE_CHOICE_LIMIT } from "@solid-memo/domain/cardQuery";
 import {
+  cardLanguageHints,
   checkDraft,
   draftChanged,
   draftOf,
@@ -16,6 +18,7 @@ import {
   textFormatOfDraft,
   type CardDraft,
 } from "./CardContentFields";
+import { UNKEPT_VALUES } from "./deviceValues";
 
 const plain: CardContent = { front: { en: "a" }, back: { en: "b" } };
 const marked: CardContent = { ...plain, textFormat: SM.markdown };
@@ -72,6 +75,30 @@ describe("switching Markdown", () => {
     expect(stillReadOtherwise(backChanged)).toBe("translation");
     const translationRemoved = { ...backChanged, front: backChanged.front.slice(0, 1) };
     expect(stillReadOtherwise(translationRemoved)).toBeUndefined();
+  });
+
+  it("reads each text's entries once, however many languages it is in", () => {
+    const count = LANGUAGE_CHOICE_LIMIT + 5;
+    let reads = 0;
+    /** A translation that counts how often its id is read. */
+    const entry = (id: number) => ({
+      get id() {
+        reads += 1;
+        return id;
+      },
+      value: "*x*",
+      tag: `sv-${id}`,
+    });
+    const draft = written("a", "b", false);
+    const many = {
+      ...draft,
+      front: [draft.front[0]!, ...Array.from({ length: count }, (_, i) => entry(i + 1))],
+    };
+    const on = switchMarkdown(many, true);
+    expect(on.readOtherwise).toHaveLength(count);
+    reads = 0;
+    expect(stillReadOtherwise(on)).toBe("translation");
+    expect(reads).toBeLessThanOrEqual(count);
   });
 
   it("says nothing of Markdown typed after it was switched on", () => {
@@ -168,5 +195,22 @@ describe("draftChanged", () => {
     ["Markdown", { markdown: true }],
   ])("says a draft is changed by %s", (_, change) => {
     expect(draftChanged({ ...from, ...change }, from)).toBe(true);
+  });
+});
+
+describe("cardLanguageHints", () => {
+  it("suggests the side's language, then at most LANGUAGE_CHOICE_LIMIT of the deck name's", () => {
+    const title = Object.fromEntries(
+      Array.from({ length: LANGUAGE_CHOICE_LIMIT + 50 }, (_, i) => [`x-t${1000 + i}`, "a"]),
+    );
+    const { suggestions } = cardLanguageHints(
+      { front: "fi", own: "sv", unstatedCounts: { front: 0, back: 0 } },
+      { ...title, "": "b" },
+      UNKEPT_VALUES,
+    );
+    expect(suggestions.front).toHaveLength(1 + LANGUAGE_CHOICE_LIMIT);
+    expect(suggestions.front.slice(0, 2)).toEqual(["fi", "x-t1000"]);
+    expect(suggestions.own[0]).toBe("sv");
+    expect(suggestions.back).not.toContain("x-t1100");
   });
 });

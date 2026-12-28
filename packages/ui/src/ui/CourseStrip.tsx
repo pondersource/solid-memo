@@ -6,7 +6,7 @@ import { useEffect, useId } from "preact/hooks";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import type { CourseSummary } from "@solid-memo/application/courses";
 import type { UseCases } from "@solid-memo/application/useCases";
-import { courseProgress, type CourseChapter, type CourseProgress } from "@solid-memo/domain/course";
+import { courseStandingOf, type CourseStanding } from "@solid-memo/domain/course";
 import type { Deck } from "@solid-memo/domain/deck";
 import type { Instance } from "@solid-memo/domain/instance";
 import type { LangText } from "@solid-memo/domain/langText";
@@ -17,7 +17,7 @@ import { ErrorMessage } from "./ErrorMessage";
 import { CourseIcon, LibraryIcon } from "./icons";
 import { useI18n } from "./i18n";
 import { ReaderText } from "./ReaderText";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /** A course still to finish, as the strip shows it. */
 export interface CourseStripEntry {
@@ -103,22 +103,6 @@ export function CourseStrip({
 }
 
 /**
- * What the strip needs of a course deck (UseCases.getCourseSummary). Under
- * the key the course's own screens refresh it by, as one of its own (so
- * it is never taken for the whole course), with the release it is of;
- * fresh for a little while, so summaries fetched as the deck list's
- * arrangement is read (Workspace) serve the strip that follows.
- */
-export function courseStripQuery(useCases: UseCases, deck: Deck) {
-  return {
-    queryKey: queryKeys.courseStrip(deck.url, deck.sourceUrl),
-    queryFn: () => useCases.getCourseSummary(deck),
-    staleTime: 30_000,
-    refetchOnWindowFocus: false,
-  };
-}
-
-/**
  * How many of the courses shown are read whole behind the strip, from
  * the library or a link: a catalog may list any number, and a course
  * read whole holds all its cards for a while. Any other reads as its
@@ -126,21 +110,14 @@ export function courseStripQuery(useCases: UseCases, deck: Deck) {
  */
 const COURSES_READ_BEHIND = 4;
 
-/** Where a course not yet finished stands, as the strip shows it. */
-interface CourseStanding {
-  /** The chapter to go on with. */
-  current: CourseChapter;
-  /** The course's progress, of that chapter alone (chapterHref looks no further). */
-  progress: CourseProgress;
-  /** Chapters completed. */
-  done: number;
-}
-
 /**
  * What each summary came to, and for which completed chapters. The strip
- * renders again as each course's summary arrives, and courses may share
- * one long outline, so nothing that walks an outline runs on each render:
- * it runs once per summary and value of the deck's completed chapters.
+ * renders again as each course's summary arrives, so a standing is worked
+ * out once per summary and value of the deck's completed chapters.
+ * Courses may share one long outline: what is worked out of the outline
+ * alone is kept for the outline and its chapters (courseStandingOf), and
+ * each course adds only its own answered cards, not the steps of the
+ * chapter open.
  */
 const standings = new WeakMap<
   CourseSummary,
@@ -154,27 +131,24 @@ function standingOf(
 ): CourseStanding | undefined {
   const known = standings.get(summary);
   if (known !== undefined && known.completedChapters === completedChapters) return known.standing;
-  const standing = workOutStanding(summary, completedChapters ?? []);
+  const standing = courseStandingOf(
+    summary.outline,
+    summary.answeredCardIds,
+    completedChapters ?? [],
+  );
   standings.set(summary, { completedChapters, standing });
   return standing;
 }
 
-function workOutStanding(
-  { outline, answeredCardIds }: CourseSummary,
-  completedChapters: readonly string[],
-): CourseStanding | undefined {
-  const progress = courseProgress(outline, answeredCardIds, completedChapters);
-  const at = progress.chapters.findIndex((chapter) => chapter.url === progress.currentChapterUrl);
-  if (at === -1) return undefined;
-  return {
-    current: outline.chapters[at]!,
-    progress: { ...progress, chapters: [progress.chapters[at]!] },
-    done: progress.chapters.filter((chapter) => chapter.state === "done").length,
-  };
+/** Whether every chapter of the course is done, as far as the deck says: a course with chapters to do. */
+export function courseFinished(summary: CourseSummary, deck: Deck): boolean {
+  return (
+    summary.outline.chapters.length > 0 && standingOf(summary, deck.completedChapters) === undefined
+  );
 }
 
 /**
- * Reads what the strip needs of each course deck (courseStripQuery) and
+ * Reads what the strip needs of each course deck (queries.courseStrip) and
  * shows those still to finish, as far as the deck says (its title and
  * completed chapters, so a deck read afresh moves the strip on), linked where the course links say (useCourseLinks). A
  * course not yet read, or that cannot be, is left out: the deck list
@@ -205,7 +179,7 @@ export function CourseStripContainer({
   const links = useCourseLinks();
   const queryClient = useQueryClient();
   const results = useQueries({
-    queries: decks.map((deck) => courseStripQuery(useCases, deck)),
+    queries: decks.map((deck) => queries.courseStrip(useCases, deck)),
   });
   const entries = results.flatMap(({ data: summary }, at): CourseStripEntry[] => {
     if (summary === undefined) return [];
@@ -218,7 +192,7 @@ export function CourseStripContainer({
         key: deck.url,
         title: deck.title,
         href: links.courseHref(instance.url, deck.url),
-        continueHref: chapterHref(links, instance.url, { deck, progress }, current),
+        continueHref: chapterHref(links, instance.url, deck.url, current, progress),
         started: summary.answeredCardIds.length > 0,
         done,
         count: summary.outline.chapters.length,
@@ -229,11 +203,8 @@ export function CourseStripContainer({
   useEffect(() => {
     const keys = new Set(shown.split(" "));
     for (const deck of decks.filter((one) => keys.has(one.url)).slice(0, COURSES_READ_BEHIND)) {
-      void queryClient.prefetchQuery({
-        queryKey: queryKeys.course(deck.url),
-        queryFn: () => useCases.getCourse(deck),
-        staleTime: 30_000,
-      });
+      // The prefetch's own: a course read in the last half minute is not read again.
+      void queryClient.prefetchQuery({ ...queries.course(useCases, deck), staleTime: 30_000 });
     }
   }, [shown]);
   return (

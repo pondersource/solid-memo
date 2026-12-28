@@ -145,6 +145,20 @@ describe("DraftCardsScreen", () => {
     expect(within(table()).getByRole("link", { name: "q-pic" })).toBeInTheDocument();
   });
 
+  it("names a place in a chapter of a long title by the title cut short", () => {
+    const draft = courseDraft();
+    renderScreen({
+      ...draft,
+      chapters: draft.chapters.map((node) => ({
+        ...node,
+        data: { ...node.data, title: { en: "ж".repeat(16_000) } },
+      })),
+    });
+    // The two titles read the same cut short: each is numbered.
+    expect(screen.getByText(`${"ж".repeat(59)}… (1), step 1`)).toBeInTheDocument();
+    expect(screen.getByText(`${"ж".repeat(59)}… (1), final review`)).toBeInTheDocument();
+  });
+
   it("filters them by what the URL says, back to the first page on a change", () => {
     const { onView } = renderScreen(courseDraft(), {
       filter: "fewDistractors",
@@ -330,6 +344,22 @@ describe("DraftCardsScreen", () => {
     cleanup();
     renderScreen(draft, { sort: { key: "back", descending: false } });
     expect(fronts().at(-1)).toBe("a-pic");
+  });
+
+  it("sorts a side by its first 200 code points, fronts that differ only past them as equal", () => {
+    const long = (tail: string) => `${"x".repeat(200)}${tail}`;
+    const draft = applyDraftChanges(courseDraft(), [
+      { kind: "addCard", id: "long-b", card: { front: { en: long("b") }, back: { en: "b" } } },
+      { kind: "addCard", id: "long-a", card: { front: { en: long("a") }, back: { en: "a" } } },
+    ]) as ReleaseDraft;
+    const longOnes = () => fronts().filter((front) => front?.startsWith("xxx"));
+    renderScreen(draft, { sort: { key: "front", descending: false } });
+    const ascending = longOnes();
+    cleanup();
+    renderScreen(draft, { sort: { key: "front", descending: true } });
+    // Equal as sorted, the two keep their order either way.
+    expect(longOnes()).toEqual(ascending);
+    expect(ascending).toHaveLength(2);
   });
 
   it("retires or restores the cards selected at once, and opens one's editor with Enter", () => {

@@ -13,6 +13,7 @@ import type { StudyPreferences } from "@solid-memo/domain/preferences";
 import { ErrorMessage } from "./ErrorMessage";
 import { useI18n, type I18n, type ErrorText } from "./i18n";
 import { ReaderText } from "./ReaderText";
+import { textLanguages } from "./LanguagePicker";
 import { DeckCardLanguageForm } from "./DeckCardLanguageForm";
 import { DeckLanguagesSection } from "./DeckLanguagesSection";
 import {
@@ -23,6 +24,7 @@ import {
   useMissingLanguage,
   type LangTextDraft,
 } from "./LangTextField";
+import { useDeviceValues } from "./deviceValues";
 
 type Limit = keyof DeckPace;
 
@@ -182,6 +184,7 @@ export function DeckPreferencesScreen({
   /** The hosts whose pictures the learner chose to show on this deck, as far as its entry can be believed. */
   pictureHosts: readonly string[];
 }) {
+  const device = useDeviceValues();
   const { t, tx, locale, readerText, errorText } = useI18n();
   /** The deck-name draft while renaming; null otherwise. */
   const [deckName, setDeckName] = useState<LangTextDraft | null>(null);
@@ -221,7 +224,7 @@ export function DeckPreferencesScreen({
       ask(result.missing);
       return;
     }
-    rememberLanguages("deck", result.text, name);
+    rememberLanguages("deck", result.text, name, device);
     onRename(result.text);
     stopRenaming();
   }
@@ -280,7 +283,7 @@ export function DeckPreferencesScreen({
             label={t("deckPreferences.deckName")}
             role="deckName"
             draft={deckName}
-            suggestions={Object.keys({ ...deck.title, ...deck.description })}
+            suggestions={textLanguages(deck.title, deck.description)}
             translationsOpen
             required
             disabled={busy}

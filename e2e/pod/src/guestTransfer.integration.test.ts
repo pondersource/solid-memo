@@ -18,7 +18,7 @@ import { Parser, Writer } from "n3";
 import { SHAPE_SOURCES, shapesFetch } from "@solid-memo/vocab/tooling/testing/shapeSources";
 import { createUseCases } from "@solid-memo/application/useCases";
 import { NO_PORTS } from "@solid-memo/application/testing/noPorts";
-import type { DeckLibrary } from "@solid-memo/application/ports";
+import type { DeckLibrary } from "@solid-memo/application/ports/library";
 import { GUEST_ORIGIN, GUEST_SESSION } from "@solid-memo/domain/guest";
 import type { LibraryCard, LibraryDeck, LibraryDeckContent } from "@solid-memo/domain/library";
 import { librarySeriesUrlOf } from "@solid-memo/domain/libraryLayout";
@@ -36,9 +36,8 @@ import { createSolidInstanceCopier } from "@solid-memo/solid/solidInstanceCopier
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
 import { createSolidReleaseDraftRepository } from "@solid-memo/solid/solidReleaseDraftRepository";
-import { createSolidRepairRepository } from "@solid-memo/solid/solidRepairRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
-import { getProfileStorages } from "@solid-memo/solid/client/resources";
+import { getProfileStorages } from "@solid-memo/solid-client/resources";
 import { createSolidStorageGateway } from "@solid-memo/solid/solidStorageGateway";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
 import { createWriteFence } from "@solid-memo/solid/writeFence";
@@ -88,7 +87,28 @@ const course: LibraryDeck = {
 const library: DeckLibrary = {
   listLibraryDecks: async () => [course],
   fetchLibraryDeck: async () => content,
-  fetchCourseOutline: async () => ({ releaseUrl: RELEASE, chapters: [] }),
+  // The course's one chapter asks its one question: the answered cards are the outline's.
+  fetchCourseOutline: async () => ({
+    releaseUrl: RELEASE,
+    chapters: [
+      {
+        id: "ch-linked-data",
+        url: CHAPTER,
+        position: 0,
+        title: { en: "Linked data" },
+        steps: [
+          {
+            id: "s-iri",
+            url: `${RELEASE}#s-iri`,
+            position: 0,
+            theory: { en: "IRIs name things." },
+            questionIds: ["q-iri"],
+          },
+        ],
+        reviewQuestionIds: [],
+      },
+    ],
+  }),
   // The course comes with the site: its index lists it, so it is not checked as a release from a link.
   readLibraryIndex: async () => ({
     url: "https://site.example/decks/index.ttl",
@@ -170,7 +190,6 @@ function app() {
     preferencesRepository: createSolidPreferencesRepository({ fetch: podFetch, checkWrite }),
     reviewStateRepository: createSolidReviewStateRepository({ fetch: podFetch, checkWrite }),
     shapeValidator,
-    repairRepository: createSolidRepairRepository({ fetch: podFetch }),
     instanceCopier: createSolidInstanceCopier({ fetch: podFetch }),
     digestRepository: createSolidDigestRepository({ fetch: podFetch, checkWrite }),
     answerLog: createSolidAnswerLog({ fetch: podFetch, checkWrite }),
@@ -432,24 +451,16 @@ describe.each(SERVERS)("a guest's study on $name", ({ url: server }) => {
       registrationTarget: "private",
     });
     // The instance has a draft of the name the guest's will want.
-    const theirs = await useCases.createReleaseDraft(
-      target.url,
-      {
-        kind: "blankCourse",
-        title: { en: "Solid" },
-      },
-      session.webId,
-    );
+    const theirs = await useCases.createReleaseDraft(target.url, {
+      kind: "blankCourse",
+      title: { en: "Solid" },
+    });
     await useCases.startGuest("My study");
     const [guestInstance] = await useCases.listInstances(GUEST_SESSION);
-    const written = await useCases.createReleaseDraft(
-      guestInstance!.url,
-      {
-        kind: "blankCourse",
-        title: { en: "Solid" },
-      },
-      GUEST_SESSION.webId,
-    );
+    const written = await useCases.createReleaseDraft(guestInstance!.url, {
+      kind: "blankCourse",
+      title: { en: "Solid" },
+    });
     await useCases.editReleaseDraft(written!.draft.url, [
       { kind: "addChapter", id: "ch-a", text: { title: { en: "A" } } },
       {

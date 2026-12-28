@@ -22,8 +22,8 @@ Solid Memo's. The page
 ([`apps/web/src/App.tsx`](../apps/web/src/App.tsx)) shows Solid Memo's
 `Workspace` or the Studio's by the hash, so a link between them is a
 plain hash link. `studioHref` links to the instance's Home in the Studio
-(`#/studio?instance=…`) from the instance bar, each deck's actions menu
-and the deck page, as "Open in Studio". Solid Memo can't import the
+(`#/studio?instance=…`) from the masthead, as "Studio", and from each
+deck's actions menu and the deck page, as "Open in Studio". Solid Memo can't import the
 Studio's router, so `studioHref` spells the route out, and a Studio test
 checks that the two agree.
 
@@ -99,15 +99,17 @@ route with an unknown deck, card, chapter or value goes instead.
 | `#/study?instance=…&deck=…` | study session: the deck's due and new prompts for today, interleaved |
 | `#/cram?instance=…&deck=…` | a [cram of the deck's leeches](srs.md#cramming-the-leeches), as often as the learner likes, nothing graded or recorded: no due date, statistic or leech changes. Linked as "Cram the leeches" under the deck's hardest cards when one is a leech. Trail: Decks › *deck* › Cram; "End session" returns to the deck's page |
 | `#/cram?instance=…` | every deck's leeches crammed together, as the deck's are, naming the shown card's deck. Linked as "Cram the leeches" under the leeches across the decks, on the statistics' memory tab. Trail: Decks › Statistics › Cram; the Statistics crumb and "End session" both open the memory tab |
+| `#/cram?instance=…&from=home` | the same cram, as the deck list suggests it. Trail: Decks › Cram; "End session" returns to the deck list, which says the cram is complete once its end was reached |
 | `#/course?instance=…&deck=…` | the [course](courses.md) that `deck` is the learner's copy of, from the library or a link: its chapters, each locked, open or done, with its steps done; a button to go on where the learner left off; a link to its preferences (`#/deck-preferences`), where the course language is chosen; and the offer of a newer release, as on the deck's page. Once every chapter is done, it links back to the deck list. After a passed final review it cheers the completed chapter, kept in `Workspace`'s memory, not the URL, until the next route: a reload, Back to it or a later visit cheers nothing |
 | `#/course-chapter?instance=…&deck=…&chapter=…` | one chapter of the course (`chapter` is its subject in the release), a step at a time: the theory, then its questions without it. The step is the first not done in the learner's progress, not in the URL |
 | `#/course-review?instance=…&deck=…&chapter=…` | a chapter's final review, which completes it, opening on a word before the review with a link back to the course. Once the chapter is completed, it *pushes* the course, unless the learner has left meanwhile. It falls back as `course-chapter` does, and to `course-chapter` (*replaces*) while the chapter has steps not done |
 | `#/preferences?instance=…` | preferences |
 | `#/palette?instance=…[&palette=…]` | the [palette editor](theme.md#palettes-of-ones-own): `palette` is one of the user's own palettes, its subject in the instance's `palettes.ttl`; absent or unknown, a new palette. Saving and Cancel go back to the preferences. Trail: Decks › Preferences › Palette; like the preferences, it stays reachable whatever the data |
-| `#/statistics?instance=…[&range=30d\|12m\|all][&view=activity\|memory\|cards]` | the instance's [statistics](statistics.md#the-statistics-page): `range` picks the answers (the last 30 days, 12 months or all; absent, 90 days) and `view` the tab (absent, the overview). A change of either *replaces* the history entry. Linked from the instance bar and the today strip above the deck list |
+| `#/statistics?instance=…[&range=30d\|12m\|all][&view=activity\|memory\|cards]` | the instance's [statistics](statistics.md#the-statistics-page): `range` picks the answers (the last 30 days, 12 months or all; absent, 90 days) and `view` the tab (absent, the overview). A change of either *replaces* the history entry. Linked from the masthead and the today strip above the deck list |
 | `#/deck-statistics?instance=…&deck=…[&range=…][&view=…]` | one deck's [statistics](statistics.md#a-decks-own-figures): the same tabs over its answers alone, with its own activity calendar and no figures by deck. Trail: Decks › *deck* › Statistics. Linked as "More statistics" from the deck's page |
 | `#/validate?instance=…` | developer tool: the instance's documents checked against the shapes ([validation.md](validation.md)); shows how to turn developer mode on when it's off |
 | `#/try?deck=…` | a [link to a library deck](#a-link-to-a-library-deck) that names no instance, for anyone to open. `deck` as for `#/library-deck` |
+| `#/try?url=…` | a [link to a release](#a-link-to-a-release) from a link that names no instance, for anyone to open. `url` as for `#/import-url`, which must be an http(s) address of a document with no fragment; with `deck` too, the link is to the library deck |
 
 ## Resolution and fallbacks
 
@@ -132,7 +134,7 @@ flowchart LR
   whatever refreshes the decks refreshes it too; on the home screen,
   its decks fill `queryKeys.decks(instanceUrl)`, so the catalog is read
   once. A library deck resolves from the library screen's
-  `queryKeys.library()` cache: every such query is `libraryIndexQuery`,
+  `queryKeys.library()` cache: every such query is `queries.library`,
   never stale and not read again on window focus. The index changes
   only with a deploy, so it's read once a page
   ([deck-library.md](deck-library.md#reading-it)). One module makes
@@ -157,7 +159,8 @@ flowchart LR
      only instance, the instance picker with several, the storage picker
      with none.
   2. **A link to a library deck** (`#/try`), once the library is read:
-     [as below](#a-link-to-a-library-deck).
+     [as below](#a-link-to-a-library-deck). **A link to a release**
+     (`#/try?url=`): [as below](#a-link-to-a-release).
   3. **An unknown instance**: the instance picker, or the storage picker
      with none.
   4. **An unknown deck**: that instance's deck list.
@@ -186,9 +189,10 @@ flowchart LR
 
 ## A link to a library deck
 
-Every other route names an instance, which only its owner can open (a
-guest's, under `guest.solid-memo.invalid`, exists in their browser
-alone). A library deck's page copies a link that names
+Every other route but a [link to a release](#a-link-to-a-release)
+names an instance, which only its owner can open (a guest's, under
+`guest.solid-memo.invalid`, exists in their browser alone). A library
+deck's page copies a link that names
 none, `#/try?deck=…` (`tryHref`), for anyone to open:
 
 ```mermaid
@@ -222,6 +226,41 @@ flowchart TD
   too, with its error, saying nothing of the deck.
 - **A course** opens at its library page like any deck, to start, or
   to continue when the instance has it.
+
+## A link to a release
+
+A release published outside the library, such as one the
+[Studio](studio.md#publishing-a-release) publishes in its creator's pod, has a
+link for anyone too: `#/try?url=…` (`tryReleaseHref`), which **Copy
+link** copies on its page from a link
+([deck-library.md](deck-library.md#from-a-link)). It goes as a link to a
+library deck goes, with no library to read:
+
+```mermaid
+flowchart TD
+    accTitle: Following a link to a release
+    accDescr: Without a session, the link starts a guest's study first; then it goes on to adding the release in the learner's instance, or the one they choose, or to the storage picker when there is none.
+    link["#/try?url=…"] --> session{"a session?"}
+    session -->|no| guest["a guest's study starts, or the one in this browser goes on"]
+    session -->|yes| count
+    guest --> count{"instances"}
+    count -->|none| storages["#/storages: make one"]
+    count -->|one| add["#/import-url?url=… in that instance"]
+    count -->|several| picker["the instance picker: which to open it in"] --> add
+```
+
+- **Without a session**, `AppShell` starts a guest's study, as for a
+  link to a library deck.
+- **Then** `Workspace` reads the instances. With one, it opens
+  `#/import-url` there with the link filled in; with several, the
+  instance picker asks which to open it in, naming the host it's
+  published on. Each *replaces* the link, so Back doesn't return to it.
+  With none, it goes to the storage picker to make one.
+- **The release** is read and shown as any release from a link is: it
+  says it isn't the library's and where it's published, its pictures
+  stay hidden, and it's refused when it links to a guest's pod
+  ([guest-mode.md](guest-mode.md#what-comes-from-outside)). Nothing is
+  added until the learner presses import or start.
 
 ## Breadcrumbs
 

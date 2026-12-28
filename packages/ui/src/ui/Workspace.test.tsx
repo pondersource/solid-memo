@@ -31,6 +31,7 @@ import { QUEUE_DEFAULTS } from "../test/fakes/study";
 import { routeToHash, statisticsHref, type RouteRef } from "./router";
 import { queryKeys } from "./queryKeys";
 import { CARDS_PER_PAGE } from "./BrowserScreen";
+import { type Banner, MastheadActions } from "./MastheadActions";
 import { firstRelease } from "@solid-memo/domain/testing/libraryDeck";
 import { librarySeriesUrlOf } from "@solid-memo/domain/libraryLayout";
 import {
@@ -72,9 +73,30 @@ function renderWorkspace(
 ) {
   return render(
     <QueryClientProvider client={queryClient}>
-      <Workspace useCases={useCases} session={session} />
+      <Workspace useCases={useCases} session={session} banner={testBanner} />
     </QueryClientProvider>,
   );
+}
+
+/** The masthead's end, as the app shell shows it: the instance's links and its menu. */
+const testBanner: Banner = (nav) => <MastheadActions nav={nav} />;
+
+/** Opens the masthead's menu, as a press on Menu does. */
+async function openMenu() {
+  fireEvent.click(await screen.findByRole("button", { name: "Menu" }));
+}
+
+/** Follows an item of the masthead's menu. */
+async function followMenu(name: string) {
+  await openMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
+/** The masthead's menu names the open instance, `name`, over its items; the menu is left closed. */
+async function expectInstance(name: string) {
+  await openMenu();
+  expect(screen.getByRole("group", { name })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Menu" }));
 }
 
 describe("Workspace", () => {
@@ -124,24 +146,13 @@ describe("Workspace", () => {
     const withPolicy = (invalidDataPolicy: "block-instance" | "block-subject" | "warn-only") =>
       vi.fn(async () => ({ ...DEFAULT_PREFERENCES, invalidDataPolicy }));
 
-    it("waits for the check, then blocks an instance with invalid data until it is repaired", async () => {
+    it("waits for the check, then blocks an instance with invalid data, leaving that data as it is", async () => {
       const pending: ((report: typeof invalid) => void)[] = [];
       const useCases = makeUseCases({
         listInstances: vi.fn(async () => [instanceA]),
         listDecks: vi.fn(async () => [deck]),
         getPreferences: withPolicy("block-instance"),
         validateInstance: vi.fn(() => new Promise<typeof invalid>((r) => pending.push(r))),
-        planRepair: vi.fn(() => ({
-          repairs: [
-            {
-              kind: "describe-deck" as const,
-              documentUrl: `${instanceA.url}catalog.ttl`,
-              subjectUrl: deck.url,
-              version: 3,
-            },
-          ],
-          unrepairable: [],
-        })),
       });
       renderWorkspace(useCases);
       expect(await screen.findByText("Checking this instance's data…")).toBeInTheDocument();
@@ -151,18 +162,15 @@ describe("Workspace", () => {
       pending.forEach((resolve) => resolve(invalid));
       const notice = await screen.findByRole("region", { name: "Data check" });
       expect(notice).toHaveTextContent(
-        "Solid Memo will not use this instance until it is repaired.",
+        "Solid Memo will not use this instance until that data is fixed.",
+      );
+      expect(notice).toHaveTextContent(
+        "Solid Memo leaves this data as it is: it must be fixed outside the app, with another tool.",
       );
       expect(screen.queryByText("Kanji N5")).toBeNull();
-      const checks = vi.mocked(useCases.validateInstance).mock.calls.length;
-      fireEvent.click(within(notice).getByRole("button", { name: "Repair 1 problem" }));
-      await waitFor(() => {
-        expect(useCases.applyRepairs).toHaveBeenCalledOnce();
-      });
-      await waitFor(() => {
-        expect(vi.mocked(useCases.validateInstance).mock.calls.length).toBeGreaterThan(checks);
-      });
-      pending.forEach((resolve) => resolve(invalid));
+      expect(within(notice).queryByRole("button")).toBeNull();
+      fireEvent.click(within(notice).getByText("The problems, document by document"));
+      expect(notice).toHaveTextContent("Less than 1 values");
     });
 
     it("keeps the preferences reachable while an instance is blocked", async () => {
@@ -222,10 +230,10 @@ describe("Workspace", () => {
       const notice = await screen.findByRole("region", { name: "Data check" });
       await waitFor(() => {
         expect(notice).toHaveTextContent(
-          "Kanji N5 is set aside until repaired; the rest keeps working.",
+          "Kanji N5 is set aside until its data is fixed; the rest keeps working.",
         );
       });
-      expect(await screen.findByText("Set aside: its data needs repair")).toBeInTheDocument();
+      expect(await screen.findByText("Set aside: its data needs fixing")).toBeInTheDocument();
       expect(screen.getByText("Capitals")).toBeInTheDocument();
     });
 
@@ -240,10 +248,10 @@ describe("Workspace", () => {
       const notice = await screen.findByRole("region", { name: "Data check" });
       await waitFor(() => {
         expect(notice).toHaveTextContent(
-          "Kanji N5 is set aside until repaired; the rest keeps working.",
+          "Kanji N5 is set aside until its data is fixed; the rest keeps working.",
         );
       });
-      expect(await screen.findByText("Set aside: its data needs repair")).toBeInTheDocument();
+      expect(await screen.findByText("Set aside: its data needs fixing")).toBeInTheDocument();
     });
 
     it("waits for the check while the preferences are read, as a user who blocks the instance would", async () => {
@@ -335,16 +343,16 @@ describe("Workspace", () => {
       const notice = await screen.findByRole("region", { name: "Data check" });
       await waitFor(() => {
         expect(notice).toHaveTextContent(
-          "The rest keeps working. The deck list cannot be rearranged until its arrangement is repaired.",
+          "The rest keeps working. The deck list cannot be rearranged until its arrangement is fixed.",
         );
       });
       expect(
         await screen.findByText(
-          "The arrangement of these decks has invalid data, so they cannot be rearranged until it is repaired.",
+          "The arrangement of these decks has invalid data, so they cannot be rearranged until it is fixed.",
         ),
       ).toBeInTheDocument();
       expect(screen.getByText("Kanji N5")).toBeInTheDocument();
-      expect(screen.queryByText("Set aside: its data needs repair")).toBeNull();
+      expect(screen.queryByText("Set aside: its data needs fixing")).toBeNull();
     });
 
     it("says a set-aside deck is set aside when it is opened", async () => {
@@ -555,12 +563,13 @@ describe("Workspace", () => {
     expect(window.location.hash).not.toContain("new-instance");
   });
 
-  it("goes straight home with exactly one instance, showing it in the bar", async () => {
+  it("goes straight home with exactly one instance, naming it in the masthead's menu", async () => {
     renderWorkspace(makeUseCases({ listInstances: vi.fn(async () => [instanceA]) }));
     expect(await screen.findByRole("heading", { name: "Decks" })).toBeInTheDocument();
-    expect(screen.getByText("Deck set A")).toBeInTheDocument();
+    await openMenu();
+    const menu = within(screen.getByRole("group", { name: "Deck set A" }));
     expect(
-      screen.getByRole("link", { name: "Open in your Pod (opens in a new tab)" }),
+      menu.getByRole("menuitem", { name: "Open in your Pod (opens in a new tab)" }),
     ).toHaveAttribute("href", instanceA.url);
   });
 
@@ -632,7 +641,7 @@ describe("Workspace", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "Deck set B" }));
     expect(await screen.findByRole("heading", { name: "Decks" })).toBeInTheDocument();
-    expect(screen.getByText("Deck set B")).toBeInTheDocument();
+    await expectInstance("Deck set B");
   });
 
   it("starts at the storage picker when no instances exist", async () => {
@@ -683,7 +692,7 @@ describe("Workspace", () => {
     fireEvent.submit(screen.getByRole("button", { name: "Create instance" }).closest("form")!);
 
     expect(await screen.findByRole("heading", { name: "Decks" })).toBeInTheDocument();
-    expect(screen.getByText("Deck set A")).toBeInTheDocument();
+    await expectInstance("Deck set A");
     expect(useCases.createInstance).toHaveBeenCalledWith(session, {
       containerUrl: "https://pod.example/solid-memo/main/",
       name: "Deck set A",
@@ -843,7 +852,7 @@ describe("Workspace", () => {
       );
     });
     expect(await screen.findByRole("heading", { name: "Decks" })).toBeInTheDocument();
-    expect(screen.getByText("Deck set B")).toBeInTheDocument();
+    await expectInstance("Deck set B");
   });
 
   it("deletes an instance from the Switch instance view", async () => {
@@ -1169,7 +1178,7 @@ describe("Workspace", () => {
   it("returns to the instance picker from home", async () => {
     renderWorkspace(makeUseCases({ listInstances: vi.fn(async () => [instanceA]) }));
 
-    fireEvent.click(await screen.findByRole("link", { name: "Switch instance" }));
+    await followMenu("Switch instance");
     expect(
       await screen.findByRole("heading", {
         name: "Choose a Solid Memo instance",
@@ -1220,7 +1229,7 @@ describe("Workspace", () => {
   it("opens the preferences from home and navigates back", async () => {
     renderWorkspace(makeUseCases({ listInstances: vi.fn(async () => [instanceA]) }));
 
-    fireEvent.click(await screen.findByRole("link", { name: "Preferences" }));
+    await followMenu("Preferences");
     expect(await screen.findByRole("heading", { name: "Study preferences" })).toBeInTheDocument();
 
     const trail = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
@@ -1259,9 +1268,16 @@ describe("Workspace", () => {
     expect(guest.oldRegistrations).not.toHaveBeenCalled();
   });
 
-  it("opens the statistics from the instance bar", async () => {
+  it("opens the statistics from the masthead", async () => {
     renderWorkspace(makeUseCases({ listInstances: vi.fn(async () => [instanceA]) }));
-    fireEvent.click(await screen.findByRole("link", { name: "Statistics" }));
+    // Disabled until the instance is read.
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Statistics" })).toHaveAttribute(
+        "href",
+        statisticsHref(instanceA.url),
+      ),
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Statistics" }));
     expect(await screen.findByRole("heading", { name: "Statistics" })).toBeInTheDocument();
     expect(
       await screen.findByText("No answers yet: the statistics begin with your next study session."),
@@ -1334,7 +1350,7 @@ describe("Workspace", () => {
         today: "2026-09-21",
         decks: [
           deckProgressOf(deck, {
-            hardest: { reviews: 6, cards: [{ card: leech, lapses: 4, reviews: 6 }] },
+            hardest: { reviews: 6, cards: [{ card: leech, lapses: 4, reviews: 6, leech: true }] },
           }),
         ],
       })),
@@ -1401,7 +1417,12 @@ describe("Workspace", () => {
               hardest: {
                 reviews: 6,
                 cards: [
-                  { card: of === kana ? leeches.kana : leeches.kanji, lapses: 4, reviews: 6 },
+                  {
+                    card: of === kana ? leeches.kana : leeches.kanji,
+                    lapses: 4,
+                    reviews: 6,
+                    leech: true,
+                  },
                 ],
               },
             }),
@@ -1462,7 +1483,7 @@ describe("Workspace", () => {
         today: "2026-09-21",
         decks: [
           deckProgressOf(deck, {
-            hardest: { reviews: 6, cards: [{ card: leech, lapses: 4, reviews: 6 }] },
+            hardest: { reviews: 6, cards: [{ card: leech, lapses: 4, reviews: 6, leech: true }] },
           }),
         ],
       })),
@@ -1486,6 +1507,65 @@ describe("Workspace", () => {
     await waitFor(() => expect(document.title).toBe("Cram – Statistics – Solid Memo"));
     fireEvent.click(screen.getByRole("button", { name: "End session" }));
     await waitFor(() => expect(window.location.hash).toBe(memory));
+  });
+
+  it("crams every deck's leeches from the deck list's suggestion, under the deck list, back there celebrating a cram completed", async () => {
+    const deck: Deck = {
+      id: "deck-1",
+      url: `${instanceA.url}catalog.ttl#deck-1`,
+      title: { en: "Kana" },
+      cardsDocumentUrl: `${instanceA.url}decks/deck-1.ttl`,
+      reviewsDocumentUrl: `${instanceA.url}reviews/deck-1.ttl`,
+      direction: "front-to-back" as const,
+      createdAt: "2026-09-21T10:00:00.000Z",
+      formatVersion: 1,
+      authors: [],
+    };
+    const leech: Card = {
+      id: "card-1",
+      url: `${deck.cardsDocumentUrl}#card-1`,
+      front: { "": "あ" },
+      back: { "": "a" },
+      createdAt: "2026-09-21T10:00:00.000Z",
+      formatVersion: 1,
+    };
+    const cram = routeToHash({ screen: "cramAll", instanceUrl: instanceA.url, from: "home" });
+    const home = routeToHash({ screen: "home", instanceUrl: instanceA.url });
+    window.history.replaceState(null, "", cram);
+    const useCases = makeUseCases({
+      listInstances: vi.fn(async () => [instanceA]),
+      listDecks: vi.fn(async () => [deck]),
+      getCardProgress: vi.fn(async () => ({
+        today: "2026-09-21",
+        decks: [
+          deckProgressOf(deck, {
+            hardest: { reviews: 6, cards: [{ card: leech, lapses: 4, reviews: 6, leech: true }] },
+          }),
+        ],
+      })),
+    });
+    renderWorkspace(useCases);
+    expect(await screen.findByRole("heading", { name: "Cram: Kana" })).toBeInTheDocument();
+    const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(
+      within(trail)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([home, cram]);
+    // Left before its end, the cram is not completed.
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
+    await waitFor(() => expect(window.location.hash).toBe(home));
+    expect(screen.queryByRole("complementary", { name: "Leeches crammed" })).toBeNull();
+    window.history.replaceState(null, "", cram);
+    fireEvent(window, new Event("hashchange"));
+    fireEvent.click(await screen.findByRole("button", { name: "Reveal" }));
+    fireEvent.click(screen.getByRole("button", { name: "4 — Good" }));
+    expect(screen.getByText("Cram finished — nothing was recorded.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "End session" }));
+    await waitFor(() => expect(window.location.hash).toBe(home));
+    const done = await screen.findByRole("complementary", { name: "Leeches crammed" });
+    expect(done).toHaveClass("just-done");
+    expect(within(done).getByRole("link", { name: "Cram again" })).toHaveAttribute("href", cram);
   });
 
   it("opens a deck's statistics under the deck", async () => {
@@ -1557,7 +1637,8 @@ describe("Workspace", () => {
       }),
     );
 
-    fireEvent.click(await screen.findByRole("link", { name: "Create deck" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add deck" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Create deck" }));
     expect(await screen.findByRole("heading", { name: "New deck" })).toBeInTheDocument();
 
     fireEvent.input(screen.getByLabelText("Name"), {
@@ -2242,6 +2323,79 @@ describe("Workspace", () => {
           listLibraryDecks: vi.fn(async () => [capitals]),
         }),
       );
+
+      await waitFor(() =>
+        expect(window.location.hash).toBe(routeToHash({ screen: "storagePicker" })),
+      );
+    });
+  });
+
+  describe("a link to a release (#/try?url=)", () => {
+    const url = "https://bob.example/releases/rivers/v1.ttl";
+    const rivers = {
+      url,
+      ...firstRelease(url),
+      title: { en: "Rivers" },
+      cardCount: 2,
+      languages: [],
+      authors: [],
+      direction: "front-to-back" as const,
+      sources: [],
+    };
+    const follow = () =>
+      window.history.replaceState(null, "", routeToHash({ screen: "tryRelease", url }));
+    const importUrl = (instanceUrl: string) =>
+      routeToHash({ screen: "importUrl", instanceUrl, url });
+
+    it("shows it to add in the learner's one instance, in place of the link", async () => {
+      follow();
+      const length = window.history.length;
+      const getRegistrationOptions = vi.fn();
+      renderWorkspace(
+        makeUseCases({
+          listInstances: vi.fn(async () => [instanceA]),
+          readReleaseFromLink: vi.fn(async () => rivers),
+          getRegistrationOptions,
+        }),
+      );
+
+      expect(await screen.findByRole("heading", { name: "Rivers" })).toBeInTheDocument();
+      expect(
+        screen.getByText(/This is not in Solid Memo's library: it is published on bob.example/),
+      ).toBeInTheDocument();
+      expect(window.location.hash).toBe(importUrl(instanceA.url));
+      expect(window.history.length).toBe(length);
+      // The instance picker, which reads the type indexes, was never drawn on the way.
+      expect(getRegistrationOptions).not.toHaveBeenCalled();
+    });
+
+    it("asks which instance to add it in, naming its host, when the learner has several", async () => {
+      follow();
+      renderWorkspace(
+        makeUseCases({
+          listInstances: vi.fn(async () => [instanceA, instanceB]),
+          readReleaseFromLink: vi.fn(async () => rivers),
+        }),
+      );
+
+      expect(
+        await screen.findByText("Which instance should the deck published on bob.example open in?"),
+      ).toBeInTheDocument();
+      const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+      expect(within(nav).getByRole("link", { name: "Instances" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      const length = window.history.length;
+      fireEvent.click(screen.getByRole("button", { name: "Deck set B" }));
+      expect(await screen.findByRole("heading", { name: "Rivers" })).toBeInTheDocument();
+      expect(window.location.hash).toBe(importUrl(instanceB.url));
+      expect(window.history.length).toBe(length);
+    });
+
+    it("goes to the storage picker with no instance", async () => {
+      follow();
+      renderWorkspace(makeUseCases({ listInstances: vi.fn(async () => []) }));
 
       await waitFor(() =>
         expect(window.location.hash).toBe(routeToHash({ screen: "storagePicker" })),
@@ -3149,7 +3303,7 @@ describe("Workspace", () => {
       });
       renderWorkspace(useCases);
 
-      fireEvent.click(await screen.findByRole("link", { name: "Preferences" }));
+      await followMenu("Preferences");
       fireEvent.click(await screen.findByLabelText("Developer mode"));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
 

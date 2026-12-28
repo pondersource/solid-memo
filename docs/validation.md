@@ -2,8 +2,7 @@
 
 Solid Memo checks that the data it reads from a Pod, and every change
 it writes, has the form the app expects. This page says what's checked
-and when, what happens to data that doesn't fit, and how it can be
-repaired.
+and when, and what happens to data that doesn't fit.
 
 Solid Memo checks the data it works on against its [shapes](shapes.md)
 and the [DCAT-AP profile](#profiles-dcat-ap-and-skos), in the browser:
@@ -14,13 +13,14 @@ and the [DCAT-AP profile](#profiles-dcat-ap-and-skos), in the browser:
   ([below](#data-another-app-wrote)).
 - **Every write is checked before it's saved**, so the app never adds
   invalid data to a pod ([write check](#the-write-check)).
-- **What can be repaired is repaired on request**; the rest is shown,
-  and can be removed ([repair](#repair)).
+- **What doesn't fit is left as it is**: the app writes nothing over
+  it, and it's fixed outside the app
+  ([data that doesn't fit](#data-that-doesnt-fit)).
 - `#/validate?instance=…` shows the full report, linked as "Validate
   this instance" at the bottom of the workspace while developer mode (a
   per-instance [preference](data-model.md#instance-layout)) is on.
 - The Studio's [health](studio.md#health) screen shows every user the
-  findings and repairs for the instance or one deck (`checkDeck`, its
+  findings for the instance or one deck (`checkDeck`, its
   entry and documents only), beside what else is wrong with a deck.
 
 No shape constrains text in Markdown, and the app shows any text
@@ -57,7 +57,7 @@ flowchart LR
     document gets a receipt;
   - the rules are named by a hash of every shape and vendored profile
     file, computed when the site is built (`siteDefines` in
-    `packages/site/src/siteBuild.ts`, used by `apps/web/vite.config.ts`),
+    `packages/build-tools/src/siteBuild.ts`, used by `apps/web/vite.config.ts`),
     so a site with other shapes checks everything again;
   - the answer log is left out: answers are checked as they're written,
     and in the full check, which the developer report always runs.
@@ -67,8 +67,9 @@ flowchart LR
   written (`dataNotConforming`) and is named with why. The format
   update goes on with the other documents; a library upgrade stops, as
   at any failure. Another app's data never stops a write.
-- [shaclShapeValidator.ts](../packages/solid/src/shaclShapeValidator.ts)
-  fetches the document and converts it to an RDF/JS dataset
+- [shaclShapeValidator.ts](../packages/adapters/solid/src/shaclShapeValidator.ts)
+  fetches the document, in a worker ([below](#off-the-page)), and
+  converts it to an RDF/JS dataset
   (`toRdfJsDataset`). For every subject, it picks the shapes by class
   and stored version as the mappers do (`pickShapes`), and by the values
   a shape fixes (an FSRS-6 review state's `sm:scheduler`,
@@ -93,7 +94,7 @@ flowchart LR
   are warnings ([below](#data-another-app-wrote)). A deck's document's
   own subject, when all it says is which deck the document is part of
   (`isDeckBackLink` in
-  [ownership.ts](../packages/solid/src/ownership.ts)), is Solid Memo's
+  [ownership.ts](../packages/adapters/solid/src/ownership.ts)), is Solid Memo's
   and isn't listed. A document that
   doesn't exist is `missing`, which is normal.
 - **Where a deck is** is checked beside its shape, in an instance's
@@ -113,7 +114,7 @@ flowchart LR
   (`DateTimeRange`, `dateViolations` in `shaclShapeValidator.ts`). It's
   an `xsd:dateTime` in one of the shape's date fields that the app reads
   as no date (`readDatetime` in
-  [records.ts](../packages/solid/src/records.ts)). One is past what a
+  [records.ts](../packages/adapters/solid/src/records.ts)). One is past what a
   JavaScript date holds (after 13 September 275760, or before 20 April
   -271821), which SHACL finds valid. Another is longer than 64
   characters, or isn't a date-time from its first character to its
@@ -121,10 +122,10 @@ flowchart LR
   it, since that reader takes much longer on a long literal.
   It's a violation of the subject, with the date as its value. A value
   that's no date-time at all is the shape's to name, and named once.
-  The app reads an optional date as absent, and a [repair](#repair)
-  drops it. A subject that needs the date (an answer's time, a review
-  state's reviews, the instance's creation) doesn't fit its shape, and
-  is the user's to fix or remove. The release check names such a date
+  The app reads an optional date as absent. A subject that needs the
+  date (an answer's time, a review state's reviews, the instance's
+  creation) doesn't fit its shape. Either way, the date is fixed
+  outside the app. The release check names such a date
   as an error, and a release added from a link, or a copy's upgrade
   from one, that has one is refused. The write check doesn't look for
   it: the app writes no such date, and a subject that has one can
@@ -134,24 +135,28 @@ flowchart LR
   addresses: they don't say they're the deck's, and are outside the
   instance's own folder (the same `data-model.md` section). It's no
   violation: nothing is blocked or set aside, and the deck is still
-  read and studied from. Those documents aren't
-  checked, under any spelling of their address, since a
-  repair writes to the document. Each address is compared as a
-  request sends it (`canonicalUrlOf`), the unclaimed ones brought to
-  that form once per check, so a catalog of many decks costs one
-  lookup per document, not a comparison of every pair. Solid Memo's data
-  check and the
-  Studio's Health screen show them (`UnclaimedDecksNotice`) with "These
+  read and studied from. Those documents aren't checked, under any
+  spelling of their address, since they may be anyone's. Each address
+  is compared as a server may read it (`documentKeyOf`, the rule a card
+  transfer uses, [studio.md](studio.md#moving-and-copying-cards)). On
+  a server that keeps two such spellings apart, a document spelled
+  like an unclaimed one is then left unchecked too: the check reads
+  less, and writes nothing. The unclaimed ones are brought to that
+  form once per check, so a catalog of many decks costs one lookup per
+  document, not a comparison of every pair. Solid Memo's data check
+  and the Studio's Health screen show them (`UnclaimedDecksNotice`) with "These
   are this deck's documents", which claims them once the user confirms
-  (`claimDeckDocuments`), for the next check. A document outside the
+  (`claimDeckDocuments`), for the next check. Above every screen of the
+  instance, the notice lists at most `LIST_LIMIT` (50) such decks and
+  says how many more there are. A document outside the
   instance's folder, and not in a storage of the user's found to hold
-  the instance too (`isInInstancePod`), is named in `outsidePod` too,
+  the instance too (`ReadScope.isInstances`), is named in `outsidePod` too,
   and its deck gets no such button. A check reads a deck's two
   documents at once. It reads those outside the instance's folder
   within one minute in all (`OUTSIDE_READS_MS` in
-  [instanceChecks.ts](../packages/application/src/instanceChecks.ts)),
+  [instanceChecks.ts](../packages/core/application/src/instanceChecks.ts)),
   whatever the read is for: to find which are unclaimed, to check
-  them, or to read again one with something to repair. A catalog may
+  them, or to read again one with a problem. A catalog may
   name a thousand of them on servers that answer slowly, and every
   deck page waits on the check. The minute runs only while one of
   those reads is under way, so a slow read of the instance's own
@@ -165,8 +170,65 @@ flowchart LR
   that names only other decks. The check doesn't read a document
   in the instance's own folder to list it as unclaimed. It decides this
   (`DeckRepository.isUnclaimedAsRead`) only for a document with
-  something to repair. A check of an unchanged instance still downloads
+  a problem. A check of an unchanged instance still downloads
   nothing.
+- **A document many decks name is checked once**, under any spelling
+  of its address (`onceEach` in `instanceChecks.ts`), and reported
+  once, under the first spelling. The report names the other spellings
+  decks use (`spellings` in `ValidationReport`), so a deck that spells
+  it otherwise is still held back or let go by it, and the deck's own
+  report shows it under the address the deck names. Its problems are
+  counted and listed once, however many decks name it and however they
+  spell it. Whether the document is a deck's once read is asked once
+  too, for all the decks that name it. What the document says of
+  itself is worked out once per read (`documentFactsOf` in
+  [deckPlace.ts](../packages/adapters/solid/src/deckPlace.ts)), and each deck's
+  standing is then a lookup. A catalog may name one document for a
+  thousand decks, each spelling it its own way, and the check's work
+  still grows with the decks and the document, not their product.
+- **Checks of one instance share what they found** (`sharedCheck` in
+  `instanceChecks.ts`): the check run when it's opened, and each deck's
+  own check, as every badge on the Studio's Home runs one. A document
+  is checked once for them all, and a check of it already under way is
+  shared, whatever version the server gives: none, one that can't be
+  sent back, or a new one on every read. What was found is read afresh
+  when the instance's check is made, as it's opened or its check read
+  afresh. A deck's documents and the catalog are read afresh when the
+  deck's health is opened or checked again (`forgetDeckCheck`), so a
+  change made since, by another app or the user, is then found. That
+  read is on condition with the version the document was checked at,
+  and an unchanged document's report is reused. A document that
+  couldn't be read is kept as such until then too, so the decks naming
+  it don't each try again. The instance's check that holds it as
+  unreadable is made again when the user comes back to the tab.
+  The reads of a deck's
+  documents are shared the same way (`sharedReads`), to map its cards
+  and to find whether it's unclaimed. A document is read once for the
+  decks that name it, in any spelling of its address a request sends
+  the same way, and read again when its check is. A spelling that
+  percent-encodes a character needing no encoding is another address,
+  read on its own, as `onceEach` checks it. A read that fails is kept
+  failed until then too, so the decks naming the document don't each
+  read it again, and a deck whose cards can't be read shows its cards
+  document as unreadable. It's read at its address as a request sends
+  it, so what's read is in that spelling for every deck, and a deck
+  finds its cards' problems by comparing addresses in that form
+  (`cardSpotsOf`). A read's cards are one frozen array for every deck
+  naming the document, and the Studio's badges of one instance share
+  one text check. The cards that say the same and the Markdown check's findings
+  are then worked out once for that array (`deckHealth` in
+  `deckHealth.ts`). So are the sides whose language isn't stated, once
+  for each release.
+  What depends on the deck, which of its documents are unclaimed and
+  its own subjects in the catalog, is still worked out for each deck,
+  from that one read. A deck's check looks up nothing kept until an
+  instance's check started at the same time has forgotten it, whichever
+  of them starts first. Only the last instance checked is kept, as the
+  Studio checks one instance at a time. `summarize` counts a document's violations
+  once, however many reports are made of it. A deck's subjects in the
+  catalog are looked up, not searched for: merging a deck's check into
+  the instance's leaves the catalog's report as it is when the deck's
+  subjects in it are the same.
 - The shapes are fetched at their IRIs, under
   `https://solid-memo.com/ns/shapes/` (`SHAPES_BASE`), not bundled:
   they're published with the site, so the browser checks against the
@@ -175,7 +237,7 @@ flowchart LR
   them from wherever the site is served (for `npm run dev` and
   `npm start`, the repository's `ns/`), once per session.
 - The [SHACL](https://www.w3.org/TR/shacl/) engine
-  ([engine.ts](../packages/shacl/src/engine.ts), the only module that
+  ([engine.ts](../packages/adapters/shacl/src/engine.ts), the only module that
   imports `rdf-validate-shacl`) is a separate chunk, imported
   dynamically when a validation is asked for. It validates one focus
   node against one node shape (`validateNode`), so no `sh:targetClass`
@@ -217,7 +279,7 @@ flowchart LR
   would take time growing with the square of their number. The
   library's own count is turned off.
 - A check keeps at most 1,000 results (`MAX_RESULTS_PER_CHECK` in
-  [validation.ts](../packages/domain/src/validation.ts)): of one
+  [validation.ts](../packages/core/domain/src/validation.ts)): of one
   subject against one shape, and of each node in a check of a whole
   graph against a profile. A constraint on each value, such as
   `sh:datatype`, gives a result for each, and a document may hold any
@@ -230,7 +292,13 @@ flowchart LR
   as severe as any it could give. Past the limit, one more result
   (`ResultLimit`) says there are more. It's as severe as the most
   severe of those left out, so a subject with too many violations still
-  doesn't conform, and one with only too many warnings still does. The
+  doesn't conform, and one with only too many warnings still does. In
+  a check against a profile, the caller names the violations it
+  reports as warnings, such as those on another app's values
+  (`Demoted` in `engine.ts`). Those count as warnings toward the
+  limit, so however many there are, they leave out only warnings, and
+  the `ResultLimit` after them is a warning too. A node's own
+  violations past the limit still make it a violation. The
   library's own limit (`maxErrors`) isn't used: it counts only some
   constraints' results, and stops the whole check, every node's, not
   one node's. The places a deck entry names (`DeckPlace`, above) are
@@ -242,11 +310,129 @@ flowchart LR
   report per validator, so two documents checked together would mix up
   their results.
 
+## Off the page
+
+The app reads, parses and checks the documents it didn't write in a
+[Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API),
+not in the page:
+
+- a release opened from a link (`#/try?url=…`, Add deck by link) or
+  read for a copy's upgrade, and the catalog its creator keeps above it
+  (`ReleaseDocuments` in
+  [solidDeckLibrary.ts](../packages/adapters/solid/src/solidDeckLibrary.ts));
+- a deck file (`DeckArchive.readDeckFile`), a release file, and a
+  release read from anywhere for a draft, with the documents it names
+  (`ReleaseDraftRepository.parseRelease`, `readRelease`, `readLinked`);
+- every document an instance's check reads, in the user's storages
+  and in other instances alike, and a draft's release check
+  (`ShapeValidator.validateDocument`, `validateDocumentSince`,
+  `validateRelease`);
+- every document outside the user's storages read to be shown, studied
+  or written back: another instance's, one a catalog names on another
+  server, read as the user or as no one (`readElsewhere` in
+  [datasets.ts](../packages/adapters/solid/src/datasets.ts), `isElsewhere` of
+  the credential gate). The worker reads it as `readDocument` does and
+  gives its triples, which the page makes into the document's dataset
+  in one pass. What the adapters make of it, and write back, is as for
+  any other read.
+
+The page sends each one as a job
+([offPage.ts](../packages/adapters/solid/src/offPage.ts)): the address or the
+text, and what it's read as. The worker runs the adapter's own code
+on it ([offPageJobs.ts](../packages/adapters/solid/src/offPageJobs.ts)) and
+sends back only what the port gives: the typed result and the check's
+report. [offPageAdapters.ts](../packages/adapters/solid/src/offPageAdapters.ts)
+is the ports' side in the page, which the composition root wires in
+([appUseCases.ts](../packages/composition/src/appUseCases.ts)).
+
+- **Requests stay in the page.** A job asks the page for each request
+  it makes, and the page makes it with its own fetch: as the user, or as
+  no one, as before. The page sends the answer's body whole. The worker
+  never holds the user's login, and refuses a request that would write
+  ([offPageServe.ts](../packages/adapters/solid/src/offPageServe.ts)). The page
+  refuses one too, and sends only the headers a read needs (`Accept`,
+  `If-None-Match`, `If-Modified-Since`, `Range`): a login, a cookie or a
+  proof is its own fetch's to add.
+- **The read limits hold.** The page reads a body under the limits of
+  its read ([readLimits.ts](../packages/adapters/solid-client/src/readLimits.ts)),
+  and the worker parses it under them. Before the page sends the body,
+  it holds what's left of the limits for the parse in its tally
+  (`holdRoom`), and the worker may take only that room. Every budget
+  the page's reads share holds across reads off the page at once, as
+  it does in the page. That's so for the documents from elsewhere
+  (`FOREIGN_READS_BUDGET`, `INSTANCE_READS_TOTAL`), and for releases
+  from a link (`LINKED_READS_BUDGET`, and one release's limits for a
+  plan's reads together). Room one parse holds is spent for every
+  other read until the parse's counts come back. A read under no
+  budget has its own limits, which one parse at a time holds, apart
+  from what the read counts. Until they settle, a read in the page may
+  be refused for a budget while reads off the page hold room they
+  don't take, though the budget isn't spent once they're done. The
+  budget errs on the side of reading less, never more.
+  A parse that would get less than its read's own limits waits while
+  others hold room, so it's refused only for what's spent. A job that
+  holds room already doesn't wait for itself: its next parse gets
+  what's left at once, maybe none. What the parse counts goes back
+  into the page's tally before the job's result does, and the room it
+  didn't take is given back, also when the job fails or its worker
+  ends. A parse past the room a budget left it names that budget, as
+  a parse in the page does.
+- **A deadline.** A job may work for `OFF_PAGE_DEADLINE_MS` (60
+  seconds). The clock stops while it waits for its requests, for room
+  in the tally, and for a place to work again. Past it, the
+  page ends the worker, and shows the document as too large to read: a
+  release as `releaseTooLarge`, a file as `deckFileTooLarge`, a
+  document from elsewhere as one past `FOREIGN_LIMITS`. A
+  document an instance's check reads is unreadable, and the report says
+  the check stopped at its deadline (`documentCheckTooLong`). A worker
+  that ends on its own, out of memory say, counts the same. The tab goes
+  on working.
+- **Workers.** The work is shared among five pools of workers. The
+  reads of documents elsewhere have workers of their own, which read no
+  shapes. The checks of documents outside the user's storages have
+  theirs, which read the pod's shapes. A document in this browser, the
+  guest's pod or a Studio trial's, is never elsewhere, and one whose
+  place can't be found out is checked in the main pool. The reads of
+  releases from a link, and of their catalogs and what they name, have
+  theirs too, which read the library's shapes. A fifth pool, which
+  reads the library's shapes as well, holds the reads of the library's
+  own releases, those the index lists, and of releases for the Studio's
+  drafts and what they name. So none of those waits behind reads from
+  a link. The main pool does the rest: the user's own checks,
+  deck files and release files. In each pool, at most
+  `OFF_PAGE_WORKERS` (four) jobs work at once, one per worker, and the
+  rest wait their turn. A worker no job needs is kept for 30 seconds,
+  with the shapes it has read, then ended.
+  A request a job leaves waiting as it ends, a read whose budget ran
+  out say, fails in the worker then too, so the next job on it reads
+  the document again rather than wait for that read. A wait for the
+  budget it leaves ends then as spent.
+  In the pools for documents elsewhere and releases, a job waiting for
+  its requests doesn't count, so a slow server holds up neither another
+  read nor the user's own work. There are at most
+  `OFF_PAGE_WORKERS_IN_ALL` (16) workers in each. A job whose requests
+  are answered waits for a place before its worker gets the answers.
+  A job waiting for its requests still holds its worker. The reads
+  from a link of one host hold at most four of them, those past their
+  turn too ([deck-library.md](deck-library.md#from-a-link)); that
+  bounds one host, not many.
+- **The build.** Vite bundles the worker as a module of its own
+  ([offPageWorker.ts](../packages/adapters/solid/src/offPageWorker.ts)), with the
+  Solid client the page has (`worker` in `apps/web/vite.config.ts`). It's
+  served from the site, so the page's Content Security Policy
+  (`script-src 'self'`) lets it run.
+- **What stays in the page:** the [write check](#the-write-check), and
+  the reads of the user's own storages and of a guest's study in this
+  browser ([boundaries.md](boundaries.md#documents-the-app-didnt-write)).
+- **Tests** run the jobs in their own process, over a `MessageChannel`
+  (`src/testing/inProcessWorker.ts` in `solid`), so what goes between
+  the page and the worker is copied as a worker's messages are.
+
 ## Profiles: DCAT-AP and SKOS
 
 Data is held to two published profiles, vendored verbatim under
-[packages/vocab/vendor/README.md](../packages/vocab/vendor/README.md),
-pinned by commit and sha256 in `packages/vocab/vendor/manifest.json`
+[packages/lib/vocab/vendor/README.md](../packages/lib/vocab/vendor/README.md),
+pinned by commit and sha256 in `packages/lib/vocab/vendor/manifest.json`
 (which a test checks), and published with the site at `/vendor/`:
 
 | Profile | Shapes | Applies to |
@@ -254,7 +440,7 @@ pinned by commit and sha256 in `packages/vocab/vendor/manifest.json`
 | `dcat-ap` | [DCAT-AP 3.0.1](https://semiceu.github.io/DCAT-AP/releases/3.0.1/) (SEMIC) | catalogs, decks and deck releases, distributions, agents |
 | `skos` | SkoHub `skos.shacl.ttl` + `skos.bestPractice.shacl.ttl`, for [SKOS](https://www.w3.org/TR/skos-reference/) | the concept schemes in `ns/vocab/` |
 
-- [profiles.ts](../packages/shacl/src/profiles.ts) names each
+- [profiles.ts](../packages/adapters/shacl/src/profiles.ts) names each
   profile's files. Their shapes pick their own targets
   (`sh:targetClass`), so a profile checks a whole graph with the
   engine's `validate`, not one subject with `validateNode`.
@@ -272,20 +458,24 @@ pinned by commit and sha256 in `packages/vocab/vendor/manifest.json`
   or deck group's link (`dcat:dataset`, `dcat:catalog`) to a member
   described in another document, in the data check and the
   [write check](#the-write-check) alike (`isMemberElsewhere` in
-  [shaclShapeValidator.ts](../packages/solid/src/shaclShapeValidator.ts)).
+  [shaclShapeValidator.ts](../packages/adapters/solid/src/shaclShapeValidator.ts)).
   A member of the same document still must be a `dcat:Dataset` or
-  `dcat:Catalog`.
+  `dcat:Catalog`. A member is of the same document when its IRI without
+  the fragment is the document's, so the document's own IRI (`<>`)
+  counts as one (`isSameDocument` in
+  [subjectUrl.ts](../packages/core/domain/src/subjectUrl.ts)). Writing
+  the catalog or a deck group goes by the same rule.
 - In a pod, DCAT-AP's result about a property Solid Memo doesn't
   write on one of its subjects is a warning, as another app's value
   ([below](#data-another-app-wrote)). So is its class check on a
   value of a property Solid Memo writes, other than a catalog's
   member, unless a write adds that value and it's no blank node.
 - In node (`npm run library`, the tests), `validateProfile`
-  ([packages/shacl/node/shacl.ts](../packages/shacl/node/shacl.ts))
+  ([packages/adapters/shacl/node/shacl.ts](../packages/adapters/shacl/node/shacl.ts))
   fails on any violation about a subject of the document, and, for
   Solid Memo's own concept schemes (held to SKOS best practice), on
   warnings (a profile's recommendations).
-- Fixtures under `packages/vocab/fixtures/profile/<profile>/{valid,invalid}/`
+- Fixtures under `packages/lib/vocab/fixtures/profile/<profile>/{valid,invalid}/`
   pin every property DCAT-AP makes mandatory on the classes Solid Memo
   writes. These are title and description on a catalog, dataset and
   dataset series, a publisher on a catalog, an access URL on a
@@ -310,27 +500,52 @@ one of these:
 
 The summary line says "All 9 documents conform" or "3 violations
 in 2 documents". A subject is checked in its *stored* format, so outdated
-but valid data passes. The [format update](migrations.md) is separate.
+but valid data passes. The [format update](migrations.md#the-pod-migration) is separate.
+
+A document can hold any number of subjects, and a report any number of
+documents, so the report lists `LIST_LIMIT` (50) subjects and documents
+in all at a time ([`usePaged`](../packages/ui/src/ui/bounded.ts)). It
+says how many more there are, and shows more on request. A subject can have
+any number of results, so each lists at most `LIST_LIMIT` of them.
 
 ## The invalid data policy
 
-`validateInstance` runs when an instance is opened (`Workspace`, query
-`["validation", instance]`, shared with the developer view), and after
-a repair or a format update. What happens when the report doesn't
+`checkInstance` runs when an instance is opened (`useDataCheck`, query
+`["validation", instance, "opening"]`), and `validateInstance` after a
+format update. The developer view's full check is cached apart
+(`["validation", instance, "full"]`), so neither report stands in for
+the other; refreshing `["validation", instance]` makes both again. What happens when the report doesn't
 conform is a preference, `sm:invalidDataPolicy`, a concept of
 `sm:InvalidDataPolicies` ([vocab.md](vocab.md#concept-schemes)):
 
 | Policy | What the app does |
 |---|---|
-| Block the instance (`sm:blockInstance`) | The workspace waits for the check, then shows the Data check notice with the repair in place of every screen. Preferences and the validation view stay reachable, so the policy can be changed. |
-| Set invalid data aside (`sm:blockSubject`, the default) | A deck whose entry, cards or review states don't conform is set aside (`deckSetAside`): listed as "Set aside", not offered for study, its pages saying so. When the catalog or a deck group doesn't conform, the deck list's arrangement is set aside (`arrangementSetAside`): until it's repaired, the list shows every deck but can't be rearranged, nor its groups renamed or deleted, as with a list a [newer version arranged](data-model.md#deck-groups). Any other subject that doesn't conform (a deck's agents or distribution, the catalog's publisher, the preferences, the instance record) sets nothing aside; the write check still refuses a write that leaves it not conforming. Everything else works. The notice names the decks set aside, says when the list can't be rearranged, and reports the rest. |
+| Block the instance (`sm:blockInstance`) | The workspace waits for the check, then shows the Data check notice in place of every screen. Preferences and the validation view stay reachable, so the policy can be changed. |
+| Set invalid data aside (`sm:blockSubject`, the default) | A deck whose entry, cards or review states don't conform is set aside (`deckSetAside`): listed as "Set aside", not offered for study, its pages saying so. The deck list still offers to rename, pause and delete it, as each list states (`deckHeld` on `DeckListScreen`); the Studio holds those too ([studio.md](studio.md#groups)). When the catalog or a deck group doesn't conform, the deck list's arrangement is set aside (`arrangementSetAside`): until it's fixed, the list shows every deck but can't be rearranged, nor its groups renamed or deleted, as with a list a [newer version arranged](data-model.md#deck-groups). Any other subject that doesn't conform (a deck's agents or distribution, the catalog's publisher, the preferences, the instance record) sets nothing aside; the write check still refuses a write that leaves it not conforming. Everything else works. The notice names the decks set aside, says when the list can't be rearranged, and reports the rest. |
 | Warn only (`sm:warnOnly`) | The notice, and nothing else. |
+
+The notice sits above every screen, so what it lists is bounded. It
+names at most `LIST_LIMIT` (50) of the decks set aside and says how many
+more there are. It says that the app leaves the data as it is, to be
+fixed outside the app. The report's problems are drawn only once the
+user opens them (`LazyDetails`): the documents the check couldn't read
+and the subjects with results, never the conforming or untyped ones,
+paged as in the full report. The Studio's [health](studio.md#health) screen
+lists at most 50 of each of its data check's lists too.
 
 - **What fails is gathered once per report**: the screens ask about
   each deck on every render, so the failing subjects and documents,
   and whether the arrangement fails, are read from a report once and
   kept with it. Each deck's answer is then a lookup, however large the
   report.
+- **A deck entry or deck group counts only from the catalog**: the deck
+  list reads them from the catalog's document, so only a failing
+  subject found there sets a deck's entry or the arrangement aside. A
+  failing subject found in any other document, whatever its IRI, counts
+  only through its own document: it sets aside the deck whose cards or
+  reviews document it is in, if any. A deck's own check (`checkDeck`)
+  and the Studio's health screen (`deckOfSubjectsIn`) count a subject
+  the same way.
 - **Preferences that don't fit their shape are kept.** Preferences
   with a value their shape doesn't list, or without one it asks for,
   read as a misfit, not as none (`getPreferences`). So do ones whose
@@ -368,7 +583,7 @@ conform is a preference, `sm:invalidDataPolicy`, a concept of
   past the read's limits, or outside the instance's folder and not
   read within the check's minute) is in the report as unreadable, with why
   (`unreadableDocument` in
-  [validation.ts](../packages/domain/src/validation.ts)). What it holds
+  [validation.ts](../packages/core/domain/src/validation.ts)). What it holds
   isn't known, so it counts as one violation, and it holds back what
   it's part of, no more. Under "Set invalid data aside" the decks
   naming it are set aside (the arrangement too, when it's the
@@ -388,6 +603,16 @@ conform is a preference, `sm:invalidDataPolicy`, a concept of
   held screen. Under "Warn only" the warning is all.
 - **The Studio holds to the same check and policy** (`useDataCheck` in
   `ui`, which Solid Memo's workspace uses too), as [studio.md](studio.md#data-set-aside) says.
+- **What a write waits for is decided in one place**: `holdOf` in the
+  domain's `validation.ts`.
+  It's given the check's state and what the write is to: the
+  instance's own documents, its catalog, a list of decks or one deck.
+  It answers why the write waits ("checking", "unchecked", "blocked"
+  or "setAside"), or that it may be made. The catalog waits while its
+  arrangement is set aside, a list while any of its decks is, and the
+  instance alone only while the check is made or blocks it. A screen
+  asks `useDataCheck`'s `hold` for its target and doesn't combine the
+  parts itself.
 
 ### Data another app wrote
 
@@ -397,9 +622,22 @@ when it has a Solid Memo class (`sm:Deck`, `sm:Card`, …), or carries
 The catalog (`catalog.ttl#catalog`) is Solid Memo's, and so is
 a subject that one of Solid Memo's subjects names as its
 `dcterms:creator`, `dcterms:publisher` or `dcat:distribution`
-([ownership.ts](../packages/solid/src/ownership.ts)), even when
+([ownership.ts](../packages/adapters/solid/src/ownership.ts)), even when
 another app's rewrite drops its stamp. The catalog, a deck's agents
-and its distribution have no Solid Memo class.
+and its distribution have no Solid Memo class. Such a link counts only
+where Solid Memo's shapes write it. In an instance's `catalog.ttl`,
+that's a creator or a distribution on a deck, and a publisher on the
+catalog or a deck group. In a release or a draft, a document that is
+an `sm:Deck`, it's a creator, a distribution or a publisher on the
+deck, and a publisher on its series. In a deck's cards or reviews
+document, or any other, no such link counts. A subject of a Solid Memo
+class counts only the links of that class, whatever other class it
+says it has. The subject it names must be of the class the link names,
+a `foaf:Agent` or a `dcat:Distribution`, and of no other class a shape
+describes. One with more than 32 values of `rdf:type`, more than the
+checks read, never counts. Only the `#catalog` of a `catalog.ttl` is
+the catalog without its class. Any other subject named that way stays
+another app's.
 
 A review state of another scheduler is never Solid Memo's, whatever its
 stamp: any value of `sm:scheduler` but the `sm:sm2` and
@@ -411,21 +649,18 @@ read as one whatever `sm:scheduler` it names, so it stays Solid Memo's
 and is held to its shape. Another scheduler's state only gets warnings
 ([data-model.md](data-model.md#decks-and-cards)). An FSRS-6 state,
 naming `sm:fsrs6`, is Solid Memo's own: it's checked against FSRS
-review state 1, its violations count as any other, and a
-half-written snapshot is repaired by dropping it, as an SM-2 state's
-is.
+review state 1, and its violations count as any other.
 
 Any other subject is another app's, marked `foreign`. It's checked
 against the shape its class picks (a `foaf:Agent` against `AgentV1`)
 and DCAT-AP, but every result about it is a warning. Under every
 policy it sets no deck aside, leaves the arrangement as it is and
 blocks no instance. The document holding it still conforms, and gets
-its [receipt](#flow). Only the developer report shows its results, and
-the repair offers nothing for it. A subject another app wrote with a
+its [receipt](#flow). Only the developer report shows its results. A subject another app wrote with a
 Solid Memo class is held to that class's shape.
 
 The Solid client keeps some IRIs for subjects it hasn't saved yet
-([`LOCAL_NODE`](../packages/solid/src/client/linearDataset.ts)), so a
+([`LOCAL_NODE`](../packages/adapters/inrupt-client/src/linearDataset.ts)), so a
 document can't state one as data: its subject would have no URL to
 report. A read leaves out any statement that names such an IRI, so
 the check, the deck writes and every other reader never see it. The
@@ -453,10 +688,9 @@ isn't Solid Memo's (a `schema:Dataset`, say, which fails DCAT-AP's
 class check), or a blank node (which fails the shape's `sh:nodeKind
 sh:IRI`). Either way, the result about the link is a warning, in the
 check and the write check alike: the catalog still conforms, the
-arrangement stays editable, and no repair unlinks the member. The
-drop-dangling-members repair, and writing the catalog whole, keep such
-a link. A link to a subject of the document that nothing describes is
-still the catalog's own problem.
+arrangement stays editable, and writing the catalog whole keeps such
+a link. A link to a subject of the document that nothing describes,
+the document's own IRI among them, is still the catalog's own problem.
 
 A value another app added to one of Solid Memo's subjects is that
 app's data as well. The writer keeps every value of a property the
@@ -466,14 +700,18 @@ DCAT-AP constrains some of those properties, such as
 entry, or a second `dcterms:type` on an agent that several decks name.
 A DCAT-AP result about such a property is a warning, in the check and
 the write check alike (`foreignValues` in
-[shaclShapeValidator.ts](../packages/solid/src/shaclShapeValidator.ts)).
+[shaclShapeValidator.ts](../packages/adapters/solid/src/shaclShapeValidator.ts)).
 The deck isn't set aside, and its entry, its agents and its
 distribution can still be saved and upgraded, with the value kept. The
 properties Solid Memo writes are the subject's classes, its format
 stamp, the fields of the shapes it's read by, and Solid Memo's own
 terms (`sm:completedChapter`, say). A result about one of those, or
 one with no property, still counts. A subject no shape is read by
-keeps every result.
+keeps every result. However many results another app's values give,
+they count as warnings toward the limit on a check's results
+(above), so they never add a `ResultLimit` that counts: the report
+still shows that one, as a warning. One past the limit of the
+subject's own violations still counts.
 
 Another app may also add a value to a property Solid Memo writes,
 such as a `dcat:theme` on a deck's entry that the deck's shape takes
@@ -514,14 +752,14 @@ doesn't block it. They're checked against their shapes, and in a
 document with DCAT subjects, against DCAT-AP, where a result about
 [another app's value](#data-another-app-wrote) is a warning
 (`checkSubjects` in
-[shaclShapeValidator.ts](../packages/solid/src/shaclShapeValidator.ts),
+[shaclShapeValidator.ts](../packages/adapters/solid/src/shaclShapeValidator.ts),
 wired into the repositories as `checkWrite` in
 [appUseCases.ts](../packages/composition/src/appUseCases.ts)). A write
 that wouldn't conform is refused with every problem named, and nothing
 is saved.
 
 Every caller names where the write goes (`WriteContext` in
-[writeCheck.ts](../packages/solid/src/writeCheck.ts)), and that picks
+[writeCheck.ts](../packages/adapters/solid/src/writeCheck.ts)), and that picks
 the shapes, as `pickShapes` picks them for a read:
 
 - `"pod"`: an instance's documents, checked against the pod's shapes
@@ -535,7 +773,7 @@ the shapes, as `pickShapes` picks them for a read:
   run: a draft may still lack what a published dataset needs, such as
   a description. Every write
   of a draft is one
-  ([solidReleaseDraftRepository.ts](../packages/solid/src/solidReleaseDraftRepository.ts)),
+  ([solidReleaseDraftRepository.ts](../packages/adapters/solid/src/solidReleaseDraftRepository.ts)),
   and so is the check of a draft's documents.
 
   The [release check](studio.md#the-release-check) holds the draft to
@@ -559,38 +797,53 @@ checked in the `"library"` context
 library shape, no DCAT-AP. The check is of the read the library made
 (`DeckLibrary.readRelease`), which no login goes with, and the read that
 passes is the one imported. A violation refuses the release; a warning
-doesn't.
+doesn't. Once the check has found as many violations as a check keeps
+(`MAX_RESULTS_PER_CHECK`), counted across all the release's subjects,
+it checks no more of them against their shapes, nor lists them, and a
+`ResultLimit` says there are more. It still names a subject in a newer
+format, which refuses the release as too new instead. The refusal
+counts the violations found, not the `ResultLimit`, and names no more
+of them than that limit.
 
-## Repair
+An instance's documents are checked whole, since the health screen
+lists every problem: those of an instance registered outside the
+user's storages too, which the app can't tell apart from the user's
+own when it checks a document. Each subject keeps as many results as a
+check keeps. A release that conforms is checked whole as well. So the
+time a check takes grows with the document, and the limits on what's
+read bound it: `RELEASE_LIMITS` for a release, and `FOREIGN_LIMITS` for
+a document outside the user's storages. A check never compares each
+subject with every other one. It runs in a worker, off the page, so
+the page stays responsive while it runs ([Off the page](#off-the-page)).
+It still lets other work run every few hundred subjects, and sooner
+after subjects with a few thousand values between them, and a check of
+the whole document against DCAT-AP keeps the same pace, node by node.
+One subject is checked in one go, and those same limits bound its
+values for one predicate: no more than 4,096
+(`MAX_VALUES_PER_PREDICATE`), in a release and in a document outside
+the user's storages alike. Only a deck schedule's due days
+(`sm:dueOnDay`) may number up to 65,536 (`MAX_DUE_DAYS`) in a document
+outside the user's storages, as a schedule names each day its prompts
+fall due, up to a hundred years ahead. A release keeps the lower bound
+for them too. So a large document makes the check long, and a check
+that runs past its deadline is ended.
 
-`planRepair` ([domain/repair.ts](../packages/domain/src/repair.ts))
-turns a report into repairs for the problems with one safe answer,
-written in the subject's own stored format:
+## Data that doesn't fit
 
-| Problem | Repair |
-|---|---|
-| A deck without a description | The default description, `Flashcards: <title>.` |
-| A deck without a study direction, or an unknown one | Front to back, as format 1 studied every deck |
-| A review state with half an undo snapshot (an SM-2 or an FSRS-6 state's) | The snapshot dropped (as the review-state 1 → 2 migration does), the four terms of an FSRS-6 state's or the five of an SM-2 state's |
-| A malformed due day | Recomputed from the last review and the bounded interval, or a long-past day, due at once, when those give no real day |
-| An agent without a name | Named after its IRI |
-| A catalog or [deck group](data-model.md#deck-groups) listing a deck or group the document doesn't describe (DCAT-AP's class check on `dcat:dataset` or `dcat:catalog`) | Those links dropped (a member typed `sm:Deck` or `sm:DeckGroup` alone is kept, and so is every link to another document) |
-| A date the app can't read (`DateTimeRange`) of a field the subject's shape and format make optional | Those dates dropped, every such date of the subject in one repair; a readable value of the same field, and every other field, are kept |
-| A review state's undo snapshot with a date the app can't read | The snapshot dropped, as for half a snapshot |
+Solid Memo doesn't repair or remove what a check finds. It leaves such
+data as it is and writes no repair over it; only the
+[format update](migrations.md#the-pod-migration) rewrites data, from an older format:
 
-Every other problem is listed with its document linked, to be fixed
-there or removed after a confirmation. Removing a subject drops only
-the catalog's and the deck groups' membership links to it
-(`dcat:dataset`, `dcat:catalog`), not a deck naming it as creator or
-the catalog as publisher. `applyRepairs`
-([solidRepairRepository.ts](../packages/solid/src/solidRepairRepository.ts))
-reads each document once, applies its repairs in one edit, each to
-the subject as the repairs before it left it, and writes it once,
-then the instance is checked again. Many repairs take time that grows
-with them and the document, not their square. That read decides the
-write, as for any write to a deck's document: a release (`<> a sm:Deck`,
-other than a draft's release document) and a document unclaimed for
-every deck naming it are left as they are.
+- The check names each problem, with its document, in the Data check
+  notice, the full report and the Studio's [health](studio.md#health)
+  screen.
+- The user's [invalid data policy](#the-invalid-data-policy) decides
+  what's set aside or blocked meanwhile, and the
+  [write check](#the-write-check) still refuses a write that leaves a
+  subject not conforming.
+- The data is fixed outside the app: by hand, or with a tool made to
+  repair data in a pod. A later check, as the instance is opened again
+  or on the health screen's "Check again", lets go of what's fixed.
 
 ## The CI cross-check
 

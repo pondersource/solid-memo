@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: MIT
 
 import { useMemo, useState } from "preact/hooks";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
-import { activeCards, type Deck, type DeckDirection } from "@solid-memo/domain/deck";
+import { activeCountOf, type Deck, type DeckDirection } from "@solid-memo/domain/deck";
 import { deckPreferences, type DeckPace } from "@solid-memo/domain/deckPace";
+import { isPaused } from "@solid-memo/domain/deckPause";
+import { studyDayOf } from "@solid-memo/domain/scheduling";
 import {
   groupsOfDecks,
   groupTrails,
@@ -18,7 +20,6 @@ import { decksOf, type DeckGroup } from "@solid-memo/domain/deckTree";
 import type { Instance } from "@solid-memo/domain/instance";
 import { deckSetAside } from "@solid-memo/domain/validation";
 import { useDataCheck } from "@solid-memo/ui/dataCheck";
-import { studyCountsQuery } from "@solid-memo/ui/DeckStudyAction";
 import { catalogScope, useCopies } from "@solid-memo/ui/deckTreeEditor";
 import { ErrorMessage } from "@solid-memo/ui/ErrorMessage";
 import { useI18n } from "@solid-memo/ui/i18n";
@@ -27,7 +28,15 @@ import { DeckTableScreen, type DeckBadge } from "./DeckTableScreen";
 import { HealthBadge } from "./HealthBadge";
 import { UpdateBadge } from "./UpdateBadge";
 import type { HomeQuery, HomeView, SavedView } from "./shell/views";
-import { queryKeys } from "./queryKeys";
+import { changes, useWrite } from "@solid-memo/ui/writeEffects";
+import { queries } from "./queries";
+
+/** A paused deck's badge (DeckBadge): until it is resumed, or until the day it resumes on. */
+function pausedBadge(deck: Deck, today: string): DeckBadge[] {
+  if (!isPaused(deck, today)) return [];
+  const { resumesOn } = deck.pause!;
+  return [resumesOn === undefined ? "paused" : { pausedUntil: resumesOn }];
+}
 
 /** A bulk action on the selected decks. */
 type Bulk =
@@ -105,31 +114,21 @@ export function DeckTableContainer({
   cardsHref: (deck: Deck) => string;
 }) {
   const { t, errorText } = useI18n();
-  const queryClient = useQueryClient();
   const [failure, setFailure] = useState<unknown>(null);
-  const treeQuery = useQuery({
-    queryKey: queryKeys.deckTree(instance.url),
-    queryFn: () => useCases.listDeckTree(instance.url),
-    refetchOnWindowFocus: false,
-  });
-  const preferencesQuery = useQuery({
-    queryKey: queryKeys.preferences(instance.url),
-    queryFn: () => useCases.getPreferences(instance.url),
-  });
+  const treeQuery = useQuery(queries.deckTree(useCases, instance.url));
+  const preferencesQuery = useQuery(queries.preferences(useCases, instance.url));
   const check = useDataCheck(useCases, instance.url);
   const decks = decksOf(treeQuery.data?.children ?? []);
+  // In turns: a catalog may list many decks, and the table never reads all of their cards together.
   const cardQueries = useQueries({
-    queries: decks.map((deck) => ({
-      queryKey: queryKeys.cards(deck.cardsDocumentUrl),
-      queryFn: () => useCases.listCards(deck),
-    })),
+    queries: decks.map((deck) => queries.deckTableCards(useCases, deck)),
   });
   const countQueries = useQueries({
-    queries: decks.map((deck) => studyCountsQuery(useCases, instance.url, deck)),
+    queries: decks.map((deck) => queries.studyCounts(useCases, instance.url, deck)),
   });
   const { isCourse, linkedHost, readsRefused } = useCopies(useCases, decks);
 
-  const bulkMutation = useMutation({
+  const bulkMutation = useWrite({
     scope: { id: catalogScope(instance.url) },
     mutationFn: async (bulk: Bulk): Promise<void> => {
       switch (bulk.kind) {
@@ -150,17 +149,13 @@ export function DeckTableContainer({
           await useCases.removeDecks(bulk.decks);
       }
     },
+    changes: (bulk) => [
+      changes.manyDecks(instance.url),
+      // A removal stopped part-way may have taken decks' cards already.
+      ...(bulk.kind === "remove" ? bulk.decks.map(changes.cards) : []),
+    ],
     onMutate: () => setFailure(null),
     onError: (error) => setFailure(error),
-    onSettled: (_done, _error, bulk) =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.decks(instance.url) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.allStudyQueues() }),
-        // A removal stopped part-way may have taken decks' cards already.
-        ...(bulk.kind === "remove" ? bulk.decks : []).map((deck) =>
-          queryClient.invalidateQueries({ queryKey: queryKeys.cards(deck.cardsDocumentUrl) }),
-        ),
-      ]),
   });
   const run = (bulk: Bulk) =>
     bulkMutation.mutateAsync(bulk).then(
@@ -181,18 +176,18 @@ export function DeckTableContainer({
   const preferences = preferencesQuery.data;
   const report = check.report;
   const at = new Map(decks.map((deck, index) => [deck, index]));
-  const queries = (deck: Deck) => {
+  const readsOf = (deck: Deck) => {
     const index = at.get(deck)!;
     return { cards: cardQueries[index]!, counts: countQueries[index]! };
   };
   const rows = decks.map((deck): DeckTableRow => {
-    const { cards, counts } = queries(deck);
+    const { cards, counts } = readsOf(deck);
     const pace = deckPreferences(preferences, deck);
     return {
       deck,
       groups: groups.get(deck.url)!,
       figures: {
-        ...(cards.data === undefined ? {} : { cards: activeCards(cards.data).length }),
+        ...(cards.data === undefined ? {} : { cards: activeCountOf(cards.data) }),
         ...(counts.data === undefined
           ? {}
           : { due: counts.data.dueCount, new: counts.data.newCount }),
@@ -202,11 +197,12 @@ export function DeckTableContainer({
     };
   });
   const pending = (deck: Deck, figure: DeckFigure) => {
-    const { cards, counts } = queries(deck);
+    const { cards, counts } = readsOf(deck);
     return (figure === "cards" ? cards : counts).isError ? "unreadable" : "loading";
   };
   // The screen asks for a row's badges several times a render: they are made once.
   const badgesOf = new Map<Deck, DeckBadge[]>();
+  const today = studyDayOf(new Date(), preferences.dayBoundaryHour);
   const badges = (deck: Deck): DeckBadge[] => {
     let made = badgesOf.get(deck);
     if (made === undefined) {
@@ -218,7 +214,8 @@ export function DeckTableContainer({
             ? [isCourse(deck) ? ("course" as const) : ("library" as const)]
             : [...(isCourse(deck) ? ["course" as const] : []), { from: host }]),
         ...(report !== null && deckSetAside(report, deck) ? ["invalid" as const] : []),
-        ...(queries(deck).cards.isError ? ["unreadable" as const] : []),
+        ...(readsOf(deck).cards.isError ? ["unreadable" as const] : []),
+        ...pausedBadge(deck, today),
       ];
       badgesOf.set(deck, made);
     }
@@ -242,11 +239,9 @@ export function DeckTableContainer({
       pending={pending}
       badges={badges}
       groups={groupTrails(treeQuery.data)}
-      moveLocked={
-        treeQuery.data.readOnly ? "newerVersion" : check.arrangementSetAside ? "setAside" : null
-      }
-      readOnly={check.readOnly() ?? (decks.some(check.isSetAside) ? "setAside" : null)}
-      selectable={(deck) => check.readOnly(deck) === null}
+      moveLocked={treeQuery.data.readOnly ? "newerVersion" : check.hold({ kind: "catalogue" })}
+      readOnly={check.hold({ kind: "decks", decks })}
+      selectable={(deck) => check.hold({ kind: "deck", deck: deck }) === null}
       deckHref={deckHref}
       cardsHref={cardsHref}
       appHref={appHref}

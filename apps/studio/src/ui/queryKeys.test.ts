@@ -25,6 +25,7 @@ describe("queryKeys", () => {
     expect([
       queryKeys.libraryUpdates(INSTANCE),
       queryKeys.deckHealth(INSTANCE, DECK, CARDS),
+      queryKeys.deckTableCards(CARDS),
       queryKeys.catalog(INSTANCE),
       queryKeys.answerLog(INSTANCE),
       queryKeys.deckInsight(DECK, 20, preferences),
@@ -32,6 +33,7 @@ describe("queryKeys", () => {
       queryKeys.releaseDrafts(INSTANCE),
       queryKeys.releaseDraft(DRAFT),
       queryKeys.releaseDraftWrites(DRAFT),
+      queryKeys.releaseChecks(),
       queryKeys.releaseCheck(DRAFT, "pod", 2),
       queryKeys.releaseShapes(undefined, "library", 0),
       queryKeys.releaseDiff(DRAFT, 3),
@@ -41,6 +43,7 @@ describe("queryKeys", () => {
     ]).toEqual([
       ["decks", INSTANCE, "libraryUpdates"],
       ["validation", INSTANCE, "deck", DECK, CARDS],
+      ["cards", CARDS, "inTurn"],
       ["catalog", INSTANCE],
       ["answerLog", INSTANCE],
       ["deckInsight", DECK, 20, preferences],
@@ -48,6 +51,7 @@ describe("queryKeys", () => {
       ["releaseDrafts", INSTANCE],
       ["releaseDraft", DRAFT],
       ["editReleaseDraft", DRAFT],
+      ["releaseCheck"],
       ["releaseCheck", DRAFT, "pod", 2],
       ["releaseShapes", undefined, "library", 0],
       ["releaseDiff", DRAFT, 3],
@@ -62,5 +66,9 @@ describe("queryKeys", () => {
     expect(queryKeys.libraryUpdates(INSTANCE).slice(0, decks.length)).toEqual(decks);
     const check = queryKeys.validation(INSTANCE);
     expect(queryKeys.deckHealth(INSTANCE, DECK, CARDS).slice(0, check.length)).toEqual(check);
+    const cards = queryKeys.cards(CARDS);
+    expect(queryKeys.deckTableCards(CARDS).slice(0, cards.length)).toEqual(cards);
+    const checks = queryKeys.releaseChecks();
+    expect(queryKeys.releaseCheck(DRAFT, "pod", 2).slice(0, checks.length)).toEqual(checks);
   });
 });

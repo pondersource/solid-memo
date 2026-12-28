@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import { planCardEdit, type CardEdit, type CardEditPlan } from "@solid-memo/domain/cardBulk";
 import { deckAnswers, lapseIndex } from "@solid-memo/domain/cardHistory";
@@ -28,7 +28,8 @@ import {
 } from "./CardWorkbenchScreen";
 import type { CardTransfer } from "./TransferCardsDialog";
 import type { SavedView } from "./shell/views";
-import { queryKeys } from "./queryKeys";
+import { changes, useWrite } from "@solid-memo/ui/writeEffects";
+import { queries } from "./queries";
 
 /**
  * The card workbench's data: the deck's cards and review states, read as
@@ -37,7 +38,9 @@ import { queryKeys } from "./queryKeys";
  * The domain finds the cards the query keeps (queryCards), reading a
  * card in Markdown as its plain text, each text parsed once while the
  * cards stay the same, and sorting a side by the text the table shows
- * the reader: in the reader's languages, the UI's first. The instance's
+ * the reader: in the reader's languages, the UI's first. It does so
+ * again only when the cards or what keeps or orders them change, not
+ * for another page of them. The instance's
  * answer log (UseCases.loadAnswerLog) says how often each card was
  * forgotten (lapseIndex), for the lapses column, the leech filter and
  * the sort by lapses; while it is read, a query that needs it waits,
@@ -62,7 +65,6 @@ import { queryKeys } from "./queryKeys";
 export function CardWorkbenchContainer({
   useCases,
   instance,
-  webId,
   deck,
   decks,
   query,
@@ -78,8 +80,6 @@ export function CardWorkbenchContainer({
 }: {
   useCases: UseCases;
   instance: Instance;
-  /** Who moves or copies cards (transferCards). */
-  webId: string;
   deck: Deck;
   /** The instance's decks, this one among them. */
   decks: readonly Deck[];
@@ -96,28 +96,18 @@ export function CardWorkbenchContainer({
   onMove?: (card: Card) => void;
   /** The URLs of the cards the query keeps, in its order, as they change. */
   onRows?: (urls: readonly string[]) => void;
-  /** The deck's health, where data set aside is repaired. */
+  /** The deck's health, which names what does not conform. */
   healthHref: string;
 }) {
   const { t, errorText, locale } = useI18n();
-  const queryClient = useQueryClient();
   const [lastEdit, setLastEdit] = useState<CardEditMade | null>(null);
   const [undone, setUndone] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const [reviewDone, setReviewDone] = useState<ReviewEditMade | null>(null);
   const [transferDone, setTransferDone] = useState<TransferMade | null>(null);
-  const cardsQuery = useQuery({
-    queryKey: queryKeys.cards(deck.cardsDocumentUrl),
-    queryFn: () => useCases.listCards(deck),
-  });
-  const reviewsQuery = useQuery({
-    queryKey: queryKeys.reviews(deck.reviewsDocumentUrl),
-    queryFn: () => useCases.listDeckReviewStates(deck),
-  });
-  const preferencesQuery = useQuery({
-    queryKey: queryKeys.preferences(instance.url),
-    queryFn: () => useCases.getPreferences(instance.url),
-  });
+  const cardsQuery = useQuery(queries.cards(useCases, deck));
+  const reviewsQuery = useQuery(queries.reviews(useCases, deck));
+  const preferencesQuery = useQuery(queries.preferences(useCases, instance.url));
   const check = useDataCheck(useCases, instance.url);
   // Only a deck that may be changed takes cards, and not one over this deck's
   // documents. Found once per read of the decks and of the check, not on each
@@ -126,12 +116,11 @@ export function CardWorkbenchContainer({
   // other deck's address.
   const others = useMemo(() => {
     const shares = sharesDocumentsWith(deck);
-    return decks.filter((other) => check.readOnly(other) === null && !shares(other));
+    return decks.filter(
+      (other) => check.hold({ kind: "deck", deck: other }) === null && !shares(other),
+    );
   }, [deck, decks, check.policy, check.unsettled, check.report]);
-  const answersQuery = useQuery({
-    queryKey: queryKeys.answerLog(instance.url),
-    queryFn: () => useCases.loadAnswerLog(instance.url),
-  });
+  const answersQuery = useQuery(queries.answerLog(useCases, instance.url));
   const answers = answersQuery.data;
   const lapses = useMemo(
     () => (answers === undefined ? undefined : lapseIndex(deckAnswers(answers, deck))),
@@ -156,6 +145,11 @@ export function CardWorkbenchContainer({
     ],
     [deck.cardLanguage, locale],
   );
+  // The cards are found and sorted again only when what keeps or orders them changes: a new page,
+  // a step to the next card or a card opened beside them shows another slice of the same rows.
+  const { page: _page, size: _size, ...filter } = query;
+  const filterKey = JSON.stringify(filter);
+  const kept = useMemo(() => filter, [filterKey]);
   const rows = useMemo(
     () =>
       cards === undefined ||
@@ -176,13 +170,13 @@ export function CardWorkbenchContainer({
                 prefs.dayBoundaryHour,
               ),
             },
-            query,
+            kept,
             today!,
             plain,
             languages,
-            lapses?.lapses,
+            lapses,
           ),
-    [cards, reviews, prefs, today, query, deck.direction, plain, languages, lapses, needsLapses],
+    [cards, reviews, prefs, today, kept, deck.direction, plain, languages, lapses, needsLapses],
   );
 
   useEffect(() => {
@@ -193,17 +187,6 @@ export function CardWorkbenchContainer({
     (ids: readonly string[], edit: CardEdit) => planCardEdit(cards!, ids, edit, states!),
     [cards, states],
   );
-  const reread = async (touched: readonly Deck[] = [deck]) => {
-    // The study counts go at once: a screen opened while the rest is read again counts afresh.
-    for (const each of touched)
-      queryClient.removeQueries({ queryKey: queryKeys.studyQueue(each.url) });
-    await Promise.all(
-      touched.flatMap((each) => [
-        queryClient.invalidateQueries({ queryKey: queryKeys.cards(each.cardsDocumentUrl) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.reviews(each.reviewsDocumentUrl) }),
-      ]),
-    );
-  };
   /** Before an edit: what the last one said goes, and it can no longer be undone, as it is not the last. */
   const starting = () => {
     setFailure(null);
@@ -212,7 +195,7 @@ export function CardWorkbenchContainer({
     setReviewDone(null);
     setTransferDone(null);
   };
-  const editMutation = useMutation({
+  const editMutation = useWrite({
     mutationFn: ({
       ids,
       edit,
@@ -221,43 +204,42 @@ export function CardWorkbenchContainer({
       ids: readonly string[];
       edit: CardEdit;
       plan: CardEditPlan;
-    }) => useCases.editCards(instance.url, deck, ids, edit, plan),
+    }) =>
+      // Undo is offered once the cards are written, even when their review states' write then fails.
+      useCases.editCards(instance.url, deck, ids, edit, plan, (written) =>
+        setLastEdit({ edit, plan: written }),
+      ),
+    changes: () => [changes.cardsAndReviews(deck)],
     onMutate: starting,
     onSuccess: (written, { edit }) => setLastEdit({ edit, plan: written }),
     onError: (error) => setFailure(error),
-    onSettled: () => reread(),
   });
-  const reviewMutation = useMutation({
+  const reviewMutation = useWrite({
     mutationFn: ({ ids, edit }: { ids: readonly string[]; edit: ReviewEdit }) =>
       edit.kind === "reset"
         ? useCases.resetCards(instance.url, deck, ids)
         : useCases.rescheduleCards(instance.url, deck, ids, edit.due),
+    changes: () => [changes.cardsAndReviews(deck)],
     onMutate: starting,
     onSuccess: (count, { edit }) => setReviewDone({ edit, count }),
     onError: (error) => setFailure(error),
-    onSettled: () => reread(),
   });
-  const transferMutation = useMutation({
+  const transferMutation = useWrite({
     mutationFn: ({ ids, transfer }: { ids: readonly string[]; transfer: CardTransfer }) =>
-      useCases.transferCards(
-        instance.url,
-        deck,
-        transfer.to,
-        ids,
-        { mode: transfer.mode, keepProgress: transfer.keepProgress },
-        webId,
-      ),
+      useCases.transferCards(instance.url, deck, transfer.to, ids, {
+        mode: transfer.mode,
+        keepProgress: transfer.keepProgress,
+      }),
+    changes: ({ transfer }) => [
+      changes.cardsAndReviews(deck),
+      changes.cardsAndReviews(transfer.to),
+      changes.decks(instance.url),
+    ],
     onMutate: starting,
     onSuccess: (plan, { transfer }) => setTransferDone({ transfer, plan }),
     onError: (error) => setFailure(error),
-    onSettled: async (_plan, _error, { transfer }) => {
-      await Promise.all([
-        reread([deck, transfer.to]),
-        queryClient.invalidateQueries({ queryKey: queryKeys.decks(instance.url) }),
-      ]);
-    },
   });
-  const undoMutation = useMutation({
+  const undoMutation = useWrite({
     mutationFn: (made: CardEditMade) => useCases.undoCardEdit(instance.url, deck, made.plan),
     onMutate: () => setFailure(null),
     onSuccess: () => {
@@ -265,7 +247,7 @@ export function CardWorkbenchContainer({
       setUndone(true);
     },
     onError: (error) => setFailure(error),
-    onSettled: () => reread(),
+    changes: () => [changes.cardsAndReviews(deck)],
   });
 
   const error =
@@ -320,7 +302,7 @@ export function CardWorkbenchContainer({
         )
       }
       transferDone={transferDone}
-      readOnly={check.readOnly(deck)}
+      readOnly={check.hold({ kind: "deck", deck: deck })}
       busy={
         editMutation.isPending ||
         undoMutation.isPending ||

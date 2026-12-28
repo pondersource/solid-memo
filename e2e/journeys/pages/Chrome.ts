@@ -4,15 +4,17 @@
 
 import { expect, type Locator } from "@playwright/test";
 import { escapeRegExp, type Locale } from "../harness/strings.ts";
+import { APP_LANGUAGES } from "./languages.ts";
 import { Screen } from "./Screen.ts";
 
 /** The themes the app shows (docs/theme.md). */
 export type Theme = "light" | "dark";
 
 /**
- * What is around every screen: the masthead (who is logged in, log out,
- * the language, the theme), the breadcrumbs, the instance's own links
- * (statistics, preferences) and, in developer mode, the developer tools;
+ * What is around every screen: the masthead (who is logged in, the
+ * language, the theme, the instance's own links and the menu with
+ * preferences, switch instance and log out), the breadcrumbs and, in
+ * developer mode, the developer tools;
  * in the Studio, its sidebar and the tabs of the deck or draft it shows.
  */
 export class Chrome extends Screen {
@@ -20,8 +22,29 @@ export class Chrome extends Screen {
     return this.page.getByRole("navigation", { name: this.t("breadcrumbs.label") });
   }
 
+  /** The open instance's links in the masthead: its statistics and the Studio. */
   get instanceNav(): Locator {
-    return this.page.getByRole("navigation", { name: this.t("instanceBar.label") });
+    return this.page.getByRole("navigation", { name: this.t("masthead.label") });
+  }
+
+  /** The masthead's menu, open. */
+  get menu(): Locator {
+    return this.page.getByRole("menu", { name: this.t("masthead.menu"), exact: true });
+  }
+
+  /** Opens the masthead's menu. */
+  async openMenu(): Promise<void> {
+    await this.page
+      .getByRole("banner")
+      .getByRole("button", { name: this.t("masthead.menu"), exact: true })
+      .click();
+    await expect(this.menu).toBeVisible();
+  }
+
+  /** Chooses the masthead menu's item named by its key. */
+  private async chooseFromMenu(key: string): Promise<void> {
+    await this.openMenu();
+    await this.menu.getByRole("menuitem", { name: this.t(key), exact: true }).click();
   }
 
   get developerTools(): Locator {
@@ -177,25 +200,28 @@ export class Chrome extends Screen {
   }
 
   /**
-   * The instance bar names the instance open, `name`; with `folder`, its
-   * "Open in your Pod" leads to that folder, the instance's own.
+   * The masthead's menu names the instance open, `name`; with `folder`,
+   * its "Open in your Pod" leads to that folder, the instance's own. The
+   * menu is left closed.
    */
   async expectInstance(name: string, folder?: string): Promise<void> {
     await this.intent(`Check that the instance ${name} is open`, async () => {
-      await expect(this.instanceNav.getByText(name, { exact: true })).toBeVisible();
+      await this.openMenu();
+      const group = this.menu.getByRole("group", { name, exact: true });
+      await expect(group).toBeVisible();
       if (folder !== undefined)
         await expect(
-          this.instanceNav.getByRole("link", { name: this.t("instanceBar.openInPod") }),
+          group.getByRole("menuitem", { name: this.t("masthead.openInPod") }),
         ).toHaveAttribute("href", folder);
+      await this.page.keyboard.press("Escape");
+      await expect(this.menu).toBeHidden();
     });
   }
 
-  /** Follows the instance bar's "Switch instance" to the instance picker. */
+  /** Follows the masthead menu's "Switch instance" to the instance picker. */
   async switchInstance(): Promise<void> {
     await this.intent("Switch instance", async () => {
-      await this.instanceNav
-        .getByRole("link", { name: this.t("instanceBar.switch"), exact: true })
-        .click();
+      await this.chooseFromMenu("masthead.switch");
       await this.app.instancePicker.expectShown();
     });
   }
@@ -216,14 +242,12 @@ export class Chrome extends Screen {
 
   async openStatistics(): Promise<void> {
     await this.intent("Open Statistics", () =>
-      this.instanceNav.getByRole("link", { name: this.t("instanceBar.statistics") }).click(),
+      this.instanceNav.getByRole("link", { name: this.t("masthead.statistics") }).click(),
     );
   }
 
   async openPreferences(): Promise<void> {
-    await this.intent("Open Preferences", () =>
-      this.instanceNav.getByRole("link", { name: this.t("instanceBar.preferences") }).click(),
-    );
+    await this.intent("Open Preferences", () => this.chooseFromMenu("masthead.preferences"));
   }
 
   /**
@@ -232,27 +256,44 @@ export class Chrome extends Screen {
    * the list's own name ("Language", "Språk") with it.
    */
   async switchLanguage(locale: Locale): Promise<void> {
-    const name = {
-      en: "English",
-      sv: "Svenska",
-      ko: "한국어",
-      de: "Deutsch",
-      es: "Español",
-      fr: "Français",
-    }[locale];
+    const name = APP_LANGUAGES[locale];
     await this.intent(`Switch the language to ${name}`, async () => {
       await this.languageSelector.selectOption({ label: name });
       this.app.locale = locale;
-      await expect(this.languageSelector).toHaveValue(locale);
+      await this.expectLanguage(locale);
+    });
+  }
+
+  /**
+   * The app speaks `locale`: the page says so (`<html lang>`, which the
+   * stylesheet and screen readers follow) and the language list above the
+   * masthead shows it chosen.
+   */
+  async expectLanguage(locale: Locale): Promise<void> {
+    await expect(this.page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(this.languageSelector).toHaveValue(locale);
+  }
+
+  /**
+   * Chooses a language whose messages can't be fetched, as when offline:
+   * the list says it could not be loaded, and the app stays in the
+   * language it speaks, chosen in the list again.
+   */
+  async switchLanguageUnavailable(locale: Locale): Promise<void> {
+    const name = APP_LANGUAGES[locale];
+    await this.intent(`Switch the language to ${name}, which can't be loaded`, async () => {
+      const spoken = this.app.locale;
+      await this.languageSelector.selectOption({ label: name });
+      await expect(this.page.getByRole("banner").getByRole("alert")).toHaveText(
+        this.t("language.unavailable", { language: name }),
+      );
+      await this.expectLanguage(spoken);
     });
   }
 
   async logOut(): Promise<void> {
     await this.intent("Log out", async () => {
-      await this.page
-        .getByRole("banner")
-        .getByRole("button", { name: this.t("app.logOut") })
-        .click();
+      await this.chooseFromMenu("app.logOut");
       await expect(
         this.page.getByRole("heading", { name: this.t("onboardingFlow.logInHeading") }),
       ).toBeVisible();

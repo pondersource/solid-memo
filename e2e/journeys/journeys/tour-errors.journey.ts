@@ -63,7 +63,9 @@ test("the errors screens in every palette and theme @tour-errors", async ({
       "02 · Open the Studio, whose code fails",
       async () => {
         await app.crash.breakStudio(`Cannot read ${draft}`);
-        await app.chrome.instanceNav.getByRole("link", { name: app.t("studio.open") }).click();
+        await app.chrome.instanceNav
+          .getByRole("link", { name: app.t("masthead.studio"), exact: true })
+          .click();
         await app.crash.expectShown(app.t("studio.name"));
       },
       { screen: "crash" },

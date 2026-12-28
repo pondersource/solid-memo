@@ -41,19 +41,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: scripts/renovate/package-lock.json
       - run: npm ci --ignore-scripts --prefix scripts/renovate
-      - run: npm audit signatures --prefix scripts/renovate
+      # Renovate's packages' signatures, as in CI's check job
+      # (docs/testing.md#the-workflows).
+      - run: npm run audit:signatures -- --prefix scripts/renovate
+      # Renovate's log holds what the registries and GitHub answer, so the
+      # runner reads no workflow command while it runs, with a token that
+      # is new on every run.
       - env:
           GITHUB_COM_TOKEN: ${{ github.token }}
           LOG_LEVEL: info
-        run: >-
-          scripts/renovate/node_modules/.bin/renovate --platform=local --dry-run=lookup
-          --report-type=file --report-path="$RUNNER_TEMP/renovate-report.json"
+        run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          scripts/renovate/node_modules/.bin/renovate --platform=local --dry-run=lookup \
+            --report-type=file --report-path="$RUNNER_TEMP/renovate-report.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: renovate-report
@@ -62,7 +70,10 @@ jobs:
           retention-days: 1
 
   # The only job that writes: it runs the repository's own script, which
-  # needs no npm package, so nothing is installed here.
+  # needs no npm package, so it installs none. It restores nothing from
+  # GitHub's cache either, not even npm's, which setup-node would restore
+  # for packageManager in package.json: any job on main can write main's
+  # cache entries (docs/releasing.md#the-deploy-key).
   comment:
     needs: lookup
     runs-on: ubuntu-latest
@@ -74,9 +85,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: renovate-report

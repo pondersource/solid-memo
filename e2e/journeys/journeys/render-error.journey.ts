@@ -37,7 +37,9 @@ test("a screen that fails while it renders gives a way out and a way to report i
     "02 · Open the Studio, whose code fails",
     async () => {
       await app.crash.breakStudio(`Cannot read ${address}`);
-      await app.chrome.instanceNav.getByRole("link", { name: app.t("studio.open") }).click();
+      await app.chrome.instanceNav
+        .getByRole("link", { name: app.t("masthead.studio"), exact: true })
+        .click();
       await app.crash.expectShown(studio);
     },
     { screen: "crash" },

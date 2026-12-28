@@ -17,16 +17,19 @@ branches, functions, lines), or `npm test` fails
 ## Commands
 
 ```sh
-npm test          # every package's tests, with coverage thresholds (turbo)
-npm run check     # Biome's lint, markdownlint, cspell and the prose check, then npm test's tests, the round trip, typecheck, drift, Turtle formatting, the deck library, boundaries, the repository's own checks (below)
-npm run check:ci  # npm run check without the deck library, as CI's check job runs it (its library job checks the library)
+npm test          # every package's tests but the growth tests, with coverage thresholds (turbo)
+npm run test:growth   # the growth tests (*.growth.test.ts), without coverage (turbo; below)
+npm run check     # Biome's lint, markdownlint, cspell and the prose check, then npm test's tests, the growth tests, the round trip, typecheck, drift, Turtle formatting, the deck library, boundaries, the repository's own checks (below)
+npm run check:ci  # npm run check without the deck library and the growth tests, as CI's check job runs it (its library and growth jobs run those)
 npm run check:lints   # the first part of both: Biome's lint, markdownlint, cspell and the prose check
-npm run check:tasks   # the second: every package's Turbo tasks but the deck library's (npm run check adds it)
+npm run check:tasks   # the second: every package's Turbo tasks but the deck library's and the growth tests (npm run check adds them, and runs solid's tests and round trip in a pass of their own; below)
 npm run browsers  # once: Chromium's headless shell, which npm run check and npm run build draw the docs' diagrams in (on Linux, if it lacks system libraries: sudo npx playwright install-deps chromium)
 npm run lint      # Biome: the formatting and lint rules of the TypeScript, JSON and CSS (docs/style.md)
 npm run format    # Biome: rewrite those files as it formats them
 npm run coverage:summary   # the coverage the last tests measured, per package, as a table
-npm run dependencies:review -- changes.json    # the advisories and the packages GitHub's comparison of two commits' dependency graphs adds, changes and removes, as tables, as CI's dependency-review job writes them; fails on an advisory the base doesn't have
+npm run storybook          # the Storybook of the UI's components at http://localhost:6006/ (docs/storybook.md); npm run storybook:build builds it
+npm run audit:signatures   # npm audit signatures, asked again when the registry's answer can't be fetched or read, as CI runs it (-- --prefix <dir> for another install; below)
+npm run dependencies:review -- changes.json    # the advisories and the packages GitHub's comparison of two commits' dependency graphs adds, changes and removes, as tables, as CI's dependency-review job writes them; fails on an advisory the base doesn't have (BASE=<commit> also reads the base's lock files)
 npm run lint:markdown      # markdownlint over the project's Markdown, as npm run check runs it
 npm run lint:spelling      # cspell, American English, over the Markdown and en.json, as npm run check runs it
 npm run lint:prose         # the docs' prose rules, per page kind (docs/style.md#the-prose-check), as npm run check runs it; -- docs/srs.md for one page
@@ -35,12 +38,13 @@ npm run lint:workflows     # actionlint and zizmor over .github/, as CI's workfl
 npm run test:unit -- packages/ui/src/ui/App.test.tsx   # some files, or all with none, without coverage (root vitest.config.ts)
 npm run test:watch # watch mode, every package's tests
 npm run test:unit -w @solid-memo/domain -- account.test.ts   # one package's (test:watch too)
-npm run test:roundtrip -w @solid-memo/solid   # every library release through a draft and back (below)
+npm run test:roundtrip -w @solid-memo/solid   # every library release through a draft and back, and every pod snapshot through the app (below)
 npm run crosscheck # the pySHACL cross-check, as CI runs it (needs scripts/requirements-ci.txt)
 npm run test:crosscheck   # the Python scripts' own tests (the cross-check's, the taxonomy deck generator's, the Wikidata labels script's), Python's unittest (needs scripts/requirements-ci.txt too)
 npm run check:closes -- --base origin/main   # a commit since the branch left main closes an issue (add --body-file <file> for the pull request's body), as CI's commits job checks it (CONTRIBUTING.md)
 npm run check:merges -- --base <git ref> --head <git ref> [--queue]   # between the two, merge commits hold no skip keyword and no breaking change's footer, and commits commitlint skips don't say they break, as CI's commits job checks them (--queue: as in the merge queue, where there must be a merge commit; docs/releasing.md)
 npm run check:breaking -- --base origin/main   # the public API against where the branch left main, as CI's library job checks it (docs/releasing.md)
+npm run check:exchange -- --self   # a pod written, used and read back by this checkout; without --self, by earlier releases too, each checked out and installed (docs/releasing.md#how-ci-holds-to-it)
 npm run test:pod  # the end-to-end tests, against the Solid servers they start in Docker
 SOLID_CLIENT=solid-memo-client npm run test:pod   # the same on the Solid client with no Inrupt library (docs/solid-memo-client.md); with a package's test:unit, or npm run build, too
 npm run servers -w @solid-memo/e2e-pod   # pull or build those servers' images ahead (`-- css-6` for one)
@@ -57,6 +61,42 @@ npm run screenshots   # retake the app's screenshots on a phone's screen (below)
 npm run check:providers   # the Pod providers onboarding suggests answer with their issuers (needs the network)
 ```
 
+### On your own machine
+
+`npm run check` runs Turbo's tasks ten at a time, and Vitest starts a
+worker for every CPU but one in each run. On a machine with many CPUs
+and little memory, that's hundreds of workers. Off CI, each run starts
+only as many workers as its share of three quarters of the memory holds
+([vitest.shared.ts](../vitest.shared.ts)): one each, with
+ten tasks at once on 15 GB. A package whose workers take more than
+about 0.5 GB says how much (`workerGb`), and its runs start fewer:
+`solid`'s take about 1.5 GB. CI keeps Vitest's default, and runs
+three tasks at a time (`TURBO_CONCURRENCY`), which the runner's memory
+holds when no result comes from the cache.
+
+Those are `solid`'s unit tests and its round trip, which go on long
+after the other tasks are done. So `npm run check` runs Turbo's tasks
+in two passes: every task but those two, then those two alone
+(tagged `heavy` in [turbo.json](../packages/adapters/solid/turbo.json)).
+The second pass runs them two at a time, so that each gets half of the
+memory, not a share of ten: three workers each on 15 GB. The passes never overlap, so the
+memory the runs take together stays within the same share. A task
+whose result is in the cache is skipped in either pass.
+`npm run check:ci` runs the tasks in one pass, as CI has its own
+limit.
+
+Two settings make it quicker, in a contributor's shell profile:
+
+```sh
+export TURBO_CONCURRENCY=4   # Turbo's tasks at once in the first pass, so each run gets more workers (4 each on 15 GB)
+export TURBO_CACHE_DIR="$HOME/.cache/turbo/solid-memo"   # one cache for every checkout and worktree
+```
+
+Turbo keeps its cache in each checkout's `.turbo/cache` by default, so a
+new worktree runs every task again. A cache shared between them runs
+only the tasks whose inputs changed. Its entries are keyed by those
+inputs, not by where the checkout is.
+
 `npm run test:pod` runs `e2e/pod/` against each Solid server
 [servers.ts](../e2e/pod/servers.ts) knows, which its global setup
 ([globalSetup.ts](../e2e/pod/globalSetup.ts)) starts in Docker, on a
@@ -72,7 +112,7 @@ or on Ctrl-C. The test names say which server and version:
 | `css-acp` | Community Solid Server 7.x with Access Control Policies in place of Web Access Control, in memory | built here on css-7's image ([servers/css-acp/](../e2e/pod/servers/css-acp/Dockerfile)) with a configuration of its own, its root's ACR open | blocking |
 | `css-8` | Community Solid Server 8, still in alpha, in memory | its own, pinned by digest | advisory |
 | `pivot` | Pivot, the server of solidcommunity.net (the Community Solid Server 7 with Pivot's components), in memory | built here from its lockfile ([servers/pivot/](../e2e/pod/servers/pivot/Dockerfile)) with a configuration of its own, its root open | advisory |
-| `nextcloud` | Solid-Nextcloud: Nextcloud 32 with the Solid app, on SQLite, the pod `apps/solid/~alice/storage/` | built here from a commit of the app ([servers/nextcloud/](../e2e/pod/servers/nextcloud/Dockerfile)), installed on every start, alice's pod opened by a hook | advisory |
+| `nextcloud` | Solid-Nextcloud: Nextcloud 33 with the Solid app, on SQLite, the pod `apps/solid/~alice/storage/` | built here from a commit of the app ([servers/nextcloud/](../e2e/pod/servers/nextcloud/Dockerfile)), installed on every start, alice's pod opened by a hook | advisory |
 | `jss` | JavaScript Solid Server, files in the container, open to anyone (`--public`, which skips its access control) | built here from its lockfile ([servers/jss/](../e2e/pod/servers/jss/Dockerfile)), unmodified and pushed nowhere (it's AGPL) | advisory |
 | `css-lws` | Community Solid Server 8 with Linked Web Storage (LWS): the Solid Protocol and LWS side by side, in memory | built here from a commit of a fork not yet merged ([servers/css-lws/](../e2e/pod/servers/css-lws/Dockerfile)), with a configuration of its own, its root open | advisory |
 | `css-lws-only` | The same with LWS alone, in memory | css-lws's image ([servers/css-lws-only/](../e2e/pod/servers/css-lws-only/compose.yml)), with a configuration of its own, its root open | advisory |
@@ -223,13 +263,15 @@ write: a contributor keeps no real data in it, and stops it when done.
 The tests ask each server what it enforces
 ([serverTraits.ts](../e2e/pod/src/serverTraits.ts)):
 
-- **node-solid-server** gives no ETag (nor a modification time) on a
+- **node-solid-server** 5 gives no ETag (nor a modification time) on a
   read and ignores `If-Match`, so the test that proves an edit is
   refused is skipped. Without ETags no
   [digest](data-model.md#the-digest) is kept: the test of two pages
   learning at once is skipped, and the others check that every visit
   reads everything. (5.7.4 ignored `If-None-Match: *` on a PUT too;
-  5.8.8 and 6.0.0 enforce it.) Its parser knows no SPARQL-style
+  5.8.8 and 6.0.0 enforce it.) From 6.1.0 it gives strong ETags and
+  enforces `If-Match`, so nothing is skipped on 6 for that. The parser
+  of both knows no SPARQL-style
   `PREFIX` directive, so no one can patch such a document there, and the
   documents an update's tests write by hand
   use `@prefix` ([migrations.md](migrations.md#the-pod-migration)). Its
@@ -244,7 +286,7 @@ The tests ask each server what it enforces
   tests of an update whose write a change made elsewhere refuses wait
   for the next second before making that change where the server's ETag
   doesn't change on every edit, and so run there too
-  (on node-solid-server they're skipped).
+  (on node-solid-server 5 they're skipped).
 
 Every skip says why, and everything else runs on every server. A test
 skips only where the server does something the Solid Protocol allows and
@@ -372,6 +414,8 @@ The tests check that:
 - a release the owner publishes reads with no login, and no one else can
   change it or its access control, while the rest of the instance stays
   private;
+- a public type index the app creates reads with no login, and no one
+  else can change it, while its folder stays private;
 - making a document public changes what the stranger gets, on Web Access
   Control and on Access Control Policies (`css-acp`);
 - the app sees the 403 when the stranger publishes or makes public;
@@ -416,8 +460,8 @@ in Firefox, WebKit and on a phone ([below](#browsers)). The app is
 built with `npx turbo run build --filter=@solid-memo/web` and served by
 `vite preview` at `http://127.0.0.1:4173/`, the [Studio](studio.md) at
 `#/studio`. The journeys log in with a WebID at a real identity
-provider, set preferences, make, study and group decks, and import from
-the library. A newcomer starts the library's newcomers' course from an empty deck
+provider, set preferences, make, study and group decks, page through a
+library deck's cards and open one, and import from the library. A newcomer starts the library's newcomers' course from an empty deck
 list through its first chapter and final review. A user describes a
 deck in two languages, validates the instance and logs out. In the
 Studio, a user manages an instance's decks and release drafts, and
@@ -496,10 +540,18 @@ Further journeys go through:
   leaves it logged out when reloaded;
 - resetting today's study on a deck's page: its cards, today's budget
   of new cards and the statistics come back as before the session;
+- pausing a deck from the deck list until a day, kept through a reload
+  and badged in the Studio, then resuming it, and pausing it until
+  resumed
+  ([pause-deck.journey.ts](../e2e/journeys/journeys/pause-deck.journey.ts));
 - coming back on the next study day to review a deck, forgetting some
-  cards, and reading recall, lapses and the hardest cards in the
-  statistics, with no leech to cram yet. Unit tests cover cramming: a
-  leech takes more study days than a journey's time zones hold;
+  cards, and finishing the day, which the deck list celebrates once,
+  right after the session that did it. Then reading recall, lapses and
+  the hardest cards in the statistics, with no leech to cram yet. A leech takes more study days
+  than a journey's time zones hold. So the journey then writes forgotten
+  reviews of two cards on days two months back into the answer log, as
+  the app would have logged them. Both are leeches, crammed together
+  from the statistics and again, and the cram records nothing;
 - a second instance in another folder: switching between the two,
   reloading, and taking one off the list and attaching it again by its
   address. Deleting one whose folder another app also writes to keeps
@@ -516,6 +568,41 @@ Further journeys go through:
 - trying Solid Memo as a guest and moving the study into a new
   instance in the pod, the move first cut off and its partial copy
   removed;
+- an instance an older version of Solid Memo left in the pod: its
+  decks, cards and review states are read as they are, and the format
+  update is offered. Not now writes nothing. An update cut off by leaving
+  the page leaves the rest offered on the next opening. A document
+  changed elsewhere meanwhile is left and named until Try again. After a
+  reload, nothing is offered, and the decks, cards, directions and
+  progress are as they were
+  ([format-update.journey.ts](../e2e/journeys/journeys/format-update.journey.ts));
+- removing cards: one never studied from a deck's Browser, one studied
+  from its own page, one in the Studio's card inspector, and the two
+  left deleted in its card workbench, undone, then one deleted for good.
+  Each card leaves the lists and the counts, and the one never studied
+  leaves the study session. Its deck's cards and reviews documents no
+  longer name it, its answers stay in the answer log, and a reload finds
+  it so
+  ([card-removal.journey.ts](../e2e/journeys/journeys/card-removal.journey.ts));
+- the app in its languages
+  ([languages.journey.ts](../e2e/journeys/journeys/languages.journey.ts)):
+  a browser that prefers Swedish opens the landing page in Swedish.
+  Korean, chosen from the language list, holds through the login and a
+  reload, and a deck is made and studied in it. German, chosen in
+  Preferences, switches the screen at once, and the Studio opens in it.
+  French, its messages out of reach, is said to be unavailable, and the
+  app stays in German. The unit tests fetch every language before they
+  run, so this is where the built app fetches its language chunks;
+- two tabs and two devices writing to one pod at once
+  ([concurrent-writes.journey.ts](../e2e/journeys/journeys/concurrent-writes.journey.ts)).
+  A guest who answers in one tab while the other moves the study into
+  the pod is refused, and the move ends with the study as it was. On
+  two devices, each sees the other's progress after a reload. Answering
+  a card the other device has answered meanwhile builds on that answer:
+  the pod refuses the stale write, and the app reads the deck's reviews
+  again and answers on them. A replace in the Studio, previewed before the
+  other device edited a card in it, is refused as changed elsewhere,
+  then made again with both edits kept;
 - a screen that fails while it renders (the Studio's code swapped for
   code that throws): "Something went wrong" under the working header,
   its details copied, its report link with only Where and Version
@@ -605,7 +692,10 @@ and `JOURNEY_SERVER_URL` pointing at a server that
 `npm run css -w @solid-memo/e2e-journeys` keeps up.
 
 **In CI the browsers and their system libraries come from GitHub's
-cache**, the browsers under Playwright's version. A headless shell the
+cache**, the browsers under the runner's Ubuntu version (`ImageOS`)
+and Playwright's version. Playwright builds WebKit for each Ubuntu
+version, so a runner of a newer one must not restore an older one's
+build. A headless shell the
 cache lacks is downloaded and checked against its pinned SHA-256
 ([headless-shell](../.github/actions/headless-shell/action.yml),
 `check:shell` in
@@ -615,20 +705,21 @@ system libraries the runner image lacks are kept as the `.deb` files
 installed from them
 ([playwright-deps](../.github/actions/playwright-deps/action.yml)). The
 mirror often stalls for minutes, at times past a job's timeout.
-Their key is the runner image's (`ImageOS`, `ImageVersion`) with
-playwright-core's version. A job asks the mirror only when the cache
-has none, each `apt-get` given four tries of three minutes, and
+Their key is the runner image's (`ImageOS`, `ImageVersion`), the
+cloud the runner is hosted on (the same image has other packages
+installed on Azure than on AWS), and playwright-core's version. A job asks the mirror only when the cache
+has none, or when the files lack a library its runner hasn't, each `apt-get` given four tries of three minutes, and
 saves the download only on `main`. The `caches` job keeps
-`main`'s two newest entries per browser (GitHub rolls a new image out
+`main`'s two newest entries per browser and cloud (GitHub rolls a new image out
 over days). The release workflow's jobs restore nothing from the cache
 and always ask the mirror
 ([releasing.md](releasing.md#the-deploy-key)), as do CI's `site` job
 and the deploy's build, which make the site that's deployed
-([deployment.md](deployment.md#the-build-ci-tested)). The release
-job, the `site` job and that build, which use the Chromium action,
-leave out the system's fonts, the only packages the runner image
-lacks, so they have nothing to download: the diagrams carry their own
-font ([markdown.md](markdown.md#the-diagrams-font)).
+([deployment.md](deployment.md#the-build-ci-tested)). The `site` job,
+that build and the release workflow's `prepare` job use the Chromium
+action. They leave out the system's fonts, the only packages the
+runner image lacks, so they have nothing to download: the diagrams
+carry their own font ([markdown.md](markdown.md#the-diagrams-font)).
 
 The journeys run the same way every time:
 
@@ -705,8 +796,6 @@ error, and the browser. The job's
     is a time its scripts stopped running; a still, one they ran but it
     drew nothing. A page that stops answering leaves nothing else
     behind: no request, no console line, no frame in the video;
-  - in the jobs that run WebKit, desktop and phone, what the browser
-    itself printed (`DEBUG=pw:browser`), in the journey's stderr;
   - `css.log`: the server's log for the journey's time, when the journey
     failed;
   - `pod-dump.ttl`: every document in the journey's pod when it failed;
@@ -757,9 +846,10 @@ test("a learner's first deck @smoke", async ({ app, account, runId }) => {
 
 - **Fixtures** ([fixtures.ts](../e2e/journeys/fixtures.ts)): `account`
   is a fresh account, pod and WebID, and `runId` names what the run
-  makes. `otherApp` writes to the pod as another app. `app` is the app
-  as page objects, and `newDevice` opens it in a browser context of its
-  own, as on a second device.
+  makes. `otherApp` writes to the pod as another app, and reads it with
+  plain requests (`read`, `status`, `triples`, `contents`), as the
+  card-removal journey does. `app` is the app as page objects, and `newDevice` opens it in a
+  browser context of its own, as on a second device.
 - **Page objects** ([pages/](../e2e/journeys/pages/)): one per screen,
   registered on [App.ts](../e2e/journeys/pages/App.ts). Their methods
   are what a user does, each a step in the report. They find elements
@@ -828,16 +918,18 @@ jobs run side by side, each
 
 | Job | Kind | What it checks |
 |---|---|---|
-| `gate` | deterministic | what the run runs: every job, or none but `reuse` (and `release-files`), when the run reuses the one that tested its tree (`npm run ci:gate`, [releasing.md](releasing.md#what-each-stage-checks)); on a release commit, that it changes nothing but the files a release writes |
-| `check` | deterministic | `npm run check:ci`: `npm run check` without the deck library (`library` checks it), its parts each a step (`check:lints`, `check:tasks`, `check:repository`), so the jobs API shows each part's time. A part runs when a part before it failed, so a run shows every failure, but none runs when a step before the parts failed, such as `npm ci` or `npm audit signatures`. Chromium's headless shell and its system libraries, for the docs' diagrams, from GitHub's cache or installed ([.github/actions/chromium](../.github/actions/chromium/action.yml), [Browsers](#browsers)). Every package's coverage goes to the run's summary (`npm run coverage:summary`). Turbo's cache is kept between runs under this job's own key, so a task whose inputs haven't changed doesn't run again. Only a run on `main` saves it, and pull requests and the merge queue start from `main`'s; the queue keeps it as its run's `turbo-cache` artifact, which `reuse` saves as `main`'s. Before all of it, `npm audit signatures` checks the registry's signatures of the installed packages (The workflows, below) |
-| `site` | deterministic | `npm run build`, once a run, the docs' diagrams drawn as in `check`, kept a week as the run's `site` artifact (a `journeys` job run again still finds it), which the `journeys` jobs test and the deploy ships. Nothing in it comes from GitHub's cache, and in the merge queue and on `main` it attests the list of the site's files, which the deploy checks the artifact against ([deployment.md](deployment.md#the-build-ci-tested)) |
-| `reuse` | deterministic | nothing: on `main`, when the run reuses the one that tested its tree, it takes over that run's site as this run's `site` artifact and, except on a release commit, its Turbo cache, saved as `main`'s. It runs none of the repository's code |
+| `gate` | deterministic | what the run runs: every job, or none but `reuse` (and `release-files`), when the run reuses the one that tested its tree (`npm run ci:gate`, [releasing.md](releasing.md#what-each-stage-checks)); on a release commit, that it changes nothing but the files a release writes; in the merge queue, the run of the pull request it merges whose Turbo cache `check` adds (`warmed-by`) |
+| `check` | deterministic | `npm run check:ci`: `npm run check` without the deck library (`library` checks it) and the growth tests (`growth` runs them), its parts each a step (`check:lints`, `check:tasks`, `check:repository`), so the jobs API shows each part's time. A part runs when a part before it failed, so a run shows every failure, but none runs when a step before the parts failed, such as `npm ci` or `npm run audit:signatures`. Chromium's headless shell and its system libraries, for the docs' diagrams, from GitHub's cache or installed ([.github/actions/chromium](../.github/actions/chromium/action.yml), [Browsers](#browsers)). Every package's coverage goes to the run's summary (`npm run coverage:summary`). Turbo's cache is kept between runs under this job's own key, so a task whose inputs haven't changed doesn't run again. Only a run on `main` saves it, and pull requests and the merge queue start from `main`'s. A pull request's run and the queue's keep it as their run's `turbo-cache` artifact: the queue adds the pull request's to `main`'s (the gate's `warmed-by`, of a branch of this repository, never a fork's), and `reuse` saves the queue's as `main`'s. Before all of it, `npm run audit:signatures` checks the registry's signatures of the installed packages (The workflows, below) |
+| `growth` | deterministic | `npm run test:growth`: the growth tests, which time CPU work as the ratio of two runs on the same runner, beside `check`, so that its tests don't wait for theirs, and without coverage, which `check`'s tests measure whole. It keeps no Turbo cache, so they run on every run |
+| `site` | deterministic | `npm run build`, once a run, the docs' diagrams drawn as in `check`, kept a week as the run's `site` artifact (a `journeys` job run again still finds it), which the `journeys` jobs test and the deploy ships. Nothing in it comes from GitHub's cache, and in the merge queue and on `main` it attests the list of the site's files, which the deploy checks the artifact against ([deployment.md](deployment.md#the-build-ci-tested)). It's the only job that can attest, and runs nothing after the attestation and the upload |
+| `storybook` | deterministic | `npm run storybook:build`, kept a week as the run's `storybook` artifact, which the deploy publishes on its own site ([storybook.md](storybook.md#where-it-is-published)). Its token can only read, and nothing in it comes from GitHub's cache |
+| `reuse` | deterministic | nothing: on `main`, when the run reuses the one that tested its tree, it takes over that run's site and Storybook as this run's `site` and `storybook` artifacts and, except on a release commit, its Turbo cache, saved as `main`'s. It runs none of the repository's code |
 | `release-files` | deterministic | on a release commit, when the run reuses the one that tested its parent: the files a release writes, by Biome, markdownlint and cspell, as `npm run check` has them, and `publiccode.yml` by its parser |
-| `library` | deterministic | the change against its base. The deck library: no published version edited or removed, and every new version naming the library's contact ([deck-library.md](deck-library.md#checks)). The public API: no line of `api/` gone unless a commit says the change breaks, and none of `api/frozen/` at all (`npm run check:breaking`, [releasing.md](releasing.md#how-ci-holds-to-it)) |
+| `library` | deterministic | the change against its base. The deck library: no published version edited or removed, and every new version naming the library's contact ([deck-library.md](deck-library.md#checks)). The public API: no line of `semver-public-api-declaration/` gone unless a commit says the change breaks, and none of `semver-public-api-declaration/frozen/` at all (`npm run check:breaking`, [releasing.md](releasing.md#how-ci-holds-to-it)). Earlier releases' own code: a pod exchanged with this checkout itself, the first release that has the runner and the first of each later major version, each checked out from its tag (`npm run check:exchange`, `releasing.md`) |
 | `crosscheck` | deterministic | the Python scripts' tests, then the vocabulary, the deck library and the pod catalog documents, by pySHACL ([validation.md](validation.md#the-ci-cross-check)) |
 | `pod (<server>)` | timing-dependent | the end-to-end tests, one job per blocking server (above) |
 | `contract (<server>)` | timing-dependent | that each advisory server starts and meets the contract |
-| `solid-memo-client (unit)` | deterministic | advisory: with `SOLID_CLIENT=solid-memo-client`, `solid`'s unit tests without those of the four Inrupt modules the client replaces (`src/client/{access,rdf,resources,session,session.library,session.redirect.library}.test.ts`), `solid`'s round trip, and the unit tests of `shacl`, `composition` and `web`, each step run even when one before it failed. `web`'s build test builds the site without the docs' diagrams (`DOCS_DIAGRAMS=skip`), so the job installs no Chromium; `check` draws them. npm runs them, not Turbo, so no result comes from a cache, and without coverage. The client's own tests are `check`'s ([solid-memo-client.md](solid-memo-client.md#tests)) |
+| `solid-memo-client (unit)` | deterministic | advisory: with `SOLID_CLIENT=solid-memo-client`, the unit tests of `solid-client` and `solid`, `solid`'s round trip, and the unit tests of `shacl`, `composition` and `web`, each step run even when one before it failed. `web`'s build test builds the site without the docs' diagrams (`DOCS_DIAGRAMS=skip`), so the job installs no Chromium; `check` draws them. npm runs them, not Turbo, so no result comes from a cache, and without coverage. The client's own tests are `check`'s ([solid-memo-client.md](solid-memo-client.md#tests)) |
 | `solid-memo-client (<server>)` | timing-dependent | advisory: the end-to-end tests with `SOLID_CLIENT=solid-memo-client`, one job per blocking server, on the images in `pod`'s cache, which it restores and only `pod` saves. What the server printed is kept when the job fails. Neither of the `solid-memo-client` jobs fails the run or `ci-ok` when it fails (`continue-on-error`), so neither holds back a merge, a release or a deploy |
 | `journeys (<name>)` | timing-dependent | the user journeys, on `site`'s build: all in Chromium in three shards of about the same time, those that differ between engines in desktop Firefox and WebKit, in one job, and on a phone, in another (Browsers, above) |
 | `journeys-report` | deterministic | nothing: on `main`, after the `journeys` jobs, even when one failed (then with what the canceled ones ran), it merges their runs, or those of the run that tested its code (the gate's `tested-by`), into the `journeys-report` artifact the deploy publishes ([User journeys](#user-journeys)). It fails without every job's report when the journeys passed or the gate skipped them, not when the `site` job's failure skipped them. Its failure fails the run, holding back the release and the deploy, but not `ci-ok` |
@@ -885,10 +977,10 @@ adapters' tests count the requests a use case makes against a fake pod,
 catching round trips growing from linear to quadratic, for example, at
 every stage. Time is measured only
 for CPU work, as a ratio of two runs on the same machine (the growth
-tests, [growth.ts](../packages/domain/src/testing/growth.ts)), not
+tests, [growth.ts](../packages/core/domain/src/testing/growth.ts)), not
 against a budget in milliseconds. The Markdown package, which imports no
 other, keeps its own copy in
-[growth.ts](../packages/markdown/src/testing/growth.ts). The pod tests that time a server only
+[growth.ts](../packages/lib/markdown/src/testing/growth.ts). The pod tests that time a server only
 print what they measure.
 
 ### The merge queue
@@ -1044,9 +1136,11 @@ uv pip compile --generate-hashes --universal --python-version=3.9 scripts/requir
 uv pip compile --generate-hashes --universal --python-version=3.11 scripts/requirements-lint.in --output-file=scripts/requirements-lint.txt
 ```
 
-CI's `check` job and the release job run `npm audit signatures` right
-after `npm ci --ignore-scripts`, and the Pending updates workflow runs
-it on Renovate's own install in `scripts/renovate/`. For each installed
+CI's `check` job and the release workflow's `prepare` job
+run `npm audit signatures` right after `npm ci --ignore-scripts`, and
+the Pending updates workflow runs
+it on Renovate's own install in `scripts/renovate/`, each through
+`npm run audit:signatures` ([scripts/auditSignatures.ts](../scripts/auditSignatures.ts)). For each installed
 version from a registry, it fetches the registry's record of that
 version. It checks the registry's signature over its name, version and
 integrity hash, with the public keys [Sigstore](https://www.sigstore.dev/)
@@ -1061,7 +1155,21 @@ Sigstore and against that hash. The command fails on:
 - an attestation whose package, version or hash differs from the
   record's;
 - a version with no signature, from a registry that has signing keys;
-- a record, key or attestation it can't fetch.
+- a record, key or attestation it can't fetch or read.
+
+The registry now and then answers a request with a body that isn't
+JSON, such as `OK`, and npm then stops the whole command with
+`FETCH_ERROR` rather than count it against a package. So
+`npm run audit:signatures` runs the command again, after 15 seconds,
+when npm's error code says it couldn't fetch or read an answer. Those
+codes cover an answer that isn't JSON, a dropped or slow connection, a
+name that didn't resolve, too many requests and a server error. It tries three times at most,
+and each try after the first fetches every record again
+(`--prefer-online`) rather than reading npm's cached copy of the broken
+answer. Each retry leaves a warning in the run. Any other failure fails
+the step on the first try, and an invalid or missing signature or
+attestation fails the same way on every try, so the retries let no
+package through that one try would stop.
 
 A version without attestations passes, and so does one whose earlier
 versions had provenance when this one has none. The command checks the
@@ -1085,9 +1193,12 @@ runs Renovate on the checkout with `--platform=local --dry-run=lookup`,
 which reads no repository API and changes nothing. The job installs
 Renovate from its own lockfile in `scripts/renovate/`, without install
 scripts, checks its packages' signatures, and holds no secret: its
-token only reads. Its `comment` job, the only one that writes, runs
+token only reads. Renovate's log holds what the registries answer, so
+the runner reads no workflow command while it runs. Its `comment` job,
+the only one that writes, runs
 [scripts/pendingUpdates.ts](../scripts/pendingUpdates.ts), which needs no
-npm package. The script reads the report's release dates and the wait in
+npm package, and restores nothing from GitHub's cache
+([releasing.md](releasing.md#the-deploy-key)). The script reads the report's release dates and the wait in
 `renovate.json5`, and writes or edits its own comment on the dashboard.
 Renovate's report has no date for a digest update, nor for a Docker tag
 whose date Docker Hub didn't give. The comment says so rather than
@@ -1119,9 +1230,15 @@ has either of these:
   the project can ship a package under
   ([style.md](style.md#licenses)).
 
-The base has a vulnerability already when a version of the same package
-that the pull request removes, in the same manifest, has the same
-advisory. Moving a package from one vulnerable version to another, as
+The base has a vulnerability already in either of two cases. A version
+of the same package that the pull request removes, in the same
+manifest, has the same advisory. Or the base's npm lock file in that
+manifest locks the package at a version the advisory covers. GitHub's
+comparison names only the versions that come and go. When a package's
+copy at the top of the tree moves and one nested deeper keeps the
+base's version, no version goes, so the job reads the base's lock file
+and the advisory's vulnerable versions from GitHub. Moving a package
+from one vulnerable version to another, as
 lock file maintenance does when no fixed version can be locked yet,
 leaves `main` as it was, so the job lists that advisory as carried over
 and passes. A new version that fixes one advisory and has another still
@@ -1249,7 +1366,7 @@ checks of the repository as a whole, plain Node scripts in
   it against a SHA-256, as Playwright's own download checks none. The
   version and revision pinned beside that hash, in
   [.github/actions/headless-shell](../.github/actions/headless-shell/action.yml)
-  and in release.yml's `docs` job, which can't use a local action, are
+  and in release.yml's `docs-render` job, which can't use a local action, are
   the ones the installed playwright-core's `browsers.json` names, and
   the two hashes are the same. An update to Playwright that moves the
   shell fails here until a person records the new zip's SHA-256.
@@ -1269,8 +1386,11 @@ checks of the repository as a whole, plain Node scripts in
 - `check:keys` ([checkQueryKeys.ts](../scripts/checkQueryKeys.ts)): no
   screen of Solid Memo or the Studio writes a query key out as an
   array; each is made by a function of the keys modules
-  ([architecture.md](architecture.md#query-keys)). Tests write theirs
-  out, and fail when a key changes.
+  ([architecture.md](architecture.md#query-keys)). Nor does a screen
+  give a `queryKey` property outside the `queries` modules, but in a
+  QueryClient's filter, such as an invalidation's: each read takes its
+  options from a definition there. Tests write their keys out, and
+  fail when a key changes.
 - `check:scripts`: these scripts' tests and types, at 100% coverage
   (`scripts/vitest.config.ts`).
 
@@ -1308,7 +1428,14 @@ the pages in `docs/`, and CI's `docs` job the rest:
   ([lychee.toml](../lychee.toml)). The
   [Links workflow](../.github/workflows/links.yml) checks the web's
   addresses weekly and by hand, apart from any change. A broken one is
-  fixed, or excluded in `lychee.toml` with a reason.
+  fixed, or excluded in `lychee.toml` with a reason. `CHANGELOG.md` is
+  checked only there: the release writes it on `main`, so a link of a
+  released entry that failed would fail every change after it
+  ([releasing.md](releasing.md#the-changelog)). There, lychee is
+  downloaded from its release and checked against the SHA-256 committed
+  beside its version, as the publiccode.yml parser is. What it prints
+  holds the web's answers, so the runner reads no workflow command
+  while it runs, with a token that's new on every run.
 - **publiccode.yml**: once the repository has one, the
   [publiccode.yml parser](https://github.com/italia/publiccode-parser-go)
   validates it against the standard, and the files it names. The Links
@@ -1320,7 +1447,9 @@ the pages in `docs/`, and CI's `docs` job the rest:
   against the SHA-256 committed beside its version, not against the
   checksums the release publishes, which could be replaced with the
   archive. Renovate updates the version and the hash together, and a
-  person merges that update.
+  person merges that update. The runner reads no workflow command
+  while the parser runs, as what it prints with the network can hold
+  the addresses' answers.
 - **Licenses**: [reuse](https://reuse.software/) (`npm run lint:reuse`,
   `reuse lint`) checks that every file in the repository states its
   copyright and license, in an SPDX header or in
@@ -1338,7 +1467,7 @@ the pages in `docs/`, and CI's `docs` job the rest:
 ## Pod providers
 
 Onboarding suggests the providers in
-[podProvider.ts](../packages/domain/src/podProvider.ts)
+[podProvider.ts](../packages/core/domain/src/podProvider.ts)
 (`POD_PROVIDERS`) and logs a learner in at the issuer an entry names.
 `npm run check:providers`
 ([checkProviders.ts](../scripts/checkProviders.ts)) checks each, as
@@ -1349,7 +1478,11 @@ compares them. Its `signUpUrl`, if any, must answer a request asking
 for HTML as a browser does. A request that fails or answers 5xx is
 tried three times. The [Links workflow](../.github/workflows/links.yml)
 runs the check weekly and by hand, in its own job, not as a gate. A
-failure means an entry to fix, with the new issuer, or to remove.
+failure means an entry to fix, with the new issuer, or to remove. The
+issuer a provider answers is its own text, so the check quotes at most
+200 characters of it as JSON and makes each line it logs inert
+([workflowLog.ts](../scripts/workflowLog.ts)). The runner reads no
+workflow command while the job's step runs.
 
 ## Without the network
 
@@ -1412,22 +1545,26 @@ Dependency inversion gives every layer a seam for its fakes:
 
 | Layer | Seam | Technique |
 |---|---|---|
-| Domain | none needed | Pure functions; inputs (including `now: Date`) passed as parameters. Plain assertions. What runs over a whole deck or log is timed at two sizes in its own process's CPU time: eight times the input must take under four times as long as an eighth of it done eight times (a linear pass gives about one, work growing with the input about eight). The growth tests (`growth` in `src/testing/growth.ts`, `growthAsync` for work that awaits, `growthAfterSetup` for work that changes what it works on, set up afresh before each run and not timed) time `queryCards` over 5,000 cards, `lapseIndex`, `chainIndexOf` and `statisticsOf` over years of answers, `instanceGraphOf` over an instance's cards and answers and over a document thousands of folders deep, a course's outline (`courseOutlineFromRecords`) over its chapters and steps, the learner's progress in it (`courseProgress`) over a chapter's steps, the statistics of many courses (`getCourseStatistics`) over as many of their answers, the release check's course rules (`courseProblems`) and its rules on text written in Markdown (`markdownProblems`) over many cards, steps and chapters and their text formats and over one distractor that many cards name in many languages, a draft's outline (`draftOutline`) over the chapters and steps, a draft's cards with their wrong options, as the Studio's outline and its step, chapter and question pages show them (`draftCardOf`), over many cards, many wrong options of one card and one wrong option that many cards name in many languages, and the changes to a card's many wrong options (`distractorChanges`), the deck health's cards that say the same (`duplicateCardsOf`) over many cards alike, which of many decks with long release links are copies of a library of as many decks (`libraryCopyTest`) and which of the library's decks they copy (`copiedTest`), a JSON-LD copy (`jsonLdOf` in `solid`) over many values of one property, a document the guest's pod on the device stores and changes (`createLocalPod` in `solid`) over many lines past the bound on a term, alike but for their end, the search of a Turtle text for its base and prefix declarations, its long IRIs and its nesting (`writeTurtle` in `solid`, and the refusal of a long IRI with dot segments in the client modules' contract tests), the shape check's report on a pod document and its check of a write (`createShaclShapeValidator` in `solid`, over an engine that answers at once) over a catalog's many links that aren't members and many dates it can't read, the SHACL engine's check of a graph and of each of its subjects (`createEngine` in `shacl`) over many subjects linking to a node with many types, the notes on a release's making (`makingNotesOf`) over many in one language, a draft's listing (`draftLibraryDeck`) and its release diff (`releaseDiff` and `simulateLearnerUpgrade`) over many sources, the draft as a release (`draftLibraryContent`) and a learner's upgrade to it over one wrong option that many cards name in many languages, a merge of drafts (`mergedDraft`) over many statements of one subject, the blank nodes a removal takes along (`withOnlyTheirBlankNodes` in `solid`) over many of one subject and many subjects naming one, many decks taken out of a catalog whose deck group lists many links, one of them no URL the app can write (`withoutDecks` in `solid`), the agent nodes of many authors that share a slug and a hash, alone and beside as many nodes other authors hold (`agentUrlsOf`), authors whose agent URLs are longer than any term, from a long subject or long names, at each place that keeps them (`TextMap`, `agentUrlsOf`, `deckAgents`, `withProvenance`, `deckReport`, `otherAuthorsOf`, a draft's listing, and `toDecks`, `deckSubjects` and `toLibraryDeckContent` in `solid`) and refused before anything is keyed by them (`deckToDraft`, and `withDeck`, a draft's entries, moved past the bound too, and a release assembled at a longer address, in `solid`), a catalog's decks (`toDecks` in `solid`) and a deck file's refusal (`readDeckFile`) over many decks and agents, a document's cards (`toCards` in `solid`) and a release's, read and refused (`toLibraryDeckContent` in `solid`), over many cards that name one distractor in many languages, a catalog written over many licenses it no longer states (`withCatalog` in `solid`), a deck's cards added from a release, or refused for a distractor many of them name, removed and brought to this app's format, one card's many distractors added and changed, a deck removed from a cards document another app wrote in, many decks of a catalog changed and removed at once, catalog entries and review states brought to this app's format, review states removed, a day's answers removed, many month summaries dropped from the digest and as many receipts noted in it at once as it holds, and many review states' snapshots dropped, decks removed and one deck's unreadable dates dropped by the instance check's repair, many registrations of an instance renamed and removed in a type index, and the storages found in a profile that names a large extended profile document, against a pod in memory (`importDeck`, `applyCardChanges`, `removeDeck`, `saveDecks`, `removeDecks`, `upgradeCards`, `upgradeDecks`, `upgradeReviewStates`, `applyReviewChanges`, `removeDay`, `updateDigest`, `applyRepairs`, `renameInstanceRegistrations`, `removeInstanceRegistrations` and `discoverStorages` in `solid`), the receipts a visit notes in the digest it keeps (`createDigestStore`) over a digest of as many, the repairs planned from a check of many subjects (`planRepair`), a subject's many values set or removed in one call (`setIriAll`, `setStringAll` and `removeLiteralAll`, in the client modules' contract tests), the credential gate over as many reads as instances registered, each on a server of its own (`createOwnPodGate` in `solid`), the Studio's graph layout and routes over a deck's cards, its card History tab and the learner's card page's history over many answers that name one of a card's many wrong options, and the Studio's cut of a label (`drawnLabel`), which must not grow with the label at all, over one millions of characters long. |
-| Application | ports | Fake ports are injected (`vi.fn` per method): the fixtures and fake ports in [fakePorts.ts](../packages/application/src/testing/fakePorts.ts), and `NO_PORTS` ([noPorts.ts](../packages/application/src/testing/noPorts.ts)), which other packages' tests spread too, for the ports a test doesn't use. Each slice is tested in its own `<feature>.test.ts`, the stores the slices share in theirs. No module mocking. |
+| Domain | none needed | Pure functions; inputs (including `now: Date`) passed as parameters. Plain assertions. What runs over a whole deck or log is timed at two sizes in its own process's CPU time: eight times the input must take under four times as long as an eighth of it done eight times (a linear pass gives about one, work growing with the input about eight). Each time is the best of up to five rounds, and the rounds stop once the ratio is under half the limit the test holds it to, which it passes to the helper: only a ratio near the limit, where a busy machine could tip it, takes all five. The growth tests (`growth` in `src/testing/growth.ts`, `growthAsync` for work that awaits, `growthAfterSetup` for work that changes what it works on, set up afresh before each run and not timed, or, where putting the input in a pod takes long, put there once per size and the pod put back as it was before each run, `builtOnce` in `solid`) time `queryCards` over 5,000 cards, `lapseIndex`, `chainIndexOf` and `statisticsOf` over years of answers, `instanceGraphOf` over an instance's cards and answers and over a document thousands of folders deep, a course's outline (`courseOutlineFromRecords`) over its chapters and steps, the learner's progress in it (`courseProgress`) over a chapter's steps, the statistics of many courses (`getCourseStatistics`) over as many of their answers, the release check's course rules (`courseProblems`) and its rules on text written in Markdown (`markdownProblems`) over many cards, steps and chapters and their text formats and over one distractor that many cards name in many languages, a draft's outline (`draftOutline`) over the chapters and steps, the documents a draft's change writes (`changedDocuments`) over many statements and over a chapter's many steps renumbered at once whose records are longer than V8 hashes, a draft's cards with their wrong options, as the Studio's outline and its step, chapter and question pages show them (`draftCardOf`), over many cards, many wrong options of one card and one wrong option that many cards name in many languages, and the changes to a card's many wrong options (`distractorChanges`), the deck health's cards that say the same (`duplicateCardsOf`) over many cards alike and over cards in Markdown whose plain text is longer than the bound on a term, which of many decks with long release links are copies of a library of as many decks (`libraryCopyTest`) and which of the library's decks they copy (`copiedTest`), a JSON-LD copy (`jsonLdOf` in `solid`) over many values of one property, a document the guest's pod on the device stores and changes (`createLocalPod` in `solid`) over many lines past the bound on a term, alike but for their end, the search of a Turtle text for its base and prefix declarations, its long IRIs and its nesting (`writeTurtle` in `solid`, and the refusal of a long IRI with dot segments in the client modules' contract tests), the shape check's report on a pod document and its check of a write (`createShaclShapeValidator` in `solid`, over an engine that answers at once) over a catalog's many links that aren't members and many dates it can't read, the longest stretch the shape check of a release holds the page for, over cards of many values each, in this process's CPU time (`createShaclShapeValidator` in `solid`), the SHACL engine's check of a graph and of each of its subjects (`createEngine` in `shacl`) over many subjects linking to a node with many types, the notes on a release's making (`makingNotesOf`) over many in one language, a draft's listing (`draftLibraryDeck`) and its release diff (`releaseDiff` and `simulateLearnerUpgrade`) over many sources, the draft as a release (`draftLibraryContent`) and a learner's upgrade to it over one wrong option that many cards name in many languages, a merge of drafts (`mergedDraft`) over many statements of one subject, the blank nodes a removal takes along (`withOnlyTheirBlankNodes` in `solid`) over many of one subject and many subjects naming one, many decks taken out of a catalog whose deck group lists many links, one of them no URL the app can write (`withoutDecks` in `solid`), the agent nodes of many authors that share a slug and a hash, alone and beside as many nodes other authors hold (`agentUrlsOf`), the agent nodes of many decks that share an author over as many counted nodes other authors hold (`agentNodesOf`, and a format update's `decksWithAgentsWithinBound`, `withDecks` and `decksSubjects` in `solid`), authors whose agent URLs are longer than any term, from a long subject or long names, at each place that keeps them (`TextMap`, `agentUrlsOf`, `deckAgents`, `withProvenance`, `deckReport`, `otherAuthorsOf`, a draft's listing, and `toDecks`, `deckSubjects` and `toLibraryDeckContent` in `solid`) and refused before anything is keyed by them (`deckToDraft`, and `withDeck`, a draft's entries, moved past the bound too, and a release assembled at a longer address, in `solid`), a catalog's decks (`toDecks` in `solid`) and a deck file's refusal (`readDeckFile`) over many decks and agents, a document's address as a server reads it (`documentKeyOf`) and whether a deck's documents are where they may be (`isDeckInPlace`) over a path segment with a long run of dots and spaces before its end, a document's cards (`toCards` in `solid`) and a release's, read and refused (`toLibraryDeckContent` in `solid`), over many cards that name one distractor in many languages, a catalog written over many licenses it no longer states (`withCatalog` in `solid`), a palette's color sets placed past many that another palette names (`withPalette` in `solid`), a deck's cards added from a release, or refused for a distractor many of them name, removed and brought to this app's format, one card's many distractors added and changed, a deck removed from a cards document another app wrote in, many decks of a catalog changed and removed at once, a deck removed beside many whose documents' addresses are longer than V8 hashes once spelled as a server reads them, catalog entries and review states brought to this app's format, review states removed, a day's answers removed, many month summaries dropped from the digest and as many receipts noted in it at once as it holds, many registrations of an instance renamed and removed in a type index, and the storages found in a profile that names a large extended profile document, against a pod in memory (`importDeck`, `applyCardChanges`, `removeDeck`, `editDecks`, `removeDecks`, `upgradeCards`, `upgradeDecks`, `upgradeReviewStates`, `applyReviewChanges`, `removeDay`, `updateDigest`, `renameInstanceRegistrations`, `removeInstanceRegistrations` and `discoverStorages` in `solid`), the receipts a visit notes in the digest it keeps (`createDigestStore`) over a digest of as many, a subject's many values set, removed or added in one call (`setIriAll`, `setStringAll`, `removeLiteralAll` and `addAll`, in the client modules' contract tests), a property's values each in a language or of a datatype of its own, read (`getTermAll` and `getLiteralAll`, in the client modules' contract tests), a card and a review state copied from another deck with many properties, with many values of one, and with many values of one each in a language or of a datatype of its own (`applyCardChanges` and `applyReviewChanges` with what they carry, in `solid`), the credential gate over as many reads as instances registered, each on a server of its own (`createOwnPodGate` in `solid`), the Studio's graph layout and routes over a deck's cards, its card History tab and the learner's card page's history over many answers that name one of a card's many wrong options, and the Studio's cut of a label (`drawnLabel`), which must not grow with the label at all, over one millions of characters long. A draft's change of the notes of its making or its contact, beside many other statements, is timed against one pass over them (`idsInUse`): it must take under six times as long, where comparing every statement by its value took many times that. The id assistant's suggestions and checks (`questionIdFor`, `questionIdBefore`, `chapterIdFor`, `stepIdFor` and `idProblem`), asked on each of many versions of a draft with many other statements that an edit of a chapter's text makes, one per keystroke, and with many ids a suggestion steps past, are timed against one pass over them too: they must take under four times as long, where gathering the taken ids for each version, or stepping past those ids again, took many times that. |
+| Application | ports | Fake ports are injected (`vi.fn` per method): the fixtures and fake ports in [fakePorts.ts](../packages/core/application/src/testing/fakePorts.ts), and `NO_PORTS` ([noPorts.ts](../packages/core/application/src/testing/noPorts.ts)), which other packages' tests spread too, for the ports a test doesn't use. Each slice is tested in its own `<feature>.test.ts`, the stores the slices share in theirs. No module mocking. |
 | UI | `UseCases` prop | Screens render with a fake `UseCases`: `makeUseCasesFake` ([useCasesFake.ts](../packages/ui/src/test/useCasesFake.ts)) makes every slice's fake ([test/fakes/](../packages/ui/src/test/fakes/)) in one object, each calling the others through it. A screen that takes a slice (the trial's) can be given that slice's fake alone. Assertions use testing-library queries. Query-dependent components get a fresh `QueryClient` (retries off). |
-| Infrastructure mappers | none needed | Pure `Dataset`/`Subject` → domain functions, fed in-memory datasets built with `datasetFrom`/`buildThing` ([datasets.ts](../packages/solid/src/testing/datasets.ts)). |
-| Infrastructure I/O shells | injected `fetch` + `vi.mock` | The app's client modules (`client/resources`, `client/rdf`, `client/session`) are mocked, or given a fake (`fakeSessionClient.ts` in `packages/solid/src/testing/`); the tests assert the shell's fetch → map → return. Only the client modules' own tests use the Solid client libraries: each runs its module's contract, in [src/testing/contract/](../packages/solid/src/testing/contract/), against Inrupt's implementation, and tests beside it what is the library's alone ([vendor-code.md](vendor-code.md#cost-of-swapping-a-vendor)). `solid-memo-client`'s tests run the same contract against its own. The contract holds both clients to reading no RDF-star in JSON-LD, which keeps the parser from holding annotated top-level nodes to the end, in time growing with their square; it stands in for a growth test there. |
-| Shapes (`packages/shacl/`, `packages/solid/src/conformance.test.ts`) | the real engine | The real `rdf-validate-shacl` over the real shapes in `ns/shapes/`: fixture documents under `packages/vocab/fixtures/` pass or fail as a table says. A record written through every descriptor, and every migration step's output, conforms (`conformance.test.ts`). Every library deck passes too, by `npm run library:check` ([deck-library.md](deck-library.md#checks)). Shape documents are read as the browser reads them, through a `fetch` that serves the repository's files at their IRIs (`shapesFetch` in [sources.ts](../packages/vocab/tooling/sources.ts), a `Response` with its `url` set). |
-| The round trip (`packages/solid/src/releaseDrafts.<n>.roundtrip.test.ts`) | the real draft adapter | Every release in `decks/` becomes a draft in a pod kept in memory, as an import makes one, is read back as the Studio opens it, and is published again at its own address (`assemble`), its triples coming back apart from what publishing sets (the format versions, its time of change), a blank node compared by what it says. Its task, `test:roundtrip`, in `npm run check`, runs again only when `decks/`, `ns/` or the package change. The releases are dealt into `ROUND_TRIP_FILES` files of about the same size, the largest first, each to the smallest file so far (`libraryReleaseShards` in `src/testing/releaseShards.ts`), whose test holds that each release is in exactly one, and that each file is there. The unit tests take three releases the same way: a course, one with blank nodes, a plain deck. |
-| The library (`packages/solid/src/libraryReleases.test.ts`) | the real library adapter | Every release in `decks/` and the index, read as the app reads them, through `createSolidDeckLibrary` over a fetch serving the repository's files at their IRIs. The index lists every deck, and each release reads with all its cards (its retired ones retired). A course's outline has every chapter and step it uses, each asking cards the app can ask (a back and at least two distractors). The library check validates the releases; this tests what the app makes of them. Its rules (`packages/domain/src/release/`) have their own tests, and a golden test, `packages/shacl/node/deckLibrary.golden.test.ts`, keeps as text what they say of published releases with faults put in. |
-| Markdown (`packages/markdown/`) | none needed | Pure functions over strings: every node in both profiles, the folds, the chunks of a step's theory, each rule for a release (`markdownProblems`), the limits at every entry point, and the cmark and commonmark.js pathological inputs at the length cap read in time linear in their length ([markdown.md](markdown.md#limits)). |
-| The docs' diagrams (`packages/site/`) | an injected `launch` | What a block must have, the settings, the keys and `checkSvg` are pure functions (`diagrams.test.ts`); `FONT_CHARS` is held to the `cmap` of the installed Fredoka file, read from its WOFF2. `drawDiagrams.test.ts` draws through a fake browser (`evaluate(fn, arg)` calls `fn(arg)` in node), a fake `mermaid` and `document.fonts`, covering the drawing page's callbacks: cache hits, a hit failing `checkSvg`, misses written under a temporary name, the font's notice in every drawing, a block Mermaid refuses at the page's line, Chromium missing when drawing is required or optional, and `DOCS_DIAGRAMS=skip`, in CI too, drawing nothing and starting no browser. One test, the only one of the real launch, draws a flowchart, a sequence diagram and a state diagram in both themes in the real Chromium with the official Mermaid (timeout 120 s); `DOCS_DIAGRAMS=skip` skips it, so the package's coverage and `npm run check` fail ([markdown.md](markdown.md#diagrams)). |
-| The docs as a site (`packages/site/`) | an injected `Io` and `draw`, a fake browser | `docsSite.test.ts` renders docs held in memory: each kind of link from the README and from a page, and that no address starts with `/`; every problem, with its file and line; escaping; the page's frame, the figure and the figure without drawings; the font's license beside the drawings and in the footer of a page with a figure; and an archive. It renders the repository's own `docs/` with a fake `draw`, each page with as many links, tables and figures as its source, so a docs edit that breaks a link fails `npm run check`. The task's inputs hold `docs/` and the Markdown at the root. `publishDocs.test.ts` runs the Vite plugin's build hook and its dev server's middleware with a fake browser ([markdown.md](markdown.md#the-docs-as-a-site)). |
+| Infrastructure mappers | none needed | Pure `Dataset`/`Subject` → domain functions, fed in-memory datasets built with `datasetFrom`/`buildThing` ([datasets.ts](../packages/adapters/solid/src/testing/datasets.ts)). |
+| Infrastructure I/O shells | injected `fetch` + `vi.mock` | The client's modules (`@solid-memo/solid-client/resources`, `/rdf`, `/session`) are mocked, or given a fake (`fakeSessionClient.ts` in `packages/adapters/solid/src/testing/`); the tests assert the shell's fetch → map → return. Only the clients' own tests use a client's libraries: `inrupt-client`'s run each module's contract, in [src/testing/contract/](../packages/adapters/solid/src/testing/contract/), against its own modules, and test beside it what is the library's alone ([vendor-code.md](vendor-code.md#cost-of-swapping-a-vendor)). `solid-memo-client`'s tests run the same contract against its own. The contract holds both clients to reading no RDF-star in JSON-LD, which keeps the parser from holding annotated top-level nodes to the end, in time growing with their square; it stands in for a growth test there. |
+| Shapes (`packages/adapters/shacl/`, `packages/adapters/solid/src/conformance.test.ts`) | the real engine | The real `rdf-validate-shacl` over the real shapes in `ns/shapes/`: fixture documents under `packages/lib/vocab/fixtures/` pass or fail as a table says. A record written through every descriptor, and every migration step's output, conforms (`conformance.test.ts`). Every library deck passes too, by `npm run library:check` ([deck-library.md](deck-library.md#checks)). Shape documents are read as the browser reads them, through a `fetch` that serves the repository's files at their IRIs (`shapesFetch` in [sources.ts](../packages/lib/vocab/tooling/sources.ts), a `Response` with its `url` set). |
+| The round trip (`packages/adapters/solid/src/releaseDrafts.<n>.roundtrip.test.ts`) | the real draft adapter | Every release in `decks/` becomes a draft in a pod kept in memory, as an import makes one, is read back as the Studio opens it, and is published again at its own address (`assemble`), its triples coming back apart from what publishing sets (the format versions, its time of change), a blank node compared by what it says. Its task, `test:roundtrip`, in `npm run check`, runs again only when `decks/`, `ns/` or the package change. The releases are dealt into `ROUND_TRIP_FILES` files of about the same size, the largest first, each to the smallest file so far (`libraryReleaseShards` in `src/testing/releaseShards.ts`), whose tests hold that each release is in exactly one (`releaseShards.library.test.ts`) and that each file is there. The task runs the other tests that read the whole library too (`*.library.test.ts`). A release whose round trip passed is skipped while its text, the code that made the trip (`solid`, the packages it depends on, `ns/`, the lockfile and the shared test setup) and `SOLID_CLIENT` are as they were: a round trip reads the release alone. The keys are files in `~/.cache/solid-memo/round-trip/` ([releaseCache.ts](../packages/adapters/shacl/node/releaseCache.ts)); deleting the folder runs every round trip again. The unit tests take three releases the same way: a course, one with blank nodes, a plain deck. |
+| The pod snapshots (`packages/adapters/solid/src/podSnapshots.roundtrip.test.ts`) | the real adapters, wired as the app wires them (`wiredApp`) | One scenario (`src/testing/podScenario.ts`) writes a pod through the use cases, the same every time: a fixed clock, ids counted from one, in UTC. It holds every kind of data, each with every term its shape names. What it writes equals the newest snapshot in `packages/lib/vocab/fixtures/pods/`, or is the next one, written with `-u` and committed. For each snapshot, the app reads every value of its `<n>.records.json`, and saving what it read back leaves each document as it was, the digest aside. `semver-public-api-declaration/frozen/pods.txt` holds each file's hash ([releasing.md](releasing.md#what-never-changes)). It runs in `test:roundtrip`. |
+| The pod exchange (`packages/adapters/solid/src/testing/podExchange.ts`, run by `scripts/exchangePods.ts`) | the real adapters, in two checkouts | A release writes the scenario's pod, this checkout uses it as a learner would the day after (`usePod`) and loses nothing it said of a subject, then the release reads it, each value as this checkout read it, and saves it back, no save refused and each document as it was. The runner ships with each release, so its steps, its two variables and its three files keep their names. Not part of `npm run check`: CI's `library` job runs it. |
+| What a write keeps (`packages/adapters/solid/src/writes.preserve.test.ts`) | the real adapters, wired as the app wires them (`wiredApp` in `src/testing/wiredApp.ts`) | A pod in memory is built through the use cases, so it holds every kind of data the app writes, with a guest's study beside it. It is then seeded with what a later version of the app may add ([vocab.md](vocab.md#versioning-policy), `src/testing/laterData.ts`): a term outside every shape on each subject, a subject of a new class in each document, and a review state of a new scheduler beside each state. A color set, whose shape is closed, and the digest's subjects, which are worked out anew, get no term. A table has a row per use case, typed over `UseCases`, so a use case without a row fails the typecheck. Each row runs its use case on a copy of the pod. After every request that writes, and at the end, each seed is still in its document, or the row says why not: the use case removes the subject, moves it (the seed is then at the new address) or copies it (the copy has the seed too). A subject of a later version's is never changed. The same file lists every kind of data as its own or worked out from other data, typed over the shapes' names, and each kind that is worked out has a case: the source is changed as a writer that knows nothing of it would, and the app reads the source again, not what was worked out. |
+| The library (`packages/adapters/solid/src/libraryReleases.library.test.ts`) | the real library adapter | Every release in `decks/` and the index, read as the app reads them, in the round trip's task, through `createSolidDeckLibrary` over a fetch serving the repository's files at their IRIs. The index lists every deck, and each release reads with all its cards (its retired ones retired). A course's outline has every chapter and step it uses, each asking cards the app can ask (a back and at least two distractors). The library check validates the releases; this tests what the app makes of them. Its rules (`packages/core/domain/src/release/`) have their own tests, and a golden test, `packages/adapters/shacl/node/deckLibrary.golden.test.ts`, keeps as text what they say of published releases with faults put in. |
+| Markdown (`packages/lib/markdown/`) | none needed | Pure functions over strings: every node in both profiles, the folds, the chunks of a step's theory, each rule for a release (`markdownProblems`), the limits at every entry point, and the cmark and commonmark.js pathological inputs at the length cap read in time linear in their length, and the costliest shapes the work budget lets through within a small multiple of text like a course's step of the same length ([markdown.md](markdown.md#limits)). |
+| The docs' diagrams (`packages/build-tools/`) | an injected `launch` | What a block must have, the settings, the keys and `checkSvg` are pure functions (`diagrams.test.ts`); `FONT_CHARS` is held to the `cmap` of the installed Fredoka file, read from its WOFF2. `drawDiagrams.test.ts` draws through a fake browser (`evaluate(fn, arg)` calls `fn(arg)` in node), a fake `mermaid` and `document.fonts`, covering the drawing page's callbacks: cache hits, a hit failing `checkSvg`, misses written under a temporary name, the font's notice in every drawing, a block Mermaid refuses at the page's line, Chromium missing when drawing is required or optional, and `DOCS_DIAGRAMS=skip`, in CI too, drawing nothing and starting no browser. One test, the only one of the real launch, draws a flowchart, a sequence diagram and a state diagram in both themes in the real Chromium with the official Mermaid (timeout 120 s); `DOCS_DIAGRAMS=skip` skips it, so the package's coverage and `npm run check` fail ([markdown.md](markdown.md#diagrams)). |
+| The docs as a site (`packages/build-tools/`) | an injected `Io` and `draw`, a fake browser | `docsSite.test.ts` renders docs held in memory: each kind of link from the README and from a page, and that no address starts with `/`; every problem, with its file and line; escaping; the page's frame, the figure and the figure without drawings; the font's license beside the drawings and in the footer of a page with a figure; and an archive. It renders the repository's own `docs/` with a fake `draw`, each page with as many links, tables and figures as its source, so a docs edit that breaks a link fails `npm run check`. The task's inputs hold `docs/` and the Markdown at the root. `publishDocs.test.ts` runs the Vite plugin's build hook and its dev server's middleware with a fake browser ([markdown.md](markdown.md#the-docs-as-a-site)). |
 | A release's docs as an archive (`scripts/docsArchive.ts`) | an injected `Io` and `draw` | `docsArchive.test.ts` packs the repository's own `docs/` with the system's `tar` and a `draw` like `drawDiagrams`, then lists and unpacks the archive: every entry under `docs/`, in order, the font's license among them, every drawing safe (`checkSvg`) with the font's notice. A page links the release's tag and the latest docs at the site's origin (read from `CNAME`, as the site's build does), and is never indexed. Nothing is written when the diagrams weren't drawn, a drawing is unsafe or lacks the notice, or the docs have problems. The script's own `draw` is held to drawing in Chromium under `DOCS_DIAGRAMS=skip` too, and its repository address to `apps/web`'s `.env` files, as the site's build reads it ([deployment.md](deployment.md#a-releases-docs-as-an-archive)). |
 | The version a deployed site states (`scripts/siteVersion.ts`) | an injected `Io`: the site's files in memory, the repository's version | `siteVersion.test.ts` gives a built site the repository's version: the app's page and every page of the docs state it, and nothing else changes. A page that states none is named, and nothing is written; a site not built, a version that isn't `X.Y.Z` or a call without one folder is refused. `withSiteVersion` (`config.test.ts`) and `withDocsVersion` (`docsSite.test.ts`) make a page the one a build at the new version writes. |
-| The built site (`apps/web/src/build.test.ts`) | Vite's build API | Builds the site as `vite build` does, without writing it. The bundle has no HTML sink but Preact's own. The [Studio](studio.md) is a chunk loaded only lazily, with its messages in English. Each other language's messages are a chunk the page fetches only when it speaks that language ([i18n.md](i18n.md#loading-a-language)). What the page loads up front (its entry and the chunks that imports) is at most `UP_FRONT_BUDGET_KB` of gzipped JavaScript, a ceiling with wide room over what it weighs: it catches a large part, such as the Studio or another language's messages, coming up front, not a small change's growth. The budget rose from 600 to 610 for the Studio graph's messages in each language, to 620 for the palettes, the text sizes and preferences format 6 (which the preferences' screen and the first instance read need), to 630 for the palette editor, its messages in each language and the built-in palettes' colors it starts from, and to 640 for the cram of the leeches and its messages in each language. It fell to 420 when the other languages' messages stopped coming up front, and to 405 when the Studio's messages moved to its chunk. It rose to 407 for the limits on what a release, a deck file and the deck groups take in, to 408 for the check of the identity provider's issuer, to 409 for the check of the terms a JSON-LD context defines, and to 414 for n3 2.13, whose store, lexer and parser grew. It rose to 500 so that small changes don't each have to raise it. Past the budget, the test names the largest modules; a change that needs the weight raises the budget, saying why. Up front, each package comes once, from one folder of `node_modules`. The root `package.json` lists `readable-stream` 4, which n3, jsonld-streaming-parser and rdf-dataset-ext need: without it, npm puts `readable-stream` 2, which some development tools need, at the top of `node_modules`, and a copy of 4 beside each of the three, and the page would bundle each copy. The page's Content Security Policy must still let its inline script run ([markdown.md](markdown.md#safety)). Of the published docs, it checks a page per `docs/*.md`: the docs' policy before anything it loads, no script, style or event handler, one heading of level 1, a title, a description, its canonical address, ids of its own, `docs.css` its one stylesheet; no address from the site's root or to a Markdown file; every link to a heading, page or file of the site, a file or folder of the repository at the commit built, or an http(s) address; a figure per Mermaid block, its light and dark drawings safe (`checkSvg`) with the font's notice, and the font's license beside them; a sitemap of every page; and every address `publiccode.yml` names on the site's domain, its `documentation` among them, served. It draws in the real Chromium; under `DOCS_DIAGRAMS=skip` it checks that every figure shows its source, and draws nothing. The task's inputs hold `docs/`, `ns/`, `decks/`, `CNAME`, the root's `package.json`, `publiccode.yml`, and the Markdown at the root. |
-| Generated code | drift test | `packages/vocab/tooling/generate.test.ts` renders the generators' output and compares it with the committed files; generated modules are data only, so importing them covers them (`packages/vocab/src/generated.test.ts`). |
+| The built site (`apps/web/src/build.test.ts`) | Vite's build API | Builds the site as `vite build` does, without writing it. The bundle has no HTML sink but Preact's own. The [Studio](studio.md) is a chunk loaded only lazily, with its messages in English. Each other language's messages are a chunk the page fetches only when it speaks that language ([i18n.md](i18n.md#loading-a-language)). What the page loads up front (its entry and the chunks that imports) is at most `UP_FRONT_BUDGET_KB` of gzipped JavaScript, a ceiling with wide room over what it weighs: it catches a large part, such as the Studio or another language's messages, coming up front, not a small change's growth. The budget rose from 600 to 610 for the Studio graph's messages in each language, to 620 for the palettes, the text sizes and preferences format 6 (which the preferences' screen and the first instance read need), to 630 for the palette editor, its messages in each language and the built-in palettes' colors it starts from, and to 640 for the cram of the leeches and its messages in each language. It fell to 420 when the other languages' messages stopped coming up front, and to 405 when the Studio's messages moved to its chunk. It rose to 407 for the limits on what a release, a deck file and the deck groups take in, to 408 for the check of the identity provider's issuer, to 409 for the check of the terms a JSON-LD context defines, and to 414 for n3 2.13, whose store, lexer and parser grew. It rose to 500 so that small changes don't each have to raise it, and to 550 when those changes had used that room up. Past the budget, the test names the largest modules; a change that needs the weight raises the budget, saying why. Up front, each package comes once, from one folder of `node_modules`. The root `package.json` lists `readable-stream` 4, which n3, jsonld-streaming-parser and rdf-dataset-ext need: without it, npm puts `readable-stream` 2, which some development tools need, at the top of `node_modules`, and a copy of 4 beside each of the three, and the page would bundle each copy. The page's Content Security Policy must still let its inline script run ([markdown.md](markdown.md#safety)). Of the published docs, it checks a page per `docs/*.md`: the docs' policy before anything it loads, no script, style or event handler, one heading of level 1, a title, a description, its canonical address, ids of its own, `docs.css` its one stylesheet; no address from the site's root or to a Markdown file; every link to a heading, page or file of the site, a file or folder of the repository at the commit built, or an http(s) address; a figure per Mermaid block, its light and dark drawings safe (`checkSvg`) with the font's notice, and the font's license beside them; a sitemap of every page; and every address `publiccode.yml` names on the site's domain, its `documentation` among them, served. It draws in the real Chromium; under `DOCS_DIAGRAMS=skip` it checks that every figure shows its source, and draws nothing. The task's inputs hold `docs/`, `ns/`, `decks/`, `CNAME`, the root's `package.json`, `publiccode.yml`, and the Markdown at the root. |
+| Generated code | drift test | `packages/lib/vocab/tooling/generate.test.ts` renders the generators' output and compares it with the committed files; generated modules are data only, so importing them covers them (`packages/lib/vocab/src/generated.test.ts`). |
 | End to end | real Solid servers | `e2e/pod/` wires the real use cases and Solid adapters as `createAppUseCases` does, over a fetch that records every request, against Community Solid Server 7 and 6 and node-solid-server 6 and 5. |
+| UI stories (`packages/ui/src/**/*.stories.tsx`) | `UseCases` prop, in the Storybook's frame | [stories.test.tsx](../packages/ui/src/stories.test.tsx) draws every story with its fakes, as the Storybook draws it, and runs its `play`; a component's file without stories fails it ([storybook.md](storybook.md#stories-are-tests)). |
 | User journeys | the built app in a browser | `e2e/journeys/` drives the app through whole journeys ([User journeys](#user-journeys)). |
 
 ```mermaid
@@ -1449,11 +1586,29 @@ graph LR
   files of about the same time, by what they test, their shared setup
   in `src/testing/`. The deck repository's growth tests are
   `solidDeckRepository.<what>.growth.test.ts`, over
-  `packages/solid/src/testing/deckWrites.ts`. The round trip of the
+  `packages/adapters/solid/src/testing/deckWrites.ts`.
+- A file of growth tests whose setup takes long is
+  `<subject>.growth.test.ts`, with nothing but growth tests: `test`
+  leaves those files out, and their task, `test:growth`, runs them
+  without coverage, in `npm run check` and in CI's `growth` job. What
+  is reached only by them is reached by a test of `test` too, so each
+  package's coverage holds without them. The growth tests in other
+  test files run in `test`, as they are quick. The round trip of the
   library's releases is `releaseDrafts.<n>.roundtrip.test.ts`
   ([Strategy per layer](#strategy-per-layer)).
+- `solid`'s unit tests read only the library's decks that
+  `LIBRARY_DECKS` lists
+  ([libraryDecks.ts](../packages/adapters/solid/src/testing/libraryDecks.ts)),
+  and the index as `npm run library:index` would make it for those decks
+  alone. `solid#test`'s inputs name those decks' folders, not all of
+  `decks/`, so a new deck, or a new release of another, doesn't run
+  them again. A setup file guards node's file reads: a test that reads
+  another deck, or lists `decks/`, fails, and a test of the list holds
+  it to the inputs in `turbo.json`. A test that reads the whole
+  library is `<subject>.library.test.ts`, which runs in the round
+  trip's task, `test:roundtrip`.
 - Test files follow the same import boundaries as their subject
-  ([boundaries.md](boundaries.md)); `packages/shacl/src/testing/turtle.ts`
+  ([boundaries.md](boundaries.md)); `packages/adapters/shacl/src/testing/turtle.ts`
   parses Turtle through `src/turtleDocument.ts` for the SHACL tests.
 - Node tooling tests may read the repository's `ns/` and `decks/`
   (through `NS_ROOT` and `DECKS_ROOT`) and the vocab package's `vendor/`

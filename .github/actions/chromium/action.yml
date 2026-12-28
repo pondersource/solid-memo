@@ -6,7 +6,7 @@
 # diagrams in (docs/markdown.md), for a job that runs npm run check,
 # builds the site or archives a release's docs (npm run docs:archive):
 # from GitHub's cache, under the version of `playwright`
-# (packages/site/package.json), which fixes the browser's build. The
+# (packages/build-tools/package.json), which fixes the browser's build. The
 # system libraries it needs come from playwright-deps, from GitHub's
 # cache too. Run it after npm ci, which installs that version.
 #
@@ -19,8 +19,8 @@
 # saved. A
 # job that holds a secret, attests what it makes or builds the site
 # that is deployed uses that
-# (release.yml's release job, ci.yml's site job, deploy.yml's build job;
-# release.yml's docs job, which checks out a tag, installs them with a
+# (release.yml's prepare job, ci.yml's site job, deploy.yml's build job;
+# release.yml's docs-render job, which checks out a tag, installs them with a
 # step of its own): any
 # job on main can write main's cache entries, so what a job restores
 # from them is only as trustworthy as the least trusted of those jobs.

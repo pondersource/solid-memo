@@ -9,10 +9,10 @@ studies by FSRS-6 ([srs.md](srs.md#which-scheduler-an-instance-is-on)).
 
 ## A pod in the browser
 
-[localPod.ts](../packages/solid/src/localPod.ts) serves each guest a
+[localPod.ts](../packages/adapters/solid/src/localPod.ts) serves each guest a
 small Solid pod as a `fetch`, which the app's Solid adapters use as they
 do a server. A router
-([routedFetch.ts](../packages/solid/src/routedFetch.ts)) sends each
+([routedFetch.ts](../packages/adapters/solid/src/routedFetch.ts)) sends each
 request to the guest's pod or to the network, by URL, after the pod
 fence and the write fence
 ([boundaries.md](boundaries.md#the-pod-fence)).
@@ -28,7 +28,7 @@ graph LR
 ```
 
 - **Origin:** `https://guest.solid-memo.invalid/` (`GUEST_ORIGIN` in
-  [domain/guest.ts](../packages/domain/src/guest.ts)). The reserved
+  [domain/guest.ts](../packages/core/domain/src/guest.ts)). The reserved
   `.invalid` domain never resolves: a guest URL slipping past the
   router fails instead of reaching anyone.
 - **WebID:** `…/profile/card#me`, written when the guest starts
@@ -45,10 +45,10 @@ graph LR
   catalog is in the guest's pod names documents only there, and a deck
   of any other instance that names one there can't be used
   (`isDeckInPlace` in
-  [domain/deckAddress.ts](../packages/domain/src/deckAddress.ts),
+  [domain/deckAddress.ts](../packages/core/domain/src/deckAddress.ts),
   `deckGone`). A read as no one never goes to the guest's pod.
 - **Storage:** the `ResourceStore` port. In the browser it's
-  [indexedDbResourceStore.ts](../packages/browser/src/indexedDbResourceStore.ts),
+  [indexedDbResourceStore.ts](../packages/adapters/browser/src/indexedDbResourceStore.ts),
   so the study survives the login redirect. Without IndexedDB, an
   in-memory store keeps it for the current page only. It's the one
   place pod data lives in browser storage, and only a guest's.
@@ -62,7 +62,9 @@ guest pod exists in this browser.
 A link to a library deck, `#/try?deck=…`, is for anyone and doesn't
 wait for "Try it without logging in": without a session, the app starts
 a guest's study as that button does and opens the deck there
-([routing.md](routing.md#a-link-to-a-library-deck)). A browser with a
+([routing.md](routing.md#a-link-to-a-library-deck)). So does a link to
+a release published outside the library, `#/try?url=…`, which opens it
+to add ([routing.md](routing.md#a-link-to-a-release)). A browser with a
 guest pod goes on with it (`restoreSession` returns the guest's
 session), and the deck opens in the guest's instance. A logged-in
 user's opens it in their own. A guest's study that can't start leaves the
@@ -158,14 +160,37 @@ It runs these steps:
    fence keeps the guest's instance read-only meanwhile. The whole
    instance, answer log included, is checked against the shapes.
    Nothing is added from a study that doesn't fully conform
-   (`guestStudyInvalid`), or that has a subject a newer app version
-   wrote (`guestStudyTooNew`). Nor from a study with deck groups when a
-   newer version wrote the instance's
+   (`guestStudyInvalid`), or that a newer app version wrote
+   (`guestStudyTooNew`). Such a study has a subject in a newer format,
+   or a document that uses a term of the vocabulary this version
+   doesn't know (`namesLaterTerm`) where only a term goes. That's a
+   property, a subject's class, or the value of a property whose
+   values are concepts (`rdfs:range skos:Concept`, such as
+   `sm:scheduler`). An IRI of the vocabulary as the value of any other
+   property, such as a card's `dcterms:subject`, is a resource like any
+   other and doesn't count. Adding writes what this version reads of
+   each deck, so what a later one said beside it would be left behind,
+   and go with the guest's study. A draft's documents aren't asked: a
+   draft is copied with what this version reads of it, which keeps
+   statements in terms it doesn't know, as a draft made from a release
+   keeps what the release states. Nor from a study with deck groups
+   when a newer version wrote the instance's
    [arrangement](data-model.md#deck-groups) (`deckTreeTooNew`), refused
    before any deck is written. Nor when the kept decks, but any an
    earlier run added, would give the instance more decks than its
    catalog is read with (`guestMergeTooManyDecks`,
-   [data-model.md](data-model.md#the-catalog)).
+   [data-model.md](data-model.md#the-catalog)). Nor when the guest's
+   groups would give its arrangement more groups than it's read with
+   (`catalogFull`). Nor when a draft's copy, under the longest name it
+   may take in the instance, would hold an IRI longer than a term may
+   be (`draftCopyTooLong`, which names the draft). A draft's IRIs grow
+   with the instance's address, which is longer than the guest's. Nor
+   when a draft names an IRI its copy couldn't be written with as it
+   is (`draftCopyUnwritable`, which names the draft too). Nor
+   when the drafts would give the instance's drafts more documents
+   than are read together (`draftTooManyDocuments`). A draft an earlier
+   run copied, unchanged since, isn't asked again; with no draft left
+   to copy, the instance's drafts aren't read.
 2. **decks:** each kept deck becomes a new deck of the instance, in the
    guest's order ([data-model.md](data-model.md#decks-and-cards)):
    - a new id (`deck-<uuid>`), with its cards and reviews documents
@@ -176,7 +201,12 @@ It runs these steps:
      creation time. So are the release it came from
      (`prov:wasDerivedFrom`) and, for a course's deck, its
      `schema:Course` type and completed chapters
-     (`sm:completedChapter`);
+     (`sm:completedChapter`). An author's name comes from a release,
+     and its agent node fit under the guest's short catalog address.
+     An author whose node in the instance's catalog could be longer
+     than a term may be, with the hash and count a node may take
+     after its name, is left out, as a card that doesn't fit is
+     (`authorFitsDeck`);
    - its cards keep their fragment ids, distractors and creation
      times, written in this app's format, the document saying it's
      part of the deck. Its review states keep their SM-2 fields and
@@ -184,10 +214,12 @@ It runs these steps:
      FSRS-6 states come as they are;
    - a card's id, or a distractor's, comes from a release and may fit
      under the guest's short address but not under the new deck's. A
-     card whose IRI there, or the longest its review states take
-     (`#<id>@back-to-front@fsrs6`), would be longer than a term may be
-     is left out, with its review states and its answers: it could be
-     neither written nor studied there (`cardFitsDeck`). Such a
+     card whose IRI there would be longer than a term may be is left
+     out, with its review states and its answers: it could be neither
+     written nor studied there (`cardFitsDeck`). A review state whose
+     name after its card (`#<id>@back-to-front@fsrs6` the longest)
+     would be too long is written at a short subject of its own, which
+     names its card, and the card is kept. Such a
      distractor is left out, not the card (`movedCard`). A course still
      asks the card with its release's options, which it reads from the
      release;
@@ -206,8 +238,9 @@ It runs these steps:
      added to the instance's log for its month, insert-only, unread
      (`appendAll`, one PATCH per month, more where one would pass 64
      KiB). Its deck, card and chosen wrong option are named in the new
-     deck's documents, by the same fragment ids; a chosen wrong option
-     whose IRI would be too long there is left out, not the answer. Its
+     deck's documents, by the same fragment ids. A chosen wrong option
+     whose IRI would be too long there, or whose id is longer than 256
+     characters, is left out, not the answer. Its
      grade, intervals and response times stay as given. Its id is the
      guest's followed by the new deck's
      (`answer-<time>-<random>-deck-<uuid>`). Answers of a deck the guest
@@ -253,11 +286,15 @@ entry and, unless the failure was in adding them, answers. The only
 other writes are the groups, after **arrange**, the drafts reported
 copied (`copied`), each whole, and any unnamed deck document whose
 deletion failed. The user is told which decks and drafts (under their
-names there) are in the instance.
+names there) are in the instance. A text or address too long that
+stops the merge once part of the study is added names the deck
+(`guestDeckTooLong`) or the draft (`draftCopyTooLong`,
+`draftCopyUnwritable`), so it can be left out or deleted.
 
 Trying again adds what isn't there yet. As each deck is added, and
 before each group is, this browser's update journal notes
-(`GuestMergeNote`) the new deck or group and what it was made from:
+(`GuestMergeNote`) the new deck or group and a SHA-256 digest of what
+it was made from:
 
 - for a deck, the guest's catalog entry and the versions of the guest's
   documents it was read at;
@@ -283,9 +320,22 @@ On the next run:
   links, isn't copied again; otherwise it's copied anew, under the next
   free name.
 
-A merge that deletes the guest's study forgets the notes. A discarded
-study's notes stay, matching no later guest's decks, which have new
-URLs.
+A digest keeps a note small, however much a deck's entry holds. A note
+an earlier version kept, holding what the deck or group was made from
+whole, is rewritten as its digest as the app starts, before anyone signs
+in, so a run it noted is still found.
+
+A merge that deletes the guest's study forgets the notes. So does
+discarding the guest's study, and looking for one when the guest's pod
+is gone. Looking for a guest's study also forgets the notes of a
+guest's instance no longer in the pod, and a merge first forgets those
+of a deck, group or draft the study no longer holds. A move's entry is
+left as it is.
+
+The journal keeps no entry, key and value together, longer than 65,536
+characters. One longer isn't written, and the source's earlier entry
+goes. An entry that long that an earlier version kept, and that isn't a
+note it can rewrite short, is dropped as the app starts.
 
 ### As a new instance
 
@@ -299,7 +349,11 @@ instance goes). It runs these steps:
    ([data-model.md](data-model.md)). List the guest's instance, without
    the digest (this browser's), refused past the same bounds as above
    (`guestStudyTooLarge`). Check the target is free, then create it.
-   Answers waiting to be logged go to the guest's log first. Deleting a
+   Answers waiting to be logged go to the guest's log first. Refuse,
+   before anything is written, a deck with an author whose agent node
+   would be longer than a term may be under the target
+   (`guestDeckTooLong`), or a draft whose copy would hold such an IRI
+   (`draftCopyTooLong`). Each names the deck or draft. Deleting a
    copy that failed half-way walks it within the same bounds.
 2. **copy:** copy each resource with every IRI under the guest's
    instance moved under the target, and the guest's WebID renamed to the

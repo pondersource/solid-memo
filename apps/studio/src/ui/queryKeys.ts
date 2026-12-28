@@ -17,13 +17,20 @@ export const queryKeys = {
 
   /** The library's newer releases of an instance's copies: under decks, so whatever refreshes them refreshes it too. */
   libraryUpdates: (instanceUrl: string) => [...sharedKeys.decks(instanceUrl), "libraryUpdates"],
-  /** A deck's health, as of its cards document: under the instance's check (validation), so checking it again checks the deck. */
+  /** A deck's health, as of its cards document: under the instance's checks (validation), so checking the instance again checks the deck. */
   deckHealth: (instanceUrl: string, deckUrl: string, cardsDocumentUrl: string) => [
     ...sharedKeys.validation(instanceUrl),
     "deck",
     deckUrl,
     cardsDocumentUrl,
   ],
+  /**
+   * A deck's cards, as Home's table reads them in turns (listCardsInTurn):
+   * under cards, so whatever refreshes a deck's cards refreshes it too,
+   * yet apart from them, so a screen of one deck never waits for a read
+   * still waiting its turn.
+   */
+  deckTableCards: (cardsDocumentUrl: string) => [...sharedKeys.cards(cardsDocumentUrl), "inTurn"],
   /** An instance's catalog, as its about screen edits it. */
   catalog: (instanceUrl: string) => ["catalog", instanceUrl],
   /** An instance's answer log. */
@@ -44,6 +51,8 @@ export const queryKeys = {
   releaseDraft: (draftUrl: string) => ["releaseDraft", draftUrl],
   /** The mutation key of a draft's writes, whichever screen made them. */
   releaseDraftWrites: (draftUrl: string) => ["editReleaseDraft", draftUrl],
+  /** Every rules' check of a draft (releaseCheck), of any draft, policy and version. */
+  releaseChecks: () => ["releaseCheck"],
   /** The rules' check of one version (revision) of a draft for a policy. */
   releaseCheck: (draftUrl: string | undefined, policy: CheckPolicy, revision: number) => [
     "releaseCheck",

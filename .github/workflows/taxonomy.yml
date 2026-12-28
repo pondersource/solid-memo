@@ -60,8 +60,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
+      # The script's errors can quote the taxonomy's answer, so the step
+      # stops reading commands as the update job's steps do (see there).
+      # Only the script's stdout goes through tee to the step's outputs.
       - id: check
-        run: python3 scripts/taxonomy_deck.py --check | tee -a "$GITHUB_OUTPUT"
+        run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          python3 scripts/taxonomy_deck.py --check | tee -a "$GITHUB_OUTPUT"
       - id: open
         env:
           GH_TOKEN: ${{ github.token }}
@@ -110,40 +117,70 @@ jobs:
       # from the taxonomy versions it records, or the script, the Python it
       # runs on or a published taxonomy version has changed, and the next
       # version would say what it should not.
-      - run: python3 scripts/taxonomy_deck.py --verify --cache-dir ~/.cache/taxonomy
-      - run: >-
-          python3 scripts/taxonomy_deck.py --to "$NEWEST" --cache-dir ~/.cache/taxonomy
-          --notes-file "$RUNNER_TEMP/notes.txt"
+      # The script prints the taxonomy's names into the log, where the
+      # runner would read a line that starts with `::`, or holds `##[`, as
+      # a workflow command, so each step that prints them stops reading
+      # commands while it runs, with a token of the run's that no name can
+      # know. The token goes on a line of its own, as the last output may
+      # end mid-line. The steps below that format and check the new
+      # version print its text too.
+      - run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          python3 scripts/taxonomy_deck.py --verify --cache-dir ~/.cache/taxonomy
+      - run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          python3 scripts/taxonomy_deck.py --to "$NEWEST" --cache-dir ~/.cache/taxonomy \
+            --notes-file "$RUNNER_TEMP/notes.txt"
 
       # The checks of CI's library and crosscheck jobs; the pull request
       # then runs all of CI.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run format:turtle
-      - run: npm run library
-      - run: npm run library:check -- --base HEAD
+      - run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          npm run format:turtle
+      - run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          npm run library
+      - run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          npm run library:check -- --base HEAD
       - run: pip install --require-hashes -r "$GITHUB_WORKSPACE/scripts/requirements-ci.txt"
         working-directory: ${{ runner.temp }}
-      - run: python scripts/shacl_crosscheck.py
+      - run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          python scripts/shacl_crosscheck.py
 
-      # The new version and the index, the only files a new version
-      # changes, with its notes. Anything else changed in decks/ stops the
-      # run, rather than being left out of the pull request unseen.
+      # The new version, the only file a new version changes, with its
+      # notes: the index is made from the releases, and git ignores it
+      # (docs/deck-library.md#the-index). Anything else changed in decks/
+      # stops the run, rather than being left out of the pull request
+      # unseen.
       - name: The files to publish
         run: |
           version="decks/swedish-labour-market-taxonomy-occupation-names/v$NEXT.ttl"
           changed="$(git add --intent-to-add decks && git diff --name-only -- decks | sort)"
-          expected="$(printf '%s\n' decks/index.ttl "$version" | sort)"
-          if [ "$changed" != "$expected" ]; then
-            echo "::error::The new version changed other files in decks/ than $version and decks/index.ttl:"
+          if [ "$changed" != "$version" ]; then
+            echo "::error::The new version changed other files in decks/ than $version:"
             echo "$changed"
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/deck/$(dirname "$version")"
-          cp decks/index.ttl "$RUNNER_TEMP/deck/decks/index.ttl"
           cp "$version" "$RUNNER_TEMP/deck/$version"
           cp "$RUNNER_TEMP/notes.txt" "$RUNNER_TEMP/deck/notes.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -182,9 +219,8 @@ jobs:
         with:
           name: taxonomy-deck
           path: ${{ runner.temp }}/deck
-      # The artifact holds the new version, the index and the notes, as
-      # plain files, and nothing else; the version is new and the index
-      # is there already. Only those two files are staged.
+      # The artifact holds the new version and the notes, as plain files,
+      # and nothing else; the version is new. Only it is staged.
       - name: The artifact holds only the new version
         run: |
           if ! [[ "$NEWEST" =~ ^[0-9]+$ && "$NEXT" =~ ^[0-9]+$ ]]; then
@@ -193,13 +229,13 @@ jobs:
           fi
           version="decks/swedish-labour-market-taxonomy-occupation-names/v$NEXT.ttl"
           found="$(cd "$RUNNER_TEMP/deck" && find . -mindepth 1 ! -type d | sort)"
-          expected="$(printf './%s\n' decks/index.ttl "$version" notes.txt | sort)"
+          expected="$(printf './%s\n' "$version" notes.txt | sort)"
           if [ "$found" != "$expected" ]; then
-            echo "::error::The artifact holds other files than $version, decks/index.ttl and notes.txt:"
+            echo "::error::The artifact holds other files than $version and notes.txt:"
             echo "$found"
             exit 1
           fi
-          for file in decks/index.ttl "$version" notes.txt; do
+          for file in "$version" notes.txt; do
             if [ -L "$RUNNER_TEMP/deck/$file" ] || ! [ -f "$RUNNER_TEMP/deck/$file" ]; then
               echo "::error::$file in the artifact is not a plain file."
               exit 1
@@ -216,23 +252,22 @@ jobs:
             echo "::error::The artifact's notes.txt is not the version notes the script writes."
             exit 1
           fi
-          if [ -e "$version" ] || ! [ -f decks/index.ttl ] || [ -L decks/index.ttl ]; then
-            echo "::error::$version exists already, or decks/index.ttl does not."
+          if [ -e "$version" ]; then
+            echo "::error::$version exists already."
             exit 1
           fi
-          cp "$RUNNER_TEMP/deck/decks/index.ttl" decks/index.ttl
           cp "$RUNNER_TEMP/deck/$version" "$version"
-          git add -- decks/index.ttl "$version"
+          git add -- "$version"
           status="$(git status --porcelain --untracked-files=all)"
-          if [ "$status" != "$(printf 'M  decks/index.ttl\nA  %s' "$version")" ]; then
-            echo "::error::Other files than $version and decks/index.ttl changed:"
+          if [ "$status" != "A  $version" ]; then
+            echo "::error::Other files than $version changed:"
             echo "$status"
             exit 1
           fi
 
       # The token lasts an hour.
       - id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.LABOUR_MARKET_DECK_CLIENT_ID }}
           private-key: ${{ secrets.LABOUR_MARKET_DECK_PRIVATE_KEY }}

@@ -10,6 +10,7 @@ import {
   MENU_EDGE,
   MENU_GAP,
   MenuCheckbox,
+  MenuExternalLink,
   MenuGroup,
   MenuItem,
   MenuLink,
@@ -320,6 +321,60 @@ describe("ActionsMenu", () => {
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(button).toHaveFocus();
     vi.restoreAllMocks();
+  });
+});
+
+describe("MenuExternalLink", () => {
+  function renderOpen(url: string) {
+    render(
+      <ActionsMenu
+        label="Menu"
+        text="Menu"
+        buttonClass="masthead-menu"
+        open
+        onOpen={() => undefined}
+        onClose={() => undefined}
+      >
+        <MenuExternalLink url={url}>Open in your Pod</MenuExternalLink>
+        <MenuItem onSelect={() => undefined}>Log out</MenuItem>
+      </ActionsMenu>,
+    );
+  }
+
+  it("opens a web address in a new tab, and says so", () => {
+    renderOpen("https://pod.example/solid-memo/main/");
+    const link = item("Open in your Pod (opens in a new tab)");
+    expect(link).toHaveAttribute("href", "https://pod.example/solid-memo/main/");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("closes the menu as it is followed", () => {
+    const onClose = vi.fn();
+    render(
+      <ActionsMenu
+        label="Menu"
+        text="Menu"
+        buttonClass="masthead-menu"
+        open
+        onOpen={() => undefined}
+        onClose={onClose}
+      >
+        <MenuExternalLink url="https://pod.example/">Open in your Pod</MenuExternalLink>
+      </ActionsMenu>,
+    );
+    fireEvent.click(item("Open in your Pod (opens in a new tab)"));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["not a web address", "javascript:alert(1)"],
+    ["a mail address", "mailto:alice@example.org"],
+    ["one with a user name before its host", "https://evil@pod.example/"],
+  ])("makes no item of %s", (_, url) => {
+    renderOpen(url);
+    expect(screen.getAllByRole("menuitem").map((each) => each.textContent)).toEqual(["Log out"]);
   });
 });
 

@@ -45,11 +45,12 @@ export function useChooseLocale(): {
 
 /**
  * The languages the app speaks, as a list of their names behind a globe,
- * the one spoken now chosen: a list, not a flag per language, since a
- * language is not a country's and the masthead has room for only so many.
+ * the one chosen last selected, while its messages load too: a list, not
+ * a flag per language, since a language is not a country's and the
+ * masthead has room for only so many.
  */
 export function LanguageSelector() {
-  const { locale, t } = useI18n();
+  const { choice, t } = useI18n();
   const { choose, failure } = useChooseLocale();
   return (
     <>
@@ -57,7 +58,7 @@ export function LanguageSelector() {
         <GlobeIcon />
         <select
           aria-label={t("language.label")}
-          value={locale}
+          value={choice}
           // The options are LOCALES, so the value chosen is one.
           onInput={(event) => choose(event.currentTarget.value as Locale)}
         >

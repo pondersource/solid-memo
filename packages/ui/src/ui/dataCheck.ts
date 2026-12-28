@@ -12,10 +12,14 @@ import {
 import {
   arrangementSetAside,
   deckSetAside,
+  holdOf,
+  type CheckState,
+  type HoldReason,
+  type HoldTarget,
   type UnclaimedDeck,
   type ValidationReport,
 } from "@solid-memo/domain/validation";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /** What the check of an instance, made when it is opened, lets the screens change (docs/validation.md). */
 export interface DataCheck {
@@ -35,49 +39,29 @@ export interface DataCheck {
   report: ValidationReport | null;
   /** The decks whose documents the check found unclaimed, conforming or not: none until it is in. */
   unclaimed: readonly UnclaimedDeck[];
-  /** Under "set invalid data aside", a deck with invalid data: read-only until it is repaired. */
+  /** Under "set invalid data aside", a deck with invalid data: read-only until it is fixed. */
   isSetAside: (deck: Deck) => boolean;
   /** Under "set invalid data aside", the catalog or a deck group has invalid data: the arrangement is read-only. */
   arrangementSetAside: boolean;
   /**
-   * Why nothing may be written to the instance, or (given) to the deck:
-   * "checking" until the check is done (a policy that sets data aside
-   * may yet set it aside), "unchecked" while it could not be made, "blocked"
-   * under "block the instance" with invalid data, "setAside" for a deck
-   * set aside; null when it may be.
-   * Under "only warn" nothing waits. What another app wrote only warns,
-   * and sets nothing aside.
+   * Why nothing may be written to `target` (the instance, its catalog, a
+   * list of decks or one deck), or null when it may be: holdOf in the
+   * domain, which every screen asks rather than combine the parts above.
    */
-  readOnly: (deck?: Deck) => ReadOnlyReason | null;
+  hold: (target: HoldTarget) => ReadOnlyReason | null;
 }
 
-export type ReadOnlyReason = "checking" | "unchecked" | "blocked" | "setAside";
-
-/** Whether the check found a document it could not read: it is made again, as a failed one is. */
-function hasUnreadable(report: ValidationReport | undefined): boolean {
-  return report?.documents.some((document) => document.status === "unreadable") ?? false;
-}
+/** Why the check holds a write back (holdOf in the domain). */
+export type ReadOnlyReason = HoldReason;
 
 /**
  * The check of the instance at `instanceUrl` (null: none open), the same
- * query as Solid Memo's workspace makes (queryKeys.validation(url)), so it is
- * made once, and made again after a repair; and the policy it is held to.
+ * query as Solid Memo's workspace makes (queries.instanceCheck), so it is
+ * made once; and the policy it is held to.
  */
 export function useDataCheck(useCases: UseCases, instanceUrl: string | null): DataCheck {
-  const preferencesQuery = useQuery({
-    queryKey: queryKeys.preferences(instanceUrl),
-    queryFn: () => useCases.getPreferences(instanceUrl!),
-    enabled: instanceUrl !== null,
-  });
-  const checkQuery = useQuery({
-    queryKey: queryKeys.validation(instanceUrl),
-    queryFn: () => useCases.checkInstance(instanceUrl!),
-    enabled: instanceUrl !== null,
-    staleTime: Infinity,
-    // A check that failed, or could not read a document, holds data back, so it is made again when the user comes back to the tab.
-    refetchOnWindowFocus: (query) =>
-      query.state.status === "error" || hasUnreadable(query.state.data) ? "always" : false,
-  });
+  const preferencesQuery = useQuery(queries.preferences(useCases, instanceUrl));
+  const checkQuery = useQuery(queries.instanceCheck(useCases, instanceUrl));
   // Until the preferences are read, as under "block the instance": a user who chose it never sees data before the check.
   const policy =
     preferencesQuery.data?.invalidDataPolicy ??
@@ -88,6 +72,10 @@ export function useDataCheck(useCases: UseCases, instanceUrl: string | null): Da
   const isSetAside = (deck: Deck) => setsAside && deckSetAside(report, deck);
   // A check that fails holds back as one not in yet: the instance stays held while it cannot be checked.
   const unsettled = checkQuery.isPending || checkQuery.isError;
+  const state: CheckState = {
+    policy,
+    status: checkQuery.isError ? "failed" : (checkQuery.data ?? "pending"),
+  };
   return {
     policy,
     pending: checkQuery.isPending,
@@ -97,12 +85,6 @@ export function useDataCheck(useCases: UseCases, instanceUrl: string | null): Da
     unclaimed: checkQuery.data?.unclaimed ?? [],
     isSetAside,
     arrangementSetAside: setsAside && arrangementSetAside(report),
-    readOnly(deck) {
-      if (policy === "warn-only") return null;
-      if (checkQuery.isError) return "unchecked";
-      if (checkQuery.isPending) return "checking";
-      if (report !== null && policy === "block-instance") return "blocked";
-      return deck !== undefined && isSetAside(deck) ? "setAside" : null;
-    },
+    hold: (target) => holdOf(state, target),
   };
 }

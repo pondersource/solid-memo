@@ -9,8 +9,11 @@
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/ns/**",
         "$TURBO_ROOT$/decks/**",
-        "$TURBO_ROOT$/packages/solid-memo-client/src/**",
-        "$TURBO_ROOT$/packages/solid-memo-client/package.json"
+        "!$TURBO_ROOT$/decks/index.ttl",
+        "$TURBO_ROOT$/packages/adapters/inrupt-client/src/**",
+        "$TURBO_ROOT$/packages/adapters/inrupt-client/package.json",
+        "$TURBO_ROOT$/packages/adapters/solid-memo-client/src/**",
+        "$TURBO_ROOT$/packages/adapters/solid-memo-client/package.json"
       ]
     }
   }

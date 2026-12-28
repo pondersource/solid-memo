@@ -17,6 +17,9 @@ This repository's docs are indexed in [docs/docs.ttl](docs/docs.ttl); start with
 Turborepo changes between versions. Before you change its configuration, read
 the docs that come with the installed `turbo` package.
 
+To update from upstream, merge its `main` in a pull request, and merge that
+with a merge commit. The commit rules allow a merge from upstream, and no other.
+
 ## Checks
 
 - **Done** means `npm run check` passes (Biome, markdownlint, cspell,
@@ -29,10 +32,15 @@ the docs that come with the installed `turbo` package.
   `pip install -r scripts/requirements-ci.txt`), and `npm run lint:workflows`
   too when `.github/` changed (it needs
   `pip install -r scripts/requirements-lint.txt`).
-- **Generated files** (`packages/vocab/src/*.generated.ts`) are never
+- **On a shared machine**, run it with `TURBO_CONCURRENCY=4`, and share
+  Turbo's cache between checkouts with `TURBO_CACHE_DIR`
+  ([docs/testing.md](docs/testing.md#on-your-own-machine)).
+- **Generated files** (`packages/lib/vocab/src/*.generated.ts`) are never
   edited by hand: change `ns/` and run `npm run generate`.
 - **Turtle**: after editing a `.ttl` file, run `npm run format:turtle`; after
-  changing `decks/`, `npm run library` ([docs/deck-library.md](docs/deck-library.md)).
+  changing `decks/`, `npm run library`, which checks it; its index,
+  `decks/index.ttl`, is made at build time and never committed
+  ([docs/deck-library.md](docs/deck-library.md#the-index)).
 - **A new page** in `docs/` is listed in `docs/docs.ttl`, then
   `npm run format:turtle` ([docs/markdown.md](docs/markdown.md#the-docs-index)).
 - **Coverage** is 100% per package; new code ships with its tests, and

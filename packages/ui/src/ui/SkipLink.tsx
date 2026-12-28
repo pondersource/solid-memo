@@ -8,8 +8,8 @@ import { useI18n } from "./i18n";
 export const MAIN_ID = "main";
 
 /**
- * The first Tab stop: a link past the header (theme, languages, masthead,
- * instance bar) to the main content, shown only once focused. The hash
+ * The first Tab stop: a link past the header (theme, languages, masthead
+ * with its links and menu) to the main content, shown only once focused. The hash
  * names routes here, so it moves the focus itself instead of following
  * its href.
  */

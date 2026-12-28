@@ -8,7 +8,7 @@
 # is reached at; Renovate keeps it on 7 (renovate.json5).
 services:
   server:
-    image: solidproject/community-server:7.3.0@sha256:58073541889f0cd113dc482b4ddbb834bcd39463dc077d49fd1cf9f55337c4b6
+    image: solidproject/community-server:7.3.1@sha256:93a1c84f40c8e6091cf4a845f9ed1929db95b416783530c9c0ac86f998f8ea84
     command: ["-c", "config/default.json", "-b", "http://127.0.0.1:${E2E_PORT:?}/", "-l", "warn"]
     ports: ["127.0.0.1:${E2E_PORT:?}:3000"]
     user: node

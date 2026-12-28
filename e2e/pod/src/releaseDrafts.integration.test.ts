@@ -24,14 +24,16 @@ import { SITE } from "@solid-memo/vocab/tooling/sources";
 import { SHAPE_SOURCES, shapesFetch } from "@solid-memo/vocab/tooling/testing/shapeSources";
 import { createUseCases } from "@solid-memo/application/useCases";
 import { NO_PORTS } from "@solid-memo/application/testing/noPorts";
+import type { DraftDiff } from "@solid-memo/application/releaseDrafts";
 import {
   draftContainerOf,
   draftDocuments,
   draftDocumentUrl,
 } from "@solid-memo/domain/release/draftLayout";
 import { routedFetch } from "@solid-memo/solid/routedFetch";
-import { getProfileStorages } from "@solid-memo/solid/client/resources";
+import { getProfileStorages } from "@solid-memo/solid-client/resources";
 import { createShaclShapeValidator } from "@solid-memo/solid/shaclShapeValidator";
+import { createSolidDeckLibrary, releaseDocumentsOf } from "@solid-memo/solid/solidDeckLibrary";
 import { createSolidDeckRepository } from "@solid-memo/solid/solidDeckRepository";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
@@ -68,14 +70,20 @@ function page(podFetch: typeof globalThis.fetch = fetch) {
       fetch: podFetch,
       profileStorages: getProfileStorages,
     }),
-    deckLibrary: undefined as never,
+    // The site's library from this repository, whose course the draft follows.
+    deckLibrary: createSolidDeckLibrary({
+      fetch: routedFetch({ origin: SITE, local: shapesFetch, remote: podFetch }),
+      indexUrl: `${SITE}decks/index.ttl`,
+      documents: releaseDocumentsOf((url, dataset) =>
+        shapeValidator.validateDataset(url, dataset, "library"),
+      ),
+    }),
     webIdDocumentRepository: createSolidWebIdDocumentRepository({ fetch: podFetch }),
     instanceRepository: createSolidInstanceRepository(deps),
     deckRepository: createSolidDeckRepository(deps),
     preferencesRepository: createSolidPreferencesRepository({ fetch: podFetch, checkWrite }),
     reviewStateRepository: createSolidReviewStateRepository({ fetch: podFetch, checkWrite }),
     shapeValidator,
-    repairRepository: undefined as never,
     instanceCopier: undefined as never,
     ruleset: "e2e-rules",
     releaseDraftRepository: createSolidReleaseDraftRepository({
@@ -131,15 +139,11 @@ describe.each(SERVERS)("drafts of releases on $name", ({ url: server }) => {
   it("drafts, opens, edits and deletes the next version of a 466-card course, each within its budget", {
     timeout: 300_000,
   }, async () => {
-    const { session, instance } = await seed(server);
+    const { instance } = await seed(server);
     const useCases = page();
 
     const created = await timed(() =>
-      useCases.createReleaseDraft(
-        instance.url,
-        { kind: "nextVersionOf", url: COURSE },
-        session.webId,
-      ),
+      useCases.createReleaseDraft(instance.url, { kind: "nextVersionOf", url: COURSE }),
     );
     expect(created.took).toBeLessThan(BUDGET.create);
     const summary = created.value!.draft;
@@ -174,7 +178,7 @@ describe.each(SERVERS)("drafts of releases on $name", ({ url: server }) => {
       useCases.diffReleaseDraft(await useCases.getReleaseDraft(summary.url)),
     );
     expect(compared.took).toBeLessThan(BUDGET.diff);
-    const diff = compared.value!;
+    const diff = compared.value as DraftDiff;
     expect(diff.problems).toEqual([]);
     expect(diff.diff.subjects).toEqual([{ kind: "card", id: card!.id, status: "retired" }]);
     expect(diff.upgrade.plan!.retire.map((one) => one.id)).toEqual([card!.id]);
@@ -216,15 +220,11 @@ describe.each(SERVERS)("drafts of releases on $name", ({ url: server }) => {
       context.skip("this server ignores If-Match, so a change made elsewhere cannot be detected");
     // The change is made in the same second as the read, which such a server's ETag does not tell apart.
     if (!(await etagMarksEveryEdit(server))) context.skip(ETAG_OUTLIVES_EDITS);
-    const { session, instance } = await seed(server);
-    const made = await page().createReleaseDraft(
-      instance.url,
-      {
-        kind: "blankCourse",
-        title: { en: "Solid" },
-      },
-      session.webId,
-    );
+    const { instance } = await seed(server);
+    const made = await page().createReleaseDraft(instance.url, {
+      kind: "blankCourse",
+      title: { en: "Solid" },
+    });
     const draftUrl = made!.draft.url;
     await page().editReleaseDraft(draftUrl, [
       { kind: "addChapter", id: "ch-a", text: { title: { en: "A" } } },
@@ -261,7 +261,7 @@ describe.each(SERVERS)("drafts of releases on $name", ({ url: server }) => {
     if (!(await preconditionsOf(server)).edits)
       context.skip("this server ignores If-Match, so a change made elsewhere cannot be detected");
     if (!(await etagMarksEveryEdit(server))) context.skip(ETAG_OUTLIVES_EDITS);
-    const { session, instance } = await seed(server);
+    const { instance } = await seed(server);
     const catalog = `${instance.url}catalog.ttl`;
     // Another tab makes a draft of its own just before each write of the catalog: every attempt to link this one is refused.
     let raced = 0;
@@ -270,26 +270,18 @@ describe.each(SERVERS)("drafts of releases on $name", ({ url: server }) => {
       const method = init?.method ?? "GET";
       if (url === catalog && method !== "GET" && method !== "HEAD") {
         raced++;
-        await page().createReleaseDraft(
-          instance.url,
-          {
-            kind: "blankDeck",
-            title: { en: `Other ${raced}` },
-          },
-          session.webId,
-        );
+        await page().createReleaseDraft(instance.url, {
+          kind: "blankDeck",
+          title: { en: `Other ${raced}` },
+        });
       }
       return fetch(input, init);
     };
     await expect(
-      page(racing).createReleaseDraft(
-        instance.url,
-        {
-          kind: "blankCourse",
-          title: { en: "Solid" },
-        },
-        session.webId,
-      ),
+      page(racing).createReleaseDraft(instance.url, {
+        kind: "blankCourse",
+        title: { en: "Solid" },
+      }),
     ).rejects.toMatchObject({
       code: "changedElsewhere",
     });
@@ -308,19 +300,11 @@ describe.each(SERVERS)("drafts of releases on $name", ({ url: server }) => {
   it("leaves nothing of an instance deleted with a draft in it", { timeout: 120_000 }, async () => {
     const { session, instance } = await seed(server);
     const useCases = page();
-    await useCases.createReleaseDraft(
-      instance.url,
-      {
-        kind: "blankCourse",
-        title: { en: "Solid" },
-      },
-      session.webId,
-    );
-    await useCases.createReleaseDraft(
-      instance.url,
-      { kind: "blankDeck", title: { en: "Words" } },
-      session.webId,
-    );
+    await useCases.createReleaseDraft(instance.url, {
+      kind: "blankCourse",
+      title: { en: "Solid" },
+    });
+    await useCases.createReleaseDraft(instance.url, { kind: "blankDeck", title: { en: "Words" } });
     await expect(useCases.deleteInstance(session, instance)).resolves.toEqual({
       keptFolder: null,
       keptReleases: false,

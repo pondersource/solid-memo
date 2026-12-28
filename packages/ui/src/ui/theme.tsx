@@ -16,7 +16,7 @@ import {
 import { DEFAULT_PALETTE, type Palette } from "@solid-memo/domain/palette";
 import { DEFAULT_TEXT_SIZE, type TextSize } from "@solid-memo/domain/textSize";
 import { resolveTheme, type Theme, type ThemeChoice } from "@solid-memo/domain/theme";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /** The browser's wish for a dark page. */
 export const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -216,31 +216,23 @@ export function useInstanceTheme(useCases: UseCases, instanceUrl: string | null)
     followInstance(instanceUrl);
     return () => followInstance(null);
   }, [instanceUrl]);
-  const url = instanceUrl ?? "";
-  const enabled = instanceUrl !== null;
-  const theme = useQuery({
-    queryKey: queryKeys.instanceAppearancePart(url, "theme"),
-    queryFn: () => useCases.instanceTheme(instanceUrl!),
-    enabled,
-  });
-  const palette = useQuery({
-    queryKey: queryKeys.instanceAppearancePart(url, "palette"),
-    queryFn: () => useCases.instancePalette(instanceUrl!),
-    enabled,
-  });
-  const textSize = useQuery({
-    queryKey: queryKeys.instanceAppearancePart(url, "textSize"),
-    queryFn: () => useCases.instanceTextSize(instanceUrl!),
-    enabled,
-  });
+  useInstanceSetting(useQuery(queries.instanceTheme(useCases, instanceUrl)), adoptTheme);
+  useInstanceSetting(useQuery(queries.instancePalette(useCases, instanceUrl)), adoptPalette);
+  useInstanceSetting(useQuery(queries.instanceTextSize(useCases, instanceUrl)), adoptTextSize);
+}
+
+/**
+ * Shows what each read of one part of how the open instance's
+ * preferences show the app holds: none outside an instance, and nothing
+ * of a read that holds nothing to show (null: no preferences yet, or a
+ * read a choice made out of date).
+ */
+function useInstanceSetting<T>(
+  { data, dataUpdatedAt }: { data: T | null | undefined; dataUpdatedAt: number },
+  adopt: (value: T) => void,
+) {
   // Every read counts, an unchanged one too: after a failed write it puts back what the pod holds.
   useEffect(() => {
-    if (theme.data !== undefined && theme.data !== null) adoptTheme(theme.data);
-  }, [theme.data, theme.dataUpdatedAt]);
-  useEffect(() => {
-    if (palette.data !== undefined && palette.data !== null) adoptPalette(palette.data);
-  }, [palette.data, palette.dataUpdatedAt]);
-  useEffect(() => {
-    if (textSize.data !== undefined && textSize.data !== null) adoptTextSize(textSize.data);
-  }, [textSize.data, textSize.dataUpdatedAt]);
+    if (data !== undefined && data !== null) adopt(data);
+  }, [data, dataUpdatedAt]);
 }

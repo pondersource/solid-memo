@@ -16,7 +16,9 @@ import {
   useMissingLanguage,
   type LangTextDraft,
 } from "@solid-memo/ui/LangTextField";
+import { textLanguages } from "@solid-memo/ui/LanguagePicker";
 import { ReaderText } from "@solid-memo/ui/ReaderText";
+import { useDeviceValues } from "@solid-memo/ui/deviceValues";
 
 /**
  * A deck's name in every language it has, with a form to rename it: each
@@ -32,6 +34,7 @@ export function DeckNameSection({
   busy: boolean;
   onRename: (title: LangText) => void;
 }) {
+  const device = useDeviceValues();
   const { t, locale, errorText } = useI18n();
   /** The draft while renaming; null otherwise. */
   const [draft, setDraft] = useState<LangTextDraft | null>(null);
@@ -49,7 +52,7 @@ export function DeckNameSection({
       ask(result.missing);
       return;
     }
-    rememberLanguages("deck", result.text, draft!);
+    rememberLanguages("deck", result.text, draft!, device);
     onRename(result.text);
     stop();
   }
@@ -81,7 +84,7 @@ export function DeckNameSection({
             label={t("deckPreferences.deckName")}
             role="deckName"
             draft={draft}
-            suggestions={Object.keys({ ...deck.title, ...deck.description })}
+            suggestions={textLanguages(deck.title, deck.description)}
             translationsOpen
             required
             disabled={busy}

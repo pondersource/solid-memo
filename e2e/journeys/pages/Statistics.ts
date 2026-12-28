@@ -710,6 +710,40 @@ export class Statistics extends Screen {
     }
   }
 
+  /**
+   * On the memory tab, the leeches across the decks are the cards whose
+   * fronts are `fronts`, in whichever order how often each was forgotten
+   * puts them, with the link to cram them.
+   */
+  async expectLeechesAmong(fronts: readonly string[]): Promise<void> {
+    await this.intent("Check the leeches across the decks", async () => {
+      await this.openTab("memory");
+      const links = this.main
+        .getByRole("list", { name: this.t("statistics.leeches"), exact: true })
+        .getByRole("listitem")
+        .getByRole("link");
+      await expect(links).toHaveCount(fronts.length);
+      expect((await links.allTextContents()).sort()).toEqual([...fronts].sort());
+      await expect(this.cramLink).toBeVisible();
+    });
+  }
+
+  /**
+   * "Cram the leeches" under the leeches across the decks, on the memory
+   * tab: a cram of them all, `total` cards, the first of them of `deck`.
+   */
+  async cramLeeches(total: number, deck: string): Promise<void> {
+    await this.intent("Cram the leeches across the decks", async () => {
+      await this.openTab("memory");
+      await this.cramLink.click();
+      await this.app.study.expectCrammingAll(total, deck);
+    });
+  }
+
+  private get cramLink(): Locator {
+    return this.main.getByRole("link", { name: this.t("statistics.cramLeeches"), exact: true });
+  }
+
   /** The leeches' list, read with where the cards stand (so after it is shown). */
   private async expectLeeches(fronts: string[] | null): Promise<void> {
     const list = this.main.getByRole("list", { name: this.t("statistics.leeches"), exact: true });

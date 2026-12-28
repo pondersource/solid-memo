@@ -15,12 +15,26 @@ import {
 import type { Palette } from "@solid-memo/domain/palette";
 import type { TextSize } from "@solid-memo/domain/textSize";
 import { resolveTheme, type Theme, type ThemeChoice } from "@solid-memo/domain/theme";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { PodProvider } from "@solid-memo/domain/podProvider";
 import type { Session } from "@solid-memo/domain/session";
 import illustrationAnimatedUrl from "../assets/illustration-animated.svg";
 import illustrationUrl from "../assets/illustration.svg";
+import christmasAnimatedUrl from "../assets/illustration-christmas-animated.svg";
+import christmasUrl from "../assets/illustration-christmas.svg";
+import easterAnimatedUrl from "../assets/illustration-easter-animated.svg";
+import easterUrl from "../assets/illustration-easter.svg";
+import halloweenAnimatedUrl from "../assets/illustration-halloween-animated.svg";
+import halloweenUrl from "../assets/illustration-halloween.svg";
+import midsummerAnimatedUrl from "../assets/illustration-midsummer-animated.svg";
+import midsummerUrl from "../assets/illustration-midsummer.svg";
+import newYearAnimatedUrl from "../assets/illustration-new-year-animated.svg";
+import newYearUrl from "../assets/illustration-new-year.svg";
+import { MenuItem } from "./ActionsMenu";
+import { type Banner, MastheadActions } from "./MastheadActions";
+import { type Holiday, holidayOf } from "./holiday";
+import { useClock } from "./courseLinks";
 import { ErrorBoundary, SomethingWentWrong } from "./ErrorBoundary";
 import { ErrorMessage } from "./ErrorMessage";
 import { ExternalLink } from "./ExternalLink";
@@ -31,6 +45,7 @@ import { I18nProvider, loadLocale, useI18n, type MessageKey } from "./i18n";
 import { LanguageSelector } from "./LanguageSelector";
 import { Loading } from "./Loading";
 import { MakerNote } from "./onboarding/MakerNote";
+import { PodWaitStatus } from "./PodWaitStatus";
 import { OnboardingFlow } from "./onboarding/OnboardingFlow";
 import { PodConnectionScreen } from "./onboarding/PodConnectionScreen";
 import { useConnectedScreen } from "./onboarding/useConnectedScreen";
@@ -49,7 +64,9 @@ import { AppName, useDocumentTitle } from "./documentTitle";
 import { MAIN_ID, SkipLink } from "./SkipLink";
 import { parseHash, STUDIO_PATH } from "./router";
 import { keepStudyFiguresFresh } from "./studyFigures";
+import { queries } from "./queries";
 import { queryKeys } from "./queryKeys";
+import { DeviceValues } from "./deviceValues";
 import { settleLoginWebId } from "./remembered";
 
 /** What an app built on AppShell calls itself, as messages in the user's language. */
@@ -73,7 +90,7 @@ export interface WorkspaceProps {
   useCases: UseCases;
   session: Session;
   /** What the site header shows first (the top bar and the masthead). */
-  banner?: ComponentChildren;
+  banner: Banner;
   /** What the main content starts with (a guest's discard question). */
   children?: ComponentChildren;
 }
@@ -184,21 +201,18 @@ export function AppShell({
 
   // The open instance, whose preferences keep the choices once it has them.
   const themeInstance = useRef<string | null>(null);
-  const appearanceChoices = useRef(0);
-  /** The last choice whose write is done: until the latest is, what a read of the pod brings back is not shown. */
-  const settledChoice = useRef(0);
+  // The signed-in WebID and the open instance: the user's own servers, whose waits are told first.
+  const [webId, setWebId] = useState<string | null>(null);
+  const [openInstance, setOpenInstance] = useState<string | null>(null);
 
   /** Keep a choice of theme, palette or text size: on the device, and in the open instance's preferences. */
   function keepChoice(write: (instanceUrl: string | null) => Promise<void>) {
     const instanceUrl = themeInstance.current;
-    const count = ++appearanceChoices.current;
     void write(instanceUrl)
       .catch(() => undefined)
       .finally(() => {
         // Read back what the pod holds (which undoes a failed write), unless another choice is on its way.
-        if (count !== appearanceChoices.current) return;
-        settledChoice.current = count;
-        if (instanceUrl === null) return;
+        if (!useCases.appearanceSettled() || instanceUrl === null) return;
         void queryClient.invalidateQueries({
           queryKey: queryKeys.instanceAppearance(instanceUrl),
         });
@@ -210,13 +224,13 @@ export function AppShell({
 
   /**
    * Shows what a read of the instance's preferences holds, unless a
-   * choice made since is still being written: a read begun before it
-   * would put the earlier choice back, and the choice's own read back
-   * comes once it is written.
+   * choice made since is still being written (appearanceSettled): a read
+   * begun before it would put the earlier choice back, and the choice's
+   * own read back comes once it is written.
    */
   function adopting<T>(adopt: (value: T) => void): (value: T) => void {
     return (value) => {
-      if (settledChoice.current === appearanceChoices.current) adopt(value);
+      if (useCases.appearanceSettled()) adopt(value);
     };
   }
 
@@ -241,9 +255,13 @@ export function AppShell({
   /** The palette a read of the instance shows; a palette of the user's own read again the same is kept as it is, and not painted again. */
   function adoptPalette(shown: ShownPalette) {
     setPalette(shown.palette);
-    // Compared as the rules have them (parsePalette): the same colors in any order are the same palette.
-    const same = (palette: CustomPalette | null) =>
-      JSON.stringify(palette && parsePalette(palette));
+    // Compared as the rules have them (parsePalette), without the name,
+    // which the device's copy doesn't keep: the same colors in any order
+    // are the same palette.
+    const same = (palette: CustomPalette | null) => {
+      const parsed = palette && parsePalette(palette);
+      return JSON.stringify(parsed && { ...parsed, title: {} });
+    };
     setCustomPalette((was) => (same(was) === same(shown.custom) ? was : shown.custom));
   }
 
@@ -260,6 +278,7 @@ export function AppShell({
         onChoose={chooseTheme}
         onFollowInstance={(instanceUrl) => {
           themeInstance.current = instanceUrl;
+          setOpenInstance(instanceUrl);
         }}
         onAdopt={adopting(setThemeChoice)}
         palette={palette}
@@ -274,17 +293,24 @@ export function AppShell({
         <AppName.Provider value={identity.name}>
           <RepoUrl.Provider value={source.repoUrl}>
             <AppVersion.Provider value={source.version}>
-              <SkipLink />
-              <AppContent
-                connectStorage={connectStorage}
-                subscribeStorage={subscribeStorage}
-                useCases={useCases}
-                source={source}
-                providers={providers}
-                identity={identity}
-                workspace={workspace}
-              />
-              <Footer source={source} />
+              <DeviceValues.Provider value={useCases}>
+                <SkipLink />
+                <PodWaitStatus
+                  useCases={useCases}
+                  own={[webId, openInstance].filter((address) => address !== null)}
+                />
+                <AppContent
+                  connectStorage={connectStorage}
+                  subscribeStorage={subscribeStorage}
+                  useCases={useCases}
+                  onSession={setWebId}
+                  source={source}
+                  providers={providers}
+                  identity={identity}
+                  workspace={workspace}
+                />
+                <Footer source={source} />
+              </DeviceValues.Provider>
             </AppVersion.Provider>
           </RepoUrl.Provider>
         </AppName.Provider>
@@ -294,16 +320,39 @@ export function AppShell({
 }
 
 /**
- * Whether a hash is a link to a library deck (#/try), which anyone may
- * follow: without a session, it starts a guest's study
+ * Whether a hash is a link to a library deck or a release (#/try), which
+ * anyone may follow: without a session, it starts a guest's study
  * (docs/guest-mode.md), or opens the one this browser has.
  */
 function opensAsGuest(hash: string): boolean {
-  return parseHash(hash)?.screen === "try";
+  const screen = parseHash(hash)?.screen;
+  return screen === "try" || screen === "tryRelease";
 }
 
 /** The login screen's error once the session expired: not a failure to report, but why the user is back. */
 const SESSION_EXPIRED = Symbol("session expired");
+
+/** How long an expired session waits on the writes under way before the page reloads, in milliseconds. */
+const WRITES_SETTLE_MS = 10_000;
+
+/**
+ * Settles once no write is under way, or WRITES_SETTLE_MS from now: a
+ * reload would cut off a write the pod may have taken half of.
+ */
+function writesSettled(queryClient: QueryClient): Promise<void> {
+  return new Promise((resolve) => {
+    const settle = () => {
+      stopWatching();
+      clearTimeout(timer);
+      resolve();
+    };
+    const stopWatching = queryClient.getMutationCache().subscribe(() => {
+      if (queryClient.isMutating() === 0) settle();
+    });
+    const timer = setTimeout(settle, WRITES_SETTLE_MS);
+    if (queryClient.isMutating() === 0) settle();
+  });
+}
 
 /** The provider that never sent the learner back, to go back to in their own time; none for any other error. */
 function providerNotReturning(error: unknown): string | null {
@@ -323,25 +372,31 @@ function restoreUnanswered(error: unknown): boolean {
 /**
  * The learner's name for the masthead: the account's, once discovered
  * after a login; read from the WebID document alone when a restored
- * session skips discovery.
+ * session skips discovery. `reading` while that document is on its way,
+ * so the masthead can hold the name's place rather than show the WebID
+ * for a moment.
  */
 function useProfileName(
   useCases: UseCases,
   session: Session | null,
   connecting: boolean,
   account: SolidAccount | undefined,
-): string | undefined {
+): { name: string | undefined; reading: boolean } {
+  const enabled = session?.guest !== true && !connecting && account === undefined;
   const profileNameQuery = useQuery({
-    queryKey: queryKeys.webIdDocument(session?.webId ?? ""),
-    queryFn: () => useCases.viewWebIdDocument(session!),
+    ...queries.webIdDocument(useCases, session),
     select: (document) => profileNameOf(document, session!.webId),
-    enabled: session !== null && session.guest !== true && !connecting && account === undefined,
+    enabled,
   });
-  return account?.name ?? profileNameQuery.data;
+  return {
+    name: account?.name ?? profileNameQuery.data,
+    reading: enabled && profileNameQuery.isPending,
+  };
 }
 
 function AppContent({
   useCases,
+  onSession,
   source,
   providers,
   connectStorage,
@@ -350,6 +405,8 @@ function AppContent({
   workspace: AppWorkspace,
 }: {
   useCases: UseCases;
+  /** Told the session's WebID each time the session changes, null without one. */
+  onSession: (webId: string | null) => void;
   source: SiteSource;
   providers: readonly PodProvider[];
   connectStorage?: () => void;
@@ -361,6 +418,7 @@ function AppContent({
   const { t, tx, errorText } = useI18n();
   const [checkingSession, setCheckingSession] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
+  useEffect(() => onSession(session?.webId ?? null), [session]);
   const [connecting, setConnecting] = useState(false);
   const [returning, setReturning] = useState(false);
   // Counts the landing's home link's presses: each starts the onboarding afresh.
@@ -392,7 +450,10 @@ function AppContent({
       try {
         const established = await useCases.restoreSession();
         // A WebID the learner asked to remember is kept once its login has succeeded.
-        settleLoginWebId(established?.origin === "login" ? established.session.webId : null);
+        settleLoginWebId(
+          established?.origin === "login" ? established.session.webId : null,
+          useCases,
+        );
         if (established !== null) {
           setSession(established.session);
           setConnecting(established.origin === "login");
@@ -400,7 +461,7 @@ function AppContent({
           setSession(await useCases.startGuest(t("guest.instanceName")));
         }
       } catch (e) {
-        settleLoginWebId(null);
+        settleLoginWebId(null, useCases);
         setAuthError(e);
         // They had a session or were logging in: the login is what they need next, not the introduction.
         setReturning(true);
@@ -431,7 +492,14 @@ function AppContent({
   );
 
   useEffect(() => {
-    return useCases.onSessionExpired(() => leaveSession(SESSION_EXPIRED));
+    // Restored as a reload restores it, once the writes under way are done; the login only if the page stays.
+    return useCases.onSessionExpired(() => {
+      void writesSettled(queryClient)
+        .then(() => useCases.recoverSession())
+        // A tab that can't keep the mark (sessionStorage refused) can't recover: the login is next.
+        .catch(() => undefined)
+        .then(() => leaveSession(SESSION_EXPIRED));
+    });
   }, [useCases, queryClient]);
 
   useEffect(() => {
@@ -440,12 +508,13 @@ function AppContent({
     });
   }, [useCases, queryClient]);
 
-  const accountQuery = useQuery({
-    queryKey: queryKeys.account(session?.webId),
-    queryFn: () => useCases.discoverAccount(session!),
-    enabled: session !== null && connecting,
-  });
-  const profileName = useProfileName(useCases, session, connecting, accountQuery.data);
+  const accountQuery = useQuery({ ...queries.account(useCases, session), enabled: connecting });
+  const { name: profileName, reading: readingName } = useProfileName(
+    useCases,
+    session,
+    connecting,
+    accountQuery.data,
+  );
   const connected = useConnectedScreen({
     useCases,
     session,
@@ -477,7 +546,7 @@ function AppContent({
     }
   }
 
-  // A link to a library deck followed on the landing page, the page not
+  // A link to a library deck or a release followed on the landing page, the page not
   // loaded again, starts a guest's study as one that loads the page does.
   useEffect(() => {
     if (checkingSession || session !== null || busy) return;
@@ -630,49 +699,62 @@ function AppContent({
     );
   }
 
-  const masthead = (
-    <div class="masthead">
-      <div class="masthead-title">
-        {/* One link home: the logo beside the name is part of it, not a second stop. */}
-        <h1>
-          <a class="brand" href={identity.home}>
-            <Illustration class="logo" alt="" width={60} height={40} />
-            <span class="wordmark">{t(identity.name)}</span>
-          </a>
-        </h1>
-        {/* Its title the whole line, once it is known, for where it is cut short (the Studio's header). */}
-        {session.guest === true ? (
-          <p class="session-line" title={t("app.guestLine")}>
-            {t("app.guestLine")}
-          </p>
-        ) : (
-          <p
-            class="session-line"
-            title={
-              profileName === undefined ? undefined : t("app.loggedInAs", { name: profileName })
-            }
-          >
-            {tx("app.loggedInAs", {
-              name: <ExternalLink url={session.webId}>{profileName}</ExternalLink>,
-            })}
-          </p>
-        )}
-      </div>
-      {session.guest === true ? (
-        <div class="masthead-actions">
-          <button onClick={() => setGuestLoggingIn(true)}>{t("app.keepStudy")}</button>
-          <button onClick={() => setConfirmingDiscard(true)}>{t("app.discardGuest")}</button>
-        </div>
-      ) : (
-        <button onClick={handleLogout}>{t("app.logOut")}</button>
-      )}
-    </div>
-  );
-
-  const banner = (
+  /*
+   * The masthead: the name, who is in, then what the workspace links to
+   * and one menu of what is used now and then, Log out last. A guest's
+   * "Keep my study" stays in sight, the one thing a guest should not miss.
+   */
+  const banner: Banner = (nav) => (
     <>
       <TopBar />
-      {masthead}
+      <div class="masthead">
+        <div class="masthead-title">
+          {/* One link home: the logo beside the name is part of it, not a second stop. */}
+          <h1>
+            <a class="brand" href={identity.home}>
+              <Illustration class="logo" alt="" width={60} height={40} />
+              <span class="wordmark">{t(identity.name)}</span>
+            </a>
+          </h1>
+          {/* Its title the whole line, once it is known, for where it is cut short (the Studio's header). */}
+          {session.guest === true ? (
+            <p class="session-line" title={t("app.guestLine")}>
+              {t("app.guestLine")}
+            </p>
+          ) : (
+            <p
+              class="session-line"
+              title={
+                profileName === undefined ? undefined : t("app.loggedInAs", { name: profileName })
+              }
+            >
+              {tx("app.loggedInAs", {
+                name: readingName ? (
+                  <span class="name-skeleton" />
+                ) : (
+                  <ExternalLink url={session.webId}>{profileName}</ExternalLink>
+                ),
+              })}
+            </p>
+          )}
+        </div>
+        <MastheadActions
+          nav={nav}
+          lead={
+            session.guest === true && (
+              <button onClick={() => setGuestLoggingIn(true)}>{t("app.keepStudy")}</button>
+            )
+          }
+        >
+          {session.guest === true ? (
+            <MenuItem danger onSelect={() => setConfirmingDiscard(true)}>
+              {t("app.discardGuest")}
+            </MenuItem>
+          ) : (
+            <MenuItem onSelect={() => void handleLogout()}>{t("app.logOut")}</MenuItem>
+          )}
+        </MastheadActions>
+      </div>
     </>
   );
   const discardConfirm = confirmingDiscard && (
@@ -689,7 +771,7 @@ function AppContent({
     <ErrorBoundary
       fallback={(error, reset) => (
         <>
-          <header class="site-header">{banner}</header>
+          <header class="site-header">{banner()}</header>
           <main id={MAIN_ID} tabIndex={-1} class="workspace">
             {discardConfirm}
             <SomethingWentWrong error={error} source={source} onTryAgain={reset} />
@@ -729,10 +811,21 @@ function SiteHeader({ link }: { link: AppIdentity["headerLink"] }) {
   );
 }
 
+/** The landing picture, still and moving in, on a usual day and dressed for each holiday. */
+const PICTURES: Readonly<Record<Holiday | "usual", { still: string; animated: string }>> = {
+  usual: { still: illustrationUrl, animated: illustrationAnimatedUrl },
+  "new-year": { still: newYearUrl, animated: newYearAnimatedUrl },
+  easter: { still: easterUrl, animated: easterAnimatedUrl },
+  midsummer: { still: midsummerUrl, animated: midsummerAnimatedUrl },
+  halloween: { still: halloweenUrl, animated: halloweenAnimatedUrl },
+  christmas: { still: christmasUrl, animated: christmasAnimatedUrl },
+};
+
 /**
  * The landing picture, also the masthead's logo: moving in as it loads,
  * or still for a reader who asks for reduced motion, whom the browser
- * gives the still one.
+ * gives the still one. On a holiday (holidayOf) it is the same
+ * picture dressed for it.
  */
 function Illustration({
   alt,
@@ -743,10 +836,11 @@ function Illustration({
   width: number;
   height: number;
 }) {
+  const picture = PICTURES[holidayOf(useClock()()) ?? "usual"];
   return (
     <picture class="illustration">
-      <source media="(prefers-reduced-motion: no-preference)" srcset={illustrationAnimatedUrl} />
-      <img src={illustrationUrl} alt={alt} {...rest} />
+      <source media="(prefers-reduced-motion: no-preference)" srcset={picture.animated} />
+      <img src={picture.still} alt={alt} {...rest} />
     </picture>
   );
 }

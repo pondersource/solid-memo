@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DeckListContainer } from "./DeckListContainer";
@@ -18,7 +18,9 @@ import { QUEUE_DEFAULTS } from "../test/fakes/study";
 import { courseHref, deckHref, libraryHref, routeToHash } from "./router";
 import { CH1, CH2, courseLibraryDeck, courseOutline } from "../test/course";
 import { HIGHLIGHTS } from "./highlights";
+import { DAILY_MESSAGES, messageOfDay } from "./dailyMessages";
 import { boundedQueryKeyHash, queryKeys } from "./queryKeys";
+import { collapsedGroups, rememberCollapsed } from "./remembered";
 
 const instance: Instance = {
   url: "https://pod.example/solid-memo/a/",
@@ -82,6 +84,123 @@ describe("DeckListContainer", () => {
     expect(screen.getByText("Loading decks…")).toBeInTheDocument();
     expect(await screen.findByRole("link", { name: "Kanji N5" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Decks" })).toBeInTheDocument();
+  });
+
+  describe("pausing a deck", () => {
+    const menuItem = async (name: string, item: string) => {
+      fireEvent.click(await screen.findByRole("button", { name: `Actions for ${name}` }));
+      fireEvent.click(screen.getByRole("menuitem", { name: item }));
+    };
+
+    it("pauses a deck from its menu, then shows it paused, out of study, and resumes it", async () => {
+      let stored: Deck = deck;
+      const useCases = makeUseCasesFake({
+        listDecks: vi.fn(async () => [stored]),
+        getStudyCounts: vi.fn(async () => ({ dueCount: 3, newCount: 0, learned: false })),
+      });
+      vi.mocked(useCases.pauseDeck).mockImplementation(async (_url, paused, resumesOn) => {
+        stored = {
+          ...paused,
+          pause: {
+            pausedAt: "2026-03-01T10:00:00.000Z",
+            ...(resumesOn === null ? {} : { resumesOn }),
+          },
+        };
+        return stored;
+      });
+      vi.mocked(useCases.resumeDeck).mockImplementation(async (_url, resumed) => {
+        stored = { ...resumed, pause: { ...resumed.pause!, resumesOn: "2000-01-01" } };
+        return stored;
+      });
+      renderContainer(useCases);
+      expect(await screen.findByRole("button", { name: /^Study/ })).toBeInTheDocument();
+      await menuItem("Kanji N5", "Pause");
+      const dialog = screen.getByRole("dialog", { name: "Pause Kanji N5" });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Pause" }));
+      await waitFor(() =>
+        expect(useCases.pauseDeck).toHaveBeenCalledWith(instance.url, deck, null, expect.any(Date)),
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      const row = (await screen.findByText("Paused")).closest("li")!;
+      expect(row).toHaveClass("paused");
+      expect(within(row).queryByRole("button", { name: /^Study/ })).toBeNull();
+      await menuItem("Kanji N5", "Resume");
+      await waitFor(() => expect(useCases.resumeDeck).toHaveBeenCalled());
+      expect(await screen.findByRole("button", { name: /^Study/ })).toBeInTheDocument();
+      expect(screen.queryByText("Paused")).toBeNull();
+    });
+
+    it("says until when a deck is paused, and why a resume failed", async () => {
+      const paused = {
+        ...deck,
+        pause: { pausedAt: "2026-03-01T10:00:00.000Z", resumesOn: "9999-12-31" },
+      };
+      const useCases = makeUseCasesFake({ listDecks: vi.fn(async () => [paused]) });
+      vi.mocked(useCases.resumeDeck).mockRejectedValue(
+        new AppError("deckGone", { deck: paused.title }),
+      );
+      renderContainer(useCases);
+      expect(await screen.findByText("Paused until December 31, 9999")).toBeInTheDocument();
+      await menuItem("Kanji N5", "Resume");
+      expect(await screen.findByText(/no longer exists/)).toBeInTheDocument();
+    });
+
+    it("keeps the dialog open with the error when the pause fails, and closes it on Cancel", async () => {
+      const useCases = makeUseCasesFake({ listDecks: vi.fn(async () => [deck]) });
+      vi.mocked(useCases.pauseDeck).mockRejectedValue(
+        new AppError("deckGone", { deck: deck.title }),
+      );
+      renderContainer(useCases);
+      await menuItem("Kanji N5", "Pause");
+      const dialog = screen.getByRole("dialog", { name: "Pause Kanji N5" });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Pause" }));
+      expect(await within(dialog).findByText(/no longer exists/)).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("welcomes a deck back from a pause above the list, while its backlog lasts", async () => {
+      const today = new Date();
+      const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
+      const resumed = { ...deck, pause: { pausedAt: "2000-01-01T00:00:00.000Z", resumesOn: day } };
+      const long = {
+        ...deck,
+        id: "deck-2",
+        url: `${instance.url}catalog.ttl#deck-2`,
+        title: { en: "Verbs" },
+        pause: { pausedAt: "2000-01-01T00:00:00.000Z", resumesOn: "2000-02-01" },
+      };
+      const useCases = makeUseCasesFake({
+        listDecks: vi.fn(async () => [resumed, long, deck]),
+        getComeback: vi.fn(async () => ({ recall: 0.74, waiting: 212, days: 6 })),
+      });
+      renderContainer(useCases);
+      const notes = await screen.findByRole("region", { name: "Welcome back" });
+      expect(notes).toHaveTextContent(
+        "Welcome back to Kanji N5. About 74% of it is probably still there. 212 reviews are waiting. At its daily limit, they’re spread over 6 days. Cards learned shortly before the pause may feel new again: that’s expected.",
+      );
+      // Only a deck that resumed lately is read for it.
+      expect(useCases.getComeback).toHaveBeenCalledOnce();
+    });
+
+    it("says no days when a deck's limit takes no reviews, and nothing once its backlog is done", async () => {
+      const today = new Date();
+      const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-01`;
+      const resumed = { ...deck, pause: { pausedAt: "2000-01-01T00:00:00.000Z", resumesOn: day } };
+      const other = { ...resumed, id: "deck-2", url: `${instance.url}catalog.ttl#deck-2` };
+      const useCases = makeUseCasesFake({
+        listDecks: vi.fn(async () => [resumed, other]),
+        getComeback: vi.fn(async (_url, one) =>
+          one.url === resumed.url ? { recall: 0.5, waiting: 1, days: null } : null,
+        ),
+      });
+      renderContainer(useCases);
+      const notes = await screen.findByRole("region", { name: "Welcome back" });
+      expect(notes).toHaveTextContent(
+        "Welcome back to Kanji N5. About 50% of it is probably still there. 1 review is waiting. Cards learned",
+      );
+      expect(within(notes).getAllByText(/Welcome back to/)).toHaveLength(1);
+    });
   });
 
   it("shows an error when listing decks fails", async () => {
@@ -166,7 +285,7 @@ describe("DeckListContainer", () => {
     expect(useCases.listLibraryDecks).toHaveBeenCalledOnce();
   });
 
-  it("shows the courses to go on with above the list: neither one finished, set aside, nor unreadable", async () => {
+  it("shows the courses to go on with above the list: neither one finished, set aside, paused, nor unreadable", async () => {
     const copy = (n: number, title: string): Deck => ({
       ...deck,
       id: `deck-${n}`,
@@ -178,8 +297,10 @@ describe("DeckListContainer", () => {
     const finished = { ...copy(3, "Finished"), completedChapters: [CH1, CH2] };
     const setAside = copy(4, "Aside");
     const unreadable = copy(5, "Unreadable");
+    // Paused with its deck: no way on, until the deck resumes.
+    const paused = { ...copy(6, "Paused"), pause: { pausedAt: "2026-01-01T00:00:00.000Z" } };
     const useCases = makeUseCasesFake({
-      listDecks: vi.fn(async () => [deck, going, finished, setAside, unreadable]),
+      listDecks: vi.fn(async () => [deck, going, finished, setAside, unreadable, paused]),
       listLibraryDecks: vi.fn(async () => [courseLibraryDeck]),
       getCourseSummary: vi.fn(async (d: Deck) => {
         if (d === unreadable) throw new Error("course unreachable");
@@ -212,10 +333,78 @@ describe("DeckListContainer", () => {
     expect(within(strip).queryByRole("link", { name: "Deck library" })).toBeNull();
     await waitFor(() => expect(useCases.getCourseSummary).toHaveBeenCalledTimes(3));
     expect(useCases.getCourseSummary).not.toHaveBeenCalledWith(setAside);
+    expect(useCases.getCourseSummary).not.toHaveBeenCalledWith(paused);
     expect(useCases.getCourseSummary).not.toHaveBeenCalledWith(deck);
     // The whole course, with its cards, is read behind the strip, of the course it shows only.
     await waitFor(() => expect(useCases.getCourse).toHaveBeenCalledWith(going));
     expect(useCases.getCourse).toHaveBeenCalledOnce();
+  });
+
+  it("decorates a deck with every card learned and a finished course with every card learned, neither set aside nor paused", async () => {
+    const copy = (n: number, title: string, extra: Partial<Deck> = {}): Deck => ({
+      ...deck,
+      id: `deck-${n}`,
+      url: `${instance.url}catalog.ttl#deck-${n}`,
+      title: { en: title },
+      ...extra,
+    });
+    // Done for today, but with cards still to learn on a later day.
+    const today = copy(2, "Today");
+    // Every card it has so far learned, but chapters still to go.
+    const going = copy(3, "Going", { sourceUrl: courseLibraryDeck.url });
+    const finished = copy(4, "Finished", {
+      sourceUrl: courseLibraryDeck.url,
+      completedChapters: [CH1, CH2],
+    });
+    // Every chapter done, but cards of it still to learn.
+    const unlearned = copy(7, "Unlearned", {
+      sourceUrl: courseLibraryDeck.url,
+      completedChapters: [CH1, CH2],
+    });
+    const setAside = copy(5, "Aside");
+    const paused = copy(6, "Paused", { pause: { pausedAt: "2026-01-01T00:00:00.000Z" } });
+    const useCases = makeUseCasesFake({
+      listDecks: vi.fn(async () => [deck, today, going, finished, unlearned, setAside, paused]),
+      listLibraryDecks: vi.fn(async () => [courseLibraryDeck]),
+      // Kanji N5 has every card learned, with reviews still due.
+      getStudyCounts: vi.fn(async (_url: string, d: Deck) => ({
+        dueCount: d === today ? 0 : 2,
+        newCount: 0,
+        learned: [deck, going, finished, setAside, paused].includes(d),
+      })),
+      getCourseSummary: vi.fn(async (d: Deck) => ({
+        outline: courseOutline,
+        answeredCardIds:
+          d === finished || d === unlearned ? ["q-1", "q-2", "q-3", "r-1", "q-4"] : ["q-1"],
+      })),
+    });
+    renderContainer(useCases, undefined, (d) => d === setAside);
+    const rowOf = (d: Deck) => document.querySelector<HTMLElement>(`[data-row-key="${d.url}"]`)!;
+    await waitFor(() => expect(rowOf(deck)).toHaveClass("completed"));
+    await waitFor(() => expect(rowOf(finished)).toHaveClass("completed"));
+    expect(within(rowOf(finished)).getByText("Course completed")).toBeInTheDocument();
+    expect(within(rowOf(deck)).queryByText("Course completed")).toBeNull();
+    // A learned deck still offers the reviews it has due.
+    expect(within(rowOf(deck)).getByRole("button", { name: /Study/ })).toBeInTheDocument();
+    for (const other of [today, going, unlearned, setAside, paused])
+      expect(rowOf(other)).not.toHaveClass("completed");
+  });
+
+  it("finishes no course of no chapters", async () => {
+    const empty: Deck = { ...deck, sourceUrl: courseLibraryDeck.url };
+    const useCases = makeUseCasesFake({
+      listDecks: vi.fn(async () => [empty]),
+      listLibraryDecks: vi.fn(async () => [courseLibraryDeck]),
+      getStudyCounts: vi.fn(async () => ({ dueCount: 1, newCount: 0, learned: false })),
+      getCourseSummary: vi.fn(async () => ({
+        outline: { ...courseOutline, chapters: [] },
+        answeredCardIds: [],
+      })),
+    });
+    renderContainer(useCases);
+    await waitFor(() => expect(useCases.getCourseSummary).toHaveBeenCalled());
+    expect(await screen.findByText("1 to review")).toBeInTheDocument();
+    expect(document.querySelector(".completed")).toBeNull();
   });
 
   it("moves a course on as its deck is read afresh, its summary not read again", async () => {
@@ -287,6 +476,37 @@ describe("DeckListContainer", () => {
     expect(screen.queryByRole("complementary", { name: /^New in/ })).toBeNull();
   });
 
+  describe("the message of the day", () => {
+    /** Noon of the first day from 2026-11-01 on that has a message. */
+    function onAMessageDay() {
+      let day = Date.parse("2026-11-01");
+      while (messageOfDay(new Date(day).toISOString().slice(0, 10), DAILY_MESSAGES) === null) {
+        day += 86_400_000;
+      }
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(`${new Date(day).toISOString().slice(0, 10)}T12:00:00`));
+    }
+    const message = () => screen.queryByRole("complementary", { name: "Message of the day" });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("shows above the list once there are decks", async () => {
+      onAMessageDay();
+      renderContainer(makeUseCasesFake({ listDecks: vi.fn(async () => [deck]) }));
+      await screen.findByRole("link", { name: "Kanji N5" });
+      expect(message()).toBeInTheDocument();
+    });
+
+    it("is left out while there are no decks", async () => {
+      onAMessageDay();
+      renderContainer(makeUseCasesFake());
+      await screen.findByText(/^No decks yet\./);
+      expect(message()).toBeNull();
+    });
+  });
+
   it("invites a learner on SM-2 to FSRS-6 above the list", async () => {
     const useCases = makeUseCasesFake({ listDecks: vi.fn(async () => [deck]) });
     renderContainer(useCases);
@@ -344,7 +564,8 @@ describe("DeckListContainer", () => {
       "href",
       courseHref(instance.url, linkedCourse.url),
     );
-    expect(screen.getByRole("link", { name: "Add from a link" })).toHaveAttribute(
+    fireEvent.click(screen.getByRole("button", { name: "Add deck" }));
+    expect(screen.getByRole("menuitem", { name: "Add from a link" })).toHaveAttribute(
       "href",
       routeToHash({ screen: "importUrl", instanceUrl: instance.url }),
     );
@@ -608,7 +829,8 @@ describe("DeckListContainer", () => {
 
   it("links to this instance's deck creator", async () => {
     renderContainer(makeUseCasesFake({ listDecks: vi.fn(async () => []) }));
-    expect(await screen.findByRole("link", { name: "Create deck" })).toHaveAttribute(
+    fireEvent.click(await screen.findByRole("button", { name: "Add deck" }));
+    expect(screen.getByRole("menuitem", { name: "Create deck" })).toHaveAttribute(
       "href",
       routeToHash({ screen: "deckCreator", instanceUrl: instance.url }),
     );
@@ -775,8 +997,6 @@ function moveDown(name: string) {
 }
 
 describe("DeckListContainer, arranging decks", () => {
-  beforeEach(() => localStorage.clear());
-
   it("lists the decks as arranged, under the instance's decks", async () => {
     const useCases = makeUseCasesFake({ listDeckTree: vi.fn(async () => grouped) });
     const { queryClient } = renderContainer(useCases);
@@ -1024,28 +1244,23 @@ describe("DeckListContainer, arranging decks", () => {
   });
 
   it("folds groups as this device remembers, forgetting those gone", async () => {
-    localStorage.setItem(
-      `solid-memo:collapsedGroups.${instance.url}`,
-      JSON.stringify([groupUrl, `${instance.url}catalog.ttl#group-gone`]),
-    );
-    renderContainer(makeUseCasesFake({ listDeckTree: vi.fn(async () => grouped) }));
+    const useCases = makeUseCasesFake({ listDeckTree: vi.fn(async () => grouped) });
+    rememberCollapsed(instance.url, [groupUrl, `${instance.url}catalog.ttl#group-gone`], useCases);
+    renderContainer(useCases);
     const toggle = await screen.findByRole("button", { name: "Japanese 1 deck" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(JSON.parse(localStorage.getItem(`solid-memo:collapsedGroups.${instance.url}`)!)).toEqual(
-      [],
-    );
+    expect(collapsedGroups(instance.url, useCases)).toEqual([]);
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(JSON.parse(localStorage.getItem(`solid-memo:collapsedGroups.${instance.url}`)!)).toEqual(
-      [groupUrl],
-    );
+    expect(collapsedGroups(instance.url, useCases)).toEqual([groupUrl]);
   });
 
   it("opens a group folded shut as something is moved into it", async () => {
-    localStorage.setItem(`solid-memo:collapsedGroups.${instance.url}`, JSON.stringify([groupUrl]));
-    renderContainer(makeUseCasesFake({ listDeckTree: vi.fn(async () => grouped) }));
+    const useCases = makeUseCasesFake({ listDeckTree: vi.fn(async () => grouped) });
+    rememberCollapsed(instance.url, [groupUrl], useCases);
+    renderContainer(useCases);
     fireEvent.click(await screen.findByRole("button", { name: `Actions for ${second.title.en}` }));
     fireEvent.click(
       within(screen.getByRole("group", { name: "Move into" })).getByRole("menuitem", {
@@ -1056,9 +1271,7 @@ describe("DeckListContainer, arranging decks", () => {
       "aria-expanded",
       "true",
     );
-    expect(JSON.parse(localStorage.getItem(`solid-memo:collapsedGroups.${instance.url}`)!)).toEqual(
-      [],
-    );
+    expect(collapsedGroups(instance.url, useCases)).toEqual([]);
   });
 
   it("forgets a deleted group's folding", async () => {
@@ -1077,9 +1290,7 @@ describe("DeckListContainer, arranging decks", () => {
     fireEvent.animationEnd(document.querySelector(".deck-group.leaving")!, {
       animationName: "group-leave",
     });
-    expect(JSON.parse(localStorage.getItem(`solid-memo:collapsedGroups.${instance.url}`)!)).toEqual(
-      [],
-    );
+    expect(collapsedGroups(instance.url, useCases)).toEqual([]);
     await waitFor(() => {
       expect(useCases.editDeckTree).toHaveBeenCalledWith(instance.url, {
         kind: "removeGroup",
@@ -1094,8 +1305,6 @@ describe("DeckListContainer, arranging decks", () => {
 });
 
 describe("DeckListContainer, renaming and deleting decks", () => {
-  beforeEach(() => localStorage.clear());
-
   it("links a deck's preferences in this instance from its menu", async () => {
     renderContainer(makeUseCasesFake({ listDecks: vi.fn(async () => [deck]) }));
     fireEvent.click(await screen.findByRole("button", { name: "Actions for Kanji N5" }));

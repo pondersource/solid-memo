@@ -79,25 +79,29 @@ jobs:
   # those that reuse the run that tested this tree (jobs=reuse), that run
   # being tested-by. On a release commit, it also
   # fails unless the commit changes nothing but the files a release
-  # writes. Only on a push to main does it ask GitHub's API: whether the
-  # merge queue passed the commit, or CI on main a release commit's
-  # parent. Deterministic.
+  # writes. In the merge queue, warmed-by is the run of the pull request
+  # it merges that passed its head, of a branch of this repository, while
+  # it keeps its Turbo cache, which check adds to main's. It asks GitHub's
+  # API only on a push to main (whether the merge queue passed the
+  # commit, or CI on main a release commit's parent) and in the queue.
+  # Deterministic.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      # To look up CI's runs on the commit and on its parent.
+      # To look up CI's runs on the commit, on its parent, and on the head a queue commit merges.
       actions: read
     outputs:
       jobs: ${{ steps.gate.outputs.jobs }}
       tested-by: ${{ steps.gate.outputs.tested-by }}
+      warmed-by: ${{ steps.gate.outputs.warmed-by }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       # The script imports no package, so nothing is installed.
@@ -106,19 +110,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: npm run ci:gate
 
-  # npm run check:ci. Deterministic. Its growth tests time CPU work, but as
-  # the ratio of two runs on the same runner, which a busy runner leaves
-  # about the same (packages/domain/src/testing/growth.ts).
+  # npm run check:ci, but for the growth tests, which the growth job
+  # runs. Deterministic. Most of its tasks come from Turbo's cache; a
+  # change that moves every package's folder misses it for all of them,
+  # three tasks at a time, and a job cut off by its limit saves no cache,
+  # so every run of such a change would start cold again: the limit
+  # leaves room for a cold run.
   check:
     needs: gate
     if: needs.gate.outputs.jobs == 'all'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
+    permissions:
+      # To check out the code it checks.
+      contents: read
+      # In the queue, to download the Turbo cache of the pull request's run (gate's warmed-by).
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -136,6 +148,19 @@ jobs:
           path: .turbo/cache
           key: turbo-check-${{ github.sha }}
           restore-keys: turbo-check-
+      # In the queue, the cache of the pull request's run that passed the
+      # head it merges, too (gate's warmed-by), which the queue's ref can't
+      # restore: a task that run passed on the same inputs doesn't run
+      # again. Turbo takes an entry only for a task whose inputs hash the
+      # same, so a package main or a pull request ahead changed runs. Only
+      # a run of a branch of this repository is taken, never a fork's.
+      - if: github.event_name == 'merge_group' && needs.gate.outputs.warmed-by != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: turbo-cache
+          run-id: ${{ needs.gate.outputs.warmed-by }}
+          github-token: ${{ github.token }}
+          path: .turbo/cache/
       - run: npm ci --ignore-scripts
       # The registry's record of every installed version is signed with
       # its keys, and any attestation of where the version was built
@@ -143,9 +168,10 @@ jobs:
       # attestation, and on a version with no signature from a registry
       # that has keys, so a pull request that changes package-lock.json,
       # Renovate's included, fails on one. It checks the registry's
-      # record, not the lockfile's hashes or the files installed
-      # (docs/testing.md#the-workflows).
-      - run: npm audit signatures
+      # record, not the lockfile's hashes or the files installed. A
+      # registry answer that couldn't be fetched or read is asked for
+      # again, twice at most (docs/testing.md#the-workflows).
+      - run: npm run audit:signatures
       # Chromium, which site's tests draw the docs' Mermaid diagrams in
       # (docs/markdown.md).
       - uses: ./.github/actions/chromium
@@ -164,11 +190,15 @@ jobs:
         run: node --test atomic/view.test.mjs
       # Every package: typecheck, tests at 100% coverage, the round trip
       # of the library's releases, generated code and Turtle formatting
-      # in step with their sources.
+      # in step with their sources. Three tasks at a time, each Vitest run
+      # with its default workers: when few results come from the cache,
+      # more at once, solid's tests and its round trip among them, take
+      # more memory than the runner has, and it kills one or stalls.
       - if: ${{ !cancelled() && (steps.lints.outcome == 'success' || steps.lints.outcome == 'failure') }}
         run: npm run check:tasks
         env:
           TURBO_CACHE_MAX_AGE: 14d
+          TURBO_CONCURRENCY: 3
       # The boundaries, the docs' index (docs/docs.ttl), the shipped
       # dependencies' maturity and the repository's other checks
       # (docs/testing.md#the-repositorys-own-checks).
@@ -183,11 +213,13 @@ jobs:
         with:
           path: .turbo/cache
           key: turbo-check-${{ github.sha }}
-      # In the queue, the cache is kept as the run's turbo-cache artifact
-      # instead: main's run of the same commit reuses this run (gate's
-      # tested-by), and saves it as main's (the reuse job). Its entries are
-      # compressed already.
-      - if: github.event_name == 'merge_group'
+      # In a pull request and in the queue, the cache is kept as the run's
+      # turbo-cache artifact instead: the queue adds a pull request's to
+      # main's (gate's warmed-by), and main's run of the same commit reuses
+      # the queue's run (gate's tested-by) and saves it as main's (the
+      # reuse job). An artifact counts toward no cache's 10 GB. Its entries
+      # are compressed already.
+      - if: github.event_name == 'merge_group' || github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: turbo-cache
@@ -197,6 +229,31 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           overwrite: true
+
+  # The growth tests (npm run test:growth): work that must take time
+  # growing with its input, not its square, timed as the ratio of two
+  # runs' CPU time on the same runner, which a busy runner leaves about
+  # the same (packages/core/domain/src/testing/growth.ts). A job of its own,
+  # beside check, so that check's tests don't wait for theirs, and
+  # without coverage, which slows them and which check's tests measure
+  # whole. No Turbo cache: they run on every run, as a cache of their
+  # own would need main's, saved from the queue's run as check's is.
+  # Deterministic.
+  growth:
+    needs: gate
+    if: needs.gate.outputs.jobs == 'all'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:growth
 
   # Main's older Turbo caches, deleted once check or reuse has saved its
   # own, which was built on them, and they would count toward the
@@ -255,18 +312,19 @@ jobs:
             --jq 'group_by(.key | split("-") | .[:-1]) | .[] | sort_by(.createdAt) | reverse | .[1:][].id' |
             xargs -r -n1 gh cache delete
       # The system libraries' (.github/actions/playwright-deps): an entry
-      # per runner image, the two newest kept, as both run while GitHub
-      # rolls a new image out.
-      - name: Keep only the newest system libraries of each browser
+      # per runner image and the cloud it runs on, the key's third and
+      # sixth parts, the two newest of each browser and cloud kept, as
+      # both images run while GitHub rolls a new one out.
+      - name: Keep only the newest system libraries of each browser and cloud
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          for browser in chromium firefox webkit; do
-            gh cache list --ref refs/heads/main --key "playwright-deps-$browser-" --sort created_at --order desc --limit 100 \
-              --json id --jq '.[2:][].id'
-          done | xargs -r -n1 gh cache delete
+          gh cache list --ref refs/heads/main --key playwright-deps- --limit 1000 \
+            --json id,key,createdAt \
+            --jq 'group_by(.key | split("-") | [.[2], .[5]]) | .[] | sort_by(.createdAt) | reverse | .[2:][].id' |
+            xargs -r -n1 gh cache delete
 
   # The site, built once for the whole run (npm run build): the journeys
   # test this build, which they download, rather than each building its
@@ -281,7 +339,11 @@ jobs:
   # main's cache entries. In the merge queue and on main it attests the
   # site's manifest, and the deploy ships the artifact only if it matches
   # that attestation, so no other job of the run can stand in a site of
-  # its own. Deterministic.
+  # its own. It is the only job of this workflow that can attest, and it
+  # runs nothing after the attestation and the site's upload: every
+  # step of a job can reach its means to attest, so nothing but the
+  # site's own build runs here (the Storybook is built in a job of its
+  # own, below). Deterministic.
   site:
     needs: gate
     if: needs.gate.outputs.jobs == 'all'
@@ -302,7 +364,7 @@ jobs:
           persist-credentials: false
       # Without npm's cache, which setup-node would restore for
       # packageManager in package.json.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -334,25 +396,65 @@ jobs:
           if-no-files-found: error
           overwrite: true
 
+  # The Storybook of the UI's components (npm run storybook:build), kept
+  # a week as the storybook artifact: a pull request's to browse, and on
+  # main the one deploy.yml publishes on its own site
+  # (docs/storybook.md#where-it-is-published). A job of its own, apart
+  # from the site job, which attests the site: the packages that build
+  # the Storybook, which the site doesn't need, run where the token can
+  # only read and nothing can attest. Like the site, nothing in it comes
+  # from GitHub's cache. Deterministic.
+  storybook:
+    needs: gate
+    if: needs.gate.outputs.jobs == 'all'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Without npm's cache, which setup-node would restore for
+      # packageManager in package.json.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run storybook:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storybook
+          path: packages/ui/dist/
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+
   # The change compared with its base. The deck library
   # (docs/deck-library.md#checks): no published version
   # (decks/<name>/v<N>.ttl) edited or removed, and every version new
   # since then naming the library's contact and no email. The public
-  # API (docs/releasing.md#how-ci-holds-to-it): no line of api/ gone
-  # unless a commit says the change breaks, and none of api/frozen/ at
-  # all. It needs the whole history, which check does not, so it is a
-  # job of its own. Deterministic.
+  # API (docs/releasing.md#how-ci-holds-to-it): no line of semver-public-api-declaration/ gone
+  # unless a commit says the change breaks, and none of semver-public-api-declaration/frozen/ at
+  # all. Earlier releases' own code
+  # (docs/releasing.md#what-never-changes): a pod is exchanged with
+  # the first release that has the exchange's runner and the first of
+  # each major version after it, each checked out from its tag with
+  # its own dependencies, which read and save what this change wrote.
+  # It needs the whole history and the tags, which check does not, so
+  # it is a job of its own. Deterministic.
   library:
     needs: gate
     if: needs.gate.outputs.jobs == 'all'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -395,6 +497,11 @@ jobs:
         env:
           BASE: ${{ steps.base.outputs.sha }}
         run: npm run check:breaking -- --base "$BASE"
+      # After both, whatever they found. The checkout above fetched every
+      # tag with the history.
+      - name: npm run check:exchange
+        if: success() || failure()
+        run: npm run check:exchange
 
   # The vocabulary, the deck library and pod catalog documents, checked
   # again by an independent SHACL engine (pySHACL), SPARQL constraints
@@ -417,6 +524,14 @@ jobs:
           cache: pip
           cache-dependency-path: scripts/requirements-ci.txt
       - run: pip install --require-hashes -r scripts/requirements-ci.txt
+      # The library's index, which the script checks, is made from the
+      # releases, never kept in git (docs/deck-library.md#the-index).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run library:index -w @solid-memo/shacl
       # The script's own tests (scripts/test_shacl_crosscheck.py), on
       # small documents of their own, before it checks the real ones, and
       # the taxonomy deck generator's (scripts/test_taxonomy_deck.py) and the
@@ -448,7 +563,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -481,16 +596,16 @@ jobs:
           path: e2e/pod/logs/
           retention-days: 7
 
-  # The second Solid client, solid-memo-client (packages/solid-memo-client),
-  # put in place of Inrupt's by SOLID_CLIENT (scripts/solidClient.ts) and
-  # run through the tests of the packages that use it: solid's, its round
-  # trip included, shacl's, composition's and web's, without the tests of
-  # the Inrupt modules it replaces, which test those modules themselves.
-  # Its own tests are check's, in npm run check. Advisory: it only
-  # reports, so a failure fails neither the run nor ci-ok, and holds back
-  # no merge, release or deploy. vitest runs straight, not through Turbo,
-  # so no result is read from a cache, and without coverage, which the
-  # replaced modules' tests left out would lower. web's build test builds
+  # The second Solid client, solid-memo-client (packages/adapters/solid-memo-client),
+  # put in place of inrupt-client by SOLID_CLIENT (scripts/solidClient.ts)
+  # and run through the tests of the packages that use it: the seam's
+  # (solid-client), solid's, its round trip included, shacl's,
+  # composition's and web's. The clients' own tests are check's, in npm
+  # run check. Advisory: it only reports, so a failure fails neither the
+  # run nor ci-ok, and holds back no merge, release or deploy. vitest runs
+  # straight, not through Turbo, so no result is read from a cache, and
+  # without coverage, which the default client's modules left unloaded
+  # would lower. web's build test builds
   # the site without the docs' diagrams (DOCS_DIAGRAMS=skip), which need
   # Chromium and have nothing of the client: check draws them.
   # Deterministic.
@@ -507,12 +622,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run test:unit -w @solid-memo/solid -- --exclude 'src/client/{access,rdf,resources,session,session.library,session.redirect.library}.test.ts'
+      # The library's index, which solid's round trip and the tests of
+      # composition and web read, is made from the releases
+      # (docs/deck-library.md#the-index): npm runs the tests here, not
+      # Turbo, which would make it first for them.
+      - run: npm run library:index -w @solid-memo/shacl
+      - run: npm run test:unit -w @solid-memo/solid-client
+      - if: success() || failure()
+        run: npm run test:unit -w @solid-memo/solid
       - if: success() || failure()
         run: npm run test:roundtrip -w @solid-memo/solid
       - if: success() || failure()
@@ -545,7 +667,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -588,7 +710,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -656,10 +778,7 @@ jobs:
       # name: the job's, and its blob's (journeys-report lists them);
       # projects: what it runs; shard: which of Chromium's three it is;
       # browser and also: what it installs, and the keys they are kept
-      # under, the phone's being WebKit's; debug: the jobs that run WebKit
-      # keep what the browser itself prints, in each journey's stderr in
-      # the report: why WebKit ended a page that stopped answering
-      # (docs/testing.md#when-a-journey-fails).
+      # under, the phone's being WebKit's.
       matrix:
         include:
           - name: chromium-1
@@ -678,11 +797,9 @@ jobs:
             projects: --project=firefox --project=webkit
             browser: firefox
             also: webkit
-            debug: pw:browser
           - name: phone
             projects: --project=phone
             browser: webkit
-            debug: pw:browser
     env:
       JOURNEY_TRACE: >-
         ${{ (inputs.trace || github.ref == 'refs/heads/main' ||
@@ -693,7 +810,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -720,13 +837,19 @@ jobs:
         with:
           path: ${{ steps.images.outputs.file }}
           key: ${{ steps.images.outputs.key }}
+      # The browsers' key holds the runner's Ubuntu version (ImageOS), as
+      # Playwright builds WebKit for each: a runner of a new Ubuntu must
+      # not restore the old one's. The runner's variable, which the env
+      # context lacks.
       - id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "os=${ImageOS:?}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: browsers
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
+          key: playwright-${{ steps.playwright.outputs.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
       - if: steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.browser }}
       - uses: ./.github/actions/playwright-deps
@@ -738,7 +861,7 @@ jobs:
         id: also
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.also }}
+          key: playwright-${{ steps.playwright.outputs.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.also }}
       - if: matrix.also && steps.also.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.also }}
       - if: matrix.also
@@ -781,8 +904,6 @@ jobs:
           exit 1
       - env:
           JOURNEYS: ${{ steps.shard.outputs.journeys }}
-          DEBUG: ${{ matrix.debug }}
-          DEBUG_COLORS: "0"
           REPOSITORY: ${{ github.repository }}
         run: |
           if [ "$REPOSITORY" = pondersource/solid-memo ]; then
@@ -838,7 +959,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -884,6 +1005,8 @@ jobs:
   # jobs=reuse, tested-by), what that run made is taken over, not made
   # again: its site, kept as this run's site artifact, which the deploy
   # ships once it matches the site job's attestation (docs/deployment.md),
+  # its Storybook, kept as this run's storybook artifact, which the deploy
+  # publishes on its own site (docs/storybook.md#where-it-is-published),
   # and, but on a release commit, its Turbo
   # cache, saved as main's, which every pull request and queue run
   # restores. That run tested this very tree: the queue's commit is the
@@ -897,7 +1020,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      # To download the site and Turbo's cache from the run that tested this tree.
+      # To download the site, the Storybook and Turbo's cache from the run that tested this tree.
       actions: read
     env:
       RELEASE: >-
@@ -913,6 +1036,19 @@ jobs:
         with:
           name: site
           path: site/
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: storybook
+          run-id: ${{ needs.gate.outputs.tested-by }}
+          github-token: ${{ github.token }}
+          path: storybook/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storybook
+          path: storybook/
           retention-days: 7
           if-no-files-found: error
           overwrite: true
@@ -946,7 +1082,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -985,7 +1121,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -1020,18 +1156,21 @@ jobs:
           browsers=()
           # The journeys matrix's caches.
           for name in chromium firefox webkit; do
-            cached "playwright-$RUNNER_OS-$version-$name" || browsers+=("$name")
+            cached "playwright-$ImageOS-$version-$name" || browsers+=("$name")
           done
           # The headless shell check and site draw the docs' diagrams in,
           # under the chromium action's key, by site's playwright.
           shell=$(node -p "require('playwright/package.json').version")
           cached "playwright-headless-shell-$RUNNER_OS-$shell" || browsers+=("shell")
-          # The system libraries, under this runner's image: a job's may
-          # be another while GitHub rolls a new one out. A browser listed
+          # The system libraries, under this runner's image and cloud,
+          # read as playwright-deps reads them: a job's may be another
+          # while GitHub rolls a new image out, or run on the other cloud,
+          # whose entry its first job there saves. A browser listed
           # already gets them too; the headless shell's are Chromium's.
           core=$(node -p "require('playwright-core/package.json').version")
+          host=$(awk '{ print tolower($1) }' /sys/class/dmi/id/sys_vendor 2> /dev/null || true)
           for name in chromium firefox webkit; do
-            cached "playwright-deps-$name-$ImageOS-$ImageVersion-$RUNNER_ARCH-$core" ||
+            cached "playwright-deps-$name-$ImageOS-$ImageVersion-${host:-unknown}-$RUNNER_ARCH-$core" ||
               [[ " ${browsers[*]} " == *" $name "* ]] || browsers+=("$name")
           done
           echo "Browsers missing: ${browsers[*]:-none}"
@@ -1057,7 +1196,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -1116,7 +1255,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -1126,7 +1265,7 @@ jobs:
           if [ "$BROWSERS" = shell ]; then
             echo "key=playwright-headless-shell-$RUNNER_OS-$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
           else
-            echo "key=playwright-$RUNNER_OS-$(node -p "require('@playwright/test/package.json').version")-$BROWSERS" >> "$GITHUB_OUTPUT"
+            echo "key=playwright-${ImageOS:?}-$(node -p "require('@playwright/test/package.json').version")-$BROWSERS" >> "$GITHUB_OUTPUT"
           fi
       # A browser listed for its system libraries alone is in the cache
       # already, and only looked up.
@@ -1207,9 +1346,12 @@ jobs:
       # files are there to check.
       - run: pip install --require-hashes -r scripts/requirements-lint.txt
       - run: npm run lint:reuse
+      # CHANGELOG.md is left out: the release writes it on main, after the
+      # change that wrote an entry passed, so a link there that failed
+      # would fail every later change instead. links.yml checks it weekly.
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
-          args: --offline '**/*.md'
+          args: --offline --exclude-path '^CHANGELOG\.md$' '**/*.md'
           output: ${{ runner.temp }}/lychee.md
           jobSummary: false
       - uses: ./.github/actions/publiccode
@@ -1256,9 +1398,11 @@ jobs:
   # What commitlint does not read, check:merges does
   # (docs/releasing.md#what-a-merge-commit-decides). On a pull request,
   # that its commits commitlint skips, such as a revert, do not say they
-  # break. In the merge queue, that too, and that the merge commits it
-  # built hold no skip keyword or footer, as they hold pull requests'
-  # titles and land on main; it fails if the run built no merge commit.
+  # break, that any other that does has the `!`, and that none holds the
+  # line commitlint splits its input at. In the merge queue, that too,
+  # and that the merge commits it built hold no skip keyword or footer,
+  # as they hold pull requests' titles and land on main; it fails if the
+  # run built no merge commit.
   #
   # The pull request closes its issue (CONTRIBUTING.md#commit-messages):
   # its body or a commit has `Closes: #NN` (or Fixes, Resolves), or the
@@ -1284,38 +1428,61 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # The script imports no package, so the queue installs nothing.
-      - if: github.event_name == 'merge_group'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      # The merge commits are read with the release's own parser
+      # (scripts/checkBreaking.ts), so the queue installs too.
+      - if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          package-manager-cache: false
+          cache: npm
+      - if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        run: npm ci --ignore-scripts
       - if: github.event_name == 'merge_group'
         name: npm run check:merges -- --base <base> --head <head> --queue
         env:
           BASE: ${{ github.event.merge_group.base_sha }}
           HEAD: ${{ github.event.merge_group.head_sha }}
         run: npm run check:merges -- --base "$BASE" --head "$HEAD" --queue
-      - if: github.event_name == 'pull_request'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - if: github.event_name == 'pull_request'
-        run: npm ci --ignore-scripts
+      # commitlint prints each message into the log, where the runner
+      # would read a line that starts with `::`, or holds `##[`, as a
+      # workflow command, so the step stops reading commands, with a token
+      # of the run's that no message can know, until it ends. The token
+      # goes on a line of its own, as the last output may end mid-line.
       - if: github.event_name == 'pull_request'
         name: npx commitlint --from <base> --to <head>
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: npx commitlint --from "$BASE" --to "$HEAD" --verbose
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          token="$(openssl rand -hex 16)"
+          echo "::stop-commands::$token"
+          trap 'printf "\n::%s::\n" "$token"' EXIT
+          # A fork that merges upstream brings commits upstream linted: only its own are linted here.
+          if [ "$REPOSITORY" = pondersource/solid-memo ]; then
+            git fetch --no-tags https://github.com/solid-memo/website.git +refs/heads/main:refs/remotes/upstream/main
+            for commit in $(git rev-list --no-merges "$BASE..$HEAD" ^refs/remotes/upstream/main); do
+              git log -1 --format=%B "$commit" | npx commitlint --verbose
+            done
+            exit 0
+          fi
+          npx commitlint --from "$BASE" --to "$HEAD" --verbose
       - if: github.event_name == 'pull_request'
         name: No merge commits
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          merges=$(git rev-list --merges "$BASE..$HEAD")
+          # In the fork, a merge of upstream's main is how it is updated; any other merge still fails.
+          if [ "$REPOSITORY" = pondersource/solid-memo ]; then
+            merges=$(git rev-list --merges --parents "$BASE..$HEAD" ^refs/remotes/upstream/main |
+              while read -r merge _ second _; do
+                git merge-base --is-ancestor "$second" refs/remotes/upstream/main || echo "$merge"
+              done)
+          else
+            merges=$(git rev-list --merges "$BASE..$HEAD")
+          fi
           if [ -n "$merges" ]; then
             echo "::error::These merge commits are not linted: $merges. Update the branch by rebasing it on main instead (git rebase origin/main)."
             exit 1
@@ -1365,7 +1532,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           # The licenses only: the action fails on every advisory of a
           # version that comes, even one the version that goes had too,
@@ -1413,8 +1580,10 @@ jobs:
       # The action's summary names the licenses it refused. This fails
       # on an advisory of moderate severity or worse that a version
       # which comes has and no version which goes, of the same package
-      # in the same manifest, had: one the base has already is listed,
-      # and Dependabot's alerts on main report it. It also lists every
+      # in the same manifest, had, nor a version the base's npm lock
+      # file in that manifest locks (fetched alone, by BASE): one the
+      # base has already is listed, and Dependabot's alerts on main
+      # report it. It also lists every
       # package added, changed or removed, per manifest, from the same
       # comparison, whether the licenses passed or not. gh fetches it
       # again rather than a step reading the action's output, which a
@@ -1424,7 +1593,7 @@ jobs:
         with:
           persist-credentials: false
       - if: success() || failure()
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       # The script imports no package, so nothing is installed.
@@ -1437,6 +1606,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           changes="$RUNNER_TEMP/changes.json"
+          git fetch --depth=1 --no-tags origin "$BASE"
           gh api --paginate --slurp "repos/$REPO/dependency-graph/compare/$BASE...$HEAD?per_page=100" > "$changes"
           npm run dependencies:review -- "$changes"
 
@@ -1476,12 +1646,54 @@ jobs:
           RUN: ${{ github.run_id }}
         run: gh run cancel "$RUN"
 
+  # As fail-fast-check, for growth. Deterministic.
+  fail-fast-growth:
+    name: fail fast (growth)
+    needs: growth
+    if: >-
+      failure() && needs.growth.result == 'failure' &&
+      github.ref != 'refs/heads/main' &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: gh run cancel "$RUN"
+
   # As fail-fast-check, for site. Deterministic.
   fail-fast-site:
     name: fail fast (site)
     needs: site
     if: >-
       failure() && needs.site.result == 'failure' &&
+      github.ref != 'refs/heads/main' &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: gh run cancel "$RUN"
+
+  # As fail-fast-check, for storybook. Deterministic.
+  fail-fast-storybook:
+    name: fail fast (storybook)
+    needs: storybook
+    if: >-
+      failure() && needs.storybook.result == 'failure' &&
       github.ref != 'refs/heads/main' &&
       (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository)
@@ -1658,8 +1870,8 @@ jobs:
   ci-ok:
     if: always()
     needs:
-      [gate, check, site, library, crosscheck, pod, contract, journeys, docs, workflows, commits,
-       reuse, release-files, dependency-review]
+      [gate, check, growth, site, storybook, library, crosscheck, pod, contract, journeys, docs,
+       workflows, commits, reuse, release-files, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1668,7 +1880,8 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           GATE: ${{ needs.gate.result }}
           TESTS: >-
-            ${{ needs.check.result }} ${{ needs.site.result }} ${{ needs.library.result }}
+            ${{ needs.check.result }} ${{ needs.growth.result }} ${{ needs.site.result }}
+            ${{ needs.storybook.result }} ${{ needs.library.result }}
             ${{ needs.crosscheck.result }} ${{ needs.pod.result }} ${{ needs.contract.result }}
             ${{ needs.journeys.result }} ${{ needs.docs.result }}
             ${{ needs.workflows.result }} ${{ needs.commits.result }}

@@ -4,16 +4,16 @@
 
 import { createContext, type ComponentChildren } from "preact";
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { Deck } from "@solid-memo/domain/deck";
 import { pictureHost } from "@solid-memo/domain/deckPictures";
 import { libraryCopyTest } from "@solid-memo/domain/libraryCopy";
 import { documentUrlOf } from "@solid-memo/domain/subjectUrl";
-import { libraryIndexQuery } from "./deckTreeEditor";
 import { ErrorMessage } from "./ErrorMessage";
 import { useI18n, type ErrorText } from "./i18n";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
+import { changes, useWrite } from "./writeEffects";
 import { useRemembered } from "./remembered";
 
 /**
@@ -44,11 +44,7 @@ const PicturesContext = createContext<PictureGate | null>(null);
  */
 export function useInOwnPod(useCases: UseCases, deck: Deck | undefined): boolean | undefined {
   const catalogUrl = deck === undefined ? null : documentUrlOf(deck.url);
-  const query = useQuery({
-    queryKey: queryKeys.inOwnPod(catalogUrl),
-    queryFn: () => useCases.isInOwnPod(catalogUrl!),
-    enabled: catalogUrl !== null,
-  });
+  const query = useQuery(queries.inOwnPod(useCases, catalogUrl));
   return query.data ?? (query.isError ? false : undefined);
 }
 
@@ -98,10 +94,9 @@ export function DeckPictures({
   children: ComponentChildren;
 }) {
   const { errorText } = useI18n();
-  const queryClient = useQueryClient();
   const inOwnPod = useInOwnPod(useCases, deck);
   const copy = inOwnPod === true && deck?.sourceUrl !== undefined;
-  const libraryQuery = useQuery({ ...libraryIndexQuery(useCases), enabled: copy });
+  const libraryQuery = useQuery({ ...queries.library(useCases), enabled: copy });
   const library = libraryQuery.data;
   const isLibraryCopy = useMemo(
     () => (library === undefined ? undefined : libraryCopyTest(library)),
@@ -112,15 +107,13 @@ export function DeckPictures({
   // By deck too, as a cram of every deck's leeches goes from deck to deck under one DeckPictures.
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
   const savedName = (host: string) => `${deck!.url} ${host}`;
-  const allowMutation = useMutation({
-    mutationFn: (host: string) => useCases.setDeckPictureHost(deck!, host, true),
-    onSuccess: (_, host) => {
+  const allowMutation = useWrite({
+    // Shown as soon as it is written, before the decks are read again.
+    mutationFn: async (host: string) => {
+      await useCases.setDeckPictureHost(deck!, host, true);
       setSaved((before) => new Set(before).add(savedName(host)));
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.allDecks() }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.allCardProgress() }),
-      ]);
     },
+    changes: () => [changes.deckEntry()],
   });
   const unread = copy && isLibraryCopy === undefined && !libraryQuery.isError;
   const asks =
@@ -156,24 +149,31 @@ export function DeckPictures({
  * every draft asks about a picture's host, as a linked deck does, and a
  * choice lasts for the page: a draft is published as it is written, so
  * none is kept in it.
+ *
+ * With no draft (null), the gate above it holds, so a shell that goes
+ * from a deck's screens to a draft's and back keeps what it holds.
  */
 export function DraftPictures({
   draftUrl,
   children,
 }: {
-  draftUrl: string;
+  draftUrl: string | null;
   children: ComponentChildren;
 }) {
   const pageChoices = usePageChoices();
-  const gate: PictureGate = {
-    access: (url) => {
-      const host = pictureHost(url);
-      return host === null || pageChoices.has(draftUrl, host) ? "show" : { host };
-    },
-    allow: (host) => pageChoices.add(draftUrl, host),
-    busy: false,
-    error: null,
-  };
+  const above = usePictureGate();
+  const gate: PictureGate | null =
+    draftUrl === null
+      ? above
+      : {
+          access: (url) => {
+            const host = pictureHost(url);
+            return host === null || pageChoices.has(draftUrl, host) ? "show" : { host };
+          },
+          allow: (host) => pageChoices.add(draftUrl, host),
+          busy: false,
+          error: null,
+        };
   return <PicturesContext.Provider value={gate}>{children}</PicturesContext.Provider>;
 }
 
@@ -190,15 +190,16 @@ export function usePictureAccess(url: string): PictureAccess {
 
 /**
  * Whether a side still to come is to be on the page already, out of
- * sight, for a deck that asks: its picture is then requested with the rest
- * of the card and not at the moment the learner reveals it, so the
- * request says nothing of when they did. An element, as a browser may
- * request anew an address it was told not to keep. Only a picture the
- * learner chose to show; anything else stays as it is.
+ * sight: its picture is then requested with the rest of the card and not
+ * at the moment the learner reveals it, so the request says nothing of
+ * when they did. An element, as a browser may request anew an address it
+ * was told not to keep. Any picture that is shown: every one of a deck
+ * that just loads them, only those the learner chose to show of a deck
+ * that asks; anything else stays as it is.
  */
 export function useLoadsAhead(url: string | undefined): boolean {
   const gate = usePictureGate();
-  return gate !== null && url !== undefined && gate.access(url) === "show";
+  return url !== undefined && (gate === null || gate.access(url) === "show");
 }
 
 /** The button that shows the deck's pictures from a host, with why that failed if it did. */

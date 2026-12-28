@@ -18,17 +18,19 @@ straight to the pod's server, and keeps no other copy.
 The [Studio](studio.md)'s graph of an instance reads those documents
 and, as logging in does, the WebID profile, whose storages tell which
 addresses are in the pod
-([`instanceGraph.ts`](../packages/application/src/instanceGraph.ts)).
+([`instanceGraph.ts`](../packages/core/application/src/instanceGraph.ts)).
 It draws addresses the documents name, such as the WebID, a library
 release or a card's picture, as they are, and never fetches them, in
 the pod or not.
 
 The pod's server decides who else may read them. Solid Memo registers
-only the instance in a type index, the **private** one unless the
-learner chooses the public one, and none of its data by itself
-([data-model.md](data-model.md#discovery-chain)). Only a release the
-learner publishes from the Studio is public; it carries the authors'
-names, and their email addresses when given.
+only the instance in a type index, a **private** one unless the
+learner chooses a public one, and none of its data by itself
+([data-model.md](data-model.md#choosing-a-type-index)). A public type
+index the app creates is readable by everyone, so other apps find what
+it registers: the instance's name and address, not its data. Only a
+release the learner publishes from the Studio is public; it carries the
+authors' names, and their email addresses when given.
 
 Each answer in the log records the card, when, and how well. Since
 vocabulary 1.19, it records too how long the learner took to recall
@@ -52,7 +54,7 @@ instance's `digest.ttl`, beside the log.
 
 Before logging in, the learner studies as a guest, in a pod kept in the
 browser's IndexedDB (database `solid-memo-guest-pod`,
-[`indexedDbResourceStore.ts`](../packages/browser/src/indexedDbResourceStore.ts),
+[`indexedDbResourceStore.ts`](../packages/adapters/browser/src/indexedDbResourceStore.ts),
 [guest-mode.md](guest-mode.md)). It stays on that device until the
 learner moves it into their own pod.
 
@@ -61,24 +63,27 @@ before any pod is reached:
 
 | Key | What | Written by |
 |---|---|---|
-| `solid-memo:language` | the chosen language | [`localStorageLanguagePreference.ts`](../packages/browser/src/localStorageLanguagePreference.ts) |
-| `solid-memo:theme` | light, dark or the browser's; copied from the preferences once saved | [`localStorageThemePreference.ts`](../packages/browser/src/localStorageThemePreference.ts) |
-| `solid-memo:palette` | the chosen colors (none for Standard); copied from the preferences | [`localStoragePalettePreference.ts`](../packages/browser/src/localStoragePalettePreference.ts) |
-| `solid-memo:palette-colors` | a chosen custom palette's colors and name, for the first paint; copied from the pod (none for a built-in palette) | [`localStorageCustomPalettePreference.ts`](../packages/browser/src/localStorageCustomPalettePreference.ts) |
-| `solid-memo:textSize` | the chosen text size (none for Default); copied from the preferences | [`localStorageTextSizePreference.ts`](../packages/browser/src/localStorageTextSizePreference.ts) |
-| `solid-memo:seenHighlights` | the new-version highlights this browser has shown | [`localStorageSeenHighlights.ts`](../packages/browser/src/localStorageSeenHighlights.ts) |
-| `solid-memo:recentLanguages.deck`, `solid-memo:recentLanguages.own` | languages picked lately for text | [`remembered.ts`](../packages/ui/src/ui/remembered.ts) |
-| `solid-memo:webId` | the WebID last logged in with, only if the learner checked the box to remember it | `remembered.ts` |
-| `solid-memo:collapsedGroups.<instance URL>` | which deck groups the learner folded | `remembered.ts` |
-| `solid-memo:update:<…>` | a guest's study being moved or added, so another tab knows | [`localStorageUpdateJournal.ts`](../packages/browser/src/localStorageUpdateJournal.ts) |
-| `solid-memo:logout` | set and taken off at once to tell other tabs of a logout, only where the browser has no `BroadcastChannel`; holds nothing | [`logoutChannel.ts`](../packages/browser/src/logoutChannel.ts) |
-| `solid-memo:studioLayout.v1`, `solid-memo:studioRecent.v1`, `solid-memo:studioInstances.v1` | the Studio's layout; its palette's last commands; and, by instance URL, saved views, pins and the decks and drafts opened last | [`prefs.ts`](../apps/studio/src/ui/shell/prefs.ts) |
+| `solid-memo:language` | the chosen language | [`deviceChoices.ts`](../packages/core/application/src/deviceChoices.ts), through [`webStorageDeviceStore.ts`](../packages/adapters/browser/src/webStorageDeviceStore.ts) |
+| `solid-memo:theme` | light, dark or the browser's; copied from the preferences once saved | `deviceChoices.ts`, through `webStorageDeviceStore.ts` |
+| `solid-memo:palette` | the chosen colors (none for Standard); copied from the preferences | `deviceChoices.ts`, through `webStorageDeviceStore.ts` |
+| `solid-memo:palette-colors` | a chosen custom palette's address, base and colors, for the first paint; copied from the pod (none for a built-in palette) | `deviceChoices.ts`, through `webStorageDeviceStore.ts` |
+| `solid-memo:textSize` | the chosen text size (none for Default); copied from the preferences | `deviceChoices.ts`, through `webStorageDeviceStore.ts` |
+| `solid-memo:seenHighlights` | the new-version highlights this browser has shown | `deviceChoices.ts`, through `webStorageDeviceStore.ts` |
+| `solid-memo:dailyMessageDismissed` | the day the message of the day was last hidden | [`DailyMessage.tsx`](../packages/ui/src/ui/DailyMessage.tsx), through `webStorageDeviceStore.ts` |
+| `solid-memo:cramSuggestionDismissed` | the day the suggestion to cram the leeches was last hidden | [`CramSuggestion.tsx`](../packages/ui/src/ui/CramSuggestion.tsx), through `webStorageDeviceStore.ts` |
+| `solid-memo:cramSuggestionDone` | the day the suggested cram of the leeches was last completed | `CramSuggestion.tsx`, through `webStorageDeviceStore.ts` |
+| `solid-memo:recentLanguages.deck`, `solid-memo:recentLanguages.own` | languages picked lately for text | [`remembered.ts`](../packages/ui/src/ui/remembered.ts), through `webStorageDeviceStore.ts` |
+| `solid-memo:webId` | the WebID last logged in with, only if the learner checked the box to remember it | `remembered.ts`, through `webStorageDeviceStore.ts` |
+| `solid-memo:collapsedGroups` | by instance URL, which deck groups the learner folded, for the 20 instances folded last; an older `solid-memo:collapsedGroups.<instance URL>` is moved into it once read | `remembered.ts`, through `webStorageDeviceStore.ts` |
+| `solid-memo:update:<…>` | a guest's study being moved or added, so another tab knows | [`localStorageUpdateJournal.ts`](../packages/adapters/browser/src/localStorageUpdateJournal.ts) |
+| `solid-memo:logout` | set and taken off at once to tell other tabs of a logout, only where the browser has no `BroadcastChannel`; holds nothing | [`logoutChannel.ts`](../packages/adapters/browser/src/logoutChannel.ts) |
+| `solid-memo:studioLayout.v1`, `solid-memo:studioRecent.v1`, `solid-memo:studioInstances.v1` | the Studio's layout; its palette's last commands; and, by instance URL, saved views, pins and the decks and drafts opened last, for the 20 instances noted last | [`prefs.ts`](../apps/studio/src/ui/shell/prefs.ts), through `webStorageDeviceStore.ts` |
 
 A logout leaves these keys in place, `solid-memo:palette-colors`,
-`solid-memo:webId`, `solid-memo:collapsedGroups.<instance URL>` and
+`solid-memo:webId`, `solid-memo:collapsedGroups` and
 `solid-memo:studioInstances.v1` among them. They hold no credential.
-They do hold instance, deck and draft URLs, a palette's colors and
-name, and a remembered WebID, which anyone using the same browser
+They do hold instance, deck, draft and palette URLs, a palette's
+colors, and a remembered WebID, which anyone using the same browser
 profile can read. That is why the WebID is kept only when the learner
 asks, and a login with the box unchecked forgets it. They stay
 because they are this device's and not the session's. The folds, saved
@@ -91,19 +96,24 @@ During a login, `sessionStorage` holds the page the learner was on
 page load, it holds the address of the identity provider a login or a
 silent restore went to, which the provider's answer is checked against
 (`solid-memo:login-issuer`)
-([`solidSessionGateway.ts`](../packages/solid/src/solidSessionGateway.ts)).
+([`solidSessionGateway.ts`](../packages/adapters/solid/src/solidSessionGateway.ts)).
 While a login or a session restore is under way, it also holds the
 sign-in client's mark that this tab may have sent the learner to the
 identity provider (`solid-memo:provider-redirect`). The mark stays
 until the next restore in that tab ends, or the tab closes. Until the
 next page load, it holds the address of the provider a silent restore
 went to and when it went (`solid-memo:restore-attempt`).
+Once the app reloads the page to restore a session that expired, it
+holds when it last did (`solid-memo:session-recovered`) until the tab
+closes, and a mark that the reload is under way
+(`solid-memo:session-recovery`) until the restore it starts ends
+([authentication.md](authentication.md#restoring-an-expired-session)).
 A login with the box to remember the WebID checked holds that WebID
 (`solid-memo:login-webId`, `remembered.ts`)
 until the next page load, which keeps it as `solid-memo:webId` if the
 login succeeded with it.
 The authentication library under the sign-in client
-([`client/session.ts`](../packages/solid/src/client/session.ts),
+([`client/session.ts`](../packages/adapters/inrupt-client/src/session.ts),
 `@inrupt/solid-client-authn-browser`) stores in the browser what it needs to restore the session, such as
 the identity provider and the app's registration with it.
 A build with the other sign-in client, `solid-memo-client`, keeps it in
@@ -142,7 +152,7 @@ The browser contacts these, each when it's needed:
   who the app is
   ([authentication.md](authentication.md#the-client-id-document)). A
   provider picked from the suggestions ([onboarding.md](onboarding.md))
-  is one in [`podProvider.ts`](../packages/domain/src/podProvider.ts);
+  is one in [`podProvider.ts`](../packages/core/domain/src/podProvider.ts);
   the project runs none of them.
 - **The pod's server**, for everything the learner studies.
 - **The server of a deck's document outside the learner's pod**, when
@@ -158,12 +168,28 @@ The browser contacts these, each when it's needed:
 - **The address of a deck or release added by link**, and, to look
   for its newer version, the folders above it up to its instance and
   a storage description one of them links to
-  ([deck-library.md](deck-library.md#from-a-link)).
+  ([deck-library.md](deck-library.md#from-a-link)). The first read of
+  the release in a page load is checked. When that read fails, the
+  failure is kept until the page is loaded again. The screens that read
+  the release, such as Study, Cram, a card's page, the card list and the
+  course screen, then send that address nothing more, retries included.
+  Only a read the learner asks for, such as adding the deck again, asks
+  it again, and one that passes takes the failure's place. The upgrade
+  offer's look for a newer version is made once a page load too,
+  whatever it finds or however it fails, and an upgrade plan that fails
+  is kept the same way. The deck's page, the course screen and the
+  Studio then send that server nothing more for them, retries and
+  focusing the tab included. Only loading the page again, or adding the
+  deck again, may ask it again. An offer that's made reads the releases
+  it would upgrade to again when the deck's page or the course screen
+  plans it again after a while.
 - **The server of a release a Studio draft follows**, or whose next
   version the Studio starts, once a page load. It's asked as no one,
-  unless it's the learner's own pod. Starting a next version also asks,
-  as no one, the servers of the documents the release names its series
-  and publisher in ([studio.md](studio.md#drafts)).
+  unless the release is in the draft's instance, or in the learner's
+  own pod and that pod holds the draft's instance too. Starting a next
+  version also asks, as no one, the servers of the documents the
+  release names its series and publisher in
+  ([studio.md](studio.md#drafts)).
 
 Links the learner follows, such as a deck's sources, lead to those
 sites as any link does.
@@ -188,14 +214,16 @@ Studio draft ([below](#decks-and-drafts-from-elsewhere)):
   The card shows its text, the picture's description and **Show
   pictures from** the host, which says what showing them means. A list
   has the choice above it and an empty frame in each picture's place.
-  Adding the release shows no card's picture, and that screen says they
-  stay hidden.
+  In the Studio, a card open beside its deck's cards shares the list's
+  choice. Adding the release shows no card's picture, and that screen
+  says they stay hidden.
 - The choice is for one deck and one host. A picture from another host,
   which an upgrade may bring, asks again. It's kept with the deck in
   the pod (`sm:deckPictureHost` on its catalog entry,
   [data-model.md](data-model.md#decks-and-cards)), never set by a
   release, and the deck's Preferences page lists the hosts, each with
-  a button to stop showing its pictures.
+  a button to stop showing its pictures. A deck keeps at most 100
+  hosts: past that, choosing another drops the one chosen first.
 - Once a host is chosen, it sees a request for each picture it serves
   as the card comes up: the IP address, the user agent, the address
   asked for and the time. The answer's picture is
@@ -203,9 +231,13 @@ Studio draft ([below](#decks-and-drafts-from-elsewhere)):
 - Every card's picture is requested with no referrer.
 
 The learner's own decks and copies of the library's load their pictures
-as before. A card the learner adds to a deck added by link follows the
-deck, as nothing tells it from the release's for certain, and a card
-moved or copied to another deck is that deck's.
+without asking. Their answer's picture, too, is requested with the
+question's and kept out of sight until revealed, so the reveal itself
+requests nothing in any deck. On a deck that asks, a picture from a
+host not chosen yet is requested once the learner chooses it. A card
+the learner adds to a deck added by link follows the deck, as nothing
+tells it from the release's for certain, and a card moved or copied
+to another deck is that deck's.
 
 What counts as a copy of the library's is what the index lists now. A
 copy whose series has left the index, or one made on a deployment with
@@ -233,10 +265,11 @@ the library's by an upgrade.
   draft is published as it's written.
 - **A deck read from a file** is what the file says. One that names a
   release outside the index stays a linked deck, and keeps the hosts
-  the file states as chosen, so a file from someone else can carry
-  pictures from any host and state its own choice. One that names no
-  release, or a release of the library, loads its pictures as the
-  learner's own do. A file is only as trustworthy as whoever gave it.
+  the file states as chosen, up to the 100 a deck keeps. So a file
+  from someone else can carry pictures from any host and state its own
+  choice. One that names no release, or a release of the library,
+  loads its pictures as the learner's own do. A file is only as
+  trustworthy as whoever gave it.
 
 ## No analytics, no cookies, no tracking
 
@@ -267,12 +300,21 @@ only if the learner takes it out:
 
 The app first strips every address from the details, except the
 paths of the site's own scripts, which show where the code broke
-([`errorReport.ts`](../packages/domain/src/errorReport.ts)). It strips
+([`errorReport.ts`](../packages/core/domain/src/errorReport.ts)). It strips
 web addresses, such as a pod's, a WebID's, a deck's or a card's, with
-any token in their query. It strips email addresses, including ones
-in other scripts, and `blob:`, `data:`, `mailto:`, `tel:` and `urn:`
+any token in their query. An `http:` or `https:` address goes to the
+end of its word, also when its host is an IPv6 one, its path holds
+brackets or quotes, its slashes are escaped or missing, or it's
+URL-encoded once or more. It strips email addresses, including ones in
+other scripts, and `blob:`, `data:`, `mailto:`, `tel:` and `urn:`
 values. An error's message can still quote other text, such as a
-card's or a host name written without its `https://`. The details
+card's, a host name written without its `https://`, or an address
+split across words or encoded in a way the app doesn't undo. The
+details stay short. Of the message, each frame of the stack, the
+route's path and each name in its query, the app reads only the first
+thousand or so characters, without the word they end in. It cuts what
+is left to a few hundred once the addresses are stripped. Only the
+stack's first frames and the query's first names are kept. The details
 appear under "Technical details" for the learner to read before
 sending.
 

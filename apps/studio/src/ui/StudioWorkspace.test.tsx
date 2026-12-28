@@ -16,6 +16,7 @@ import { forget } from "@solid-memo/ui/remembered";
 import { makeUseCasesFake } from "@solid-memo/ui/test/useCasesFake";
 import { parseStudioHash, studioRouteToHash } from "./router";
 import { StudioWorkspace } from "./StudioWorkspace";
+import { PROBLEM_LIMIT } from "./ProblemList";
 import { choose } from "../test/choose";
 import { DECK as GRAPH_DECK, smallGraph } from "../test/graph";
 import { applyDraftChanges, type ReleaseDraft } from "@solid-memo/domain/release/releaseDraft";
@@ -32,6 +33,11 @@ import {
 import { courseDeck, courseInstance, makeCourse } from "@solid-memo/ui/test/course";
 import { narrowScreen, wideScreen } from "../test/media";
 import { answer, dialog } from "../test/dialogs";
+import { DeviceValues } from "@solid-memo/ui/deviceValues";
+import { makeDeviceValuesFake } from "@solid-memo/ui/test/fakes/deviceValues";
+
+/** The values this device keeps, fresh for each test. */
+let device = makeDeviceValuesFake();
 
 vi.mock("@solid-memo/domain/release/releaseDraft", async (original) => {
   const actual = await original<typeof import("@solid-memo/domain/release/releaseDraft")>();
@@ -47,9 +53,11 @@ function renderWorkspace(useCases: UseCases) {
     <QueryClientProvider client={queryClient}>
       {/* As the site's shell names the app at the Studio's routes (STUDIO in ui's App.tsx). */}
       <AppName.Provider value="studio.name">
-        <StudioWorkspace useCases={useCases} session={session} banner={<p>The masthead</p>}>
-          <p>A notice</p>
-        </StudioWorkspace>
+        <DeviceValues.Provider value={device}>
+          <StudioWorkspace useCases={useCases} session={session} banner={() => <p>The masthead</p>}>
+            <p>A notice</p>
+          </StudioWorkspace>
+        </DeviceValues.Provider>
       </AppName.Provider>
     </QueryClientProvider>,
   );
@@ -78,7 +86,7 @@ describe("StudioWorkspace", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", window.location.pathname);
     // The layout the device remembers: none, the dock hidden.
-    localStorage.clear();
+    device = makeDeviceValuesFake();
   });
   // A screen widened by a test.
   afterEach(() => vi.restoreAllMocks());
@@ -345,7 +353,7 @@ describe("StudioWorkspace", () => {
     });
     expect(window.history.length).toBe(length);
     expect(
-      JSON.parse(localStorage.getItem("solid-memo:studioInstances.v1")!)[instanceA.url].views.home,
+      JSON.parse(device.stored.get("solid-memo:studioInstances.v1")!)[instanceA.url].views.home,
     ).toEqual([{ name: "Verbs", params: "q=verb" }]);
 
     fireEvent.click(sidebar().getByRole("link", { name: "Kanji N5" }));
@@ -399,7 +407,7 @@ describe("StudioWorkspace", () => {
       within(screen.getByRole("list", { name: "Pinned" })).getByRole("link", { name: "Verbs" }),
     ).toBeInTheDocument();
     expect(
-      JSON.parse(localStorage.getItem("solid-memo:studioInstances.v1")!)[instanceA.url],
+      JSON.parse(device.stored.get("solid-memo:studioInstances.v1")!)[instanceA.url],
     ).toMatchObject({
       pinned: [{ kind: "deck", url: verbs.url }],
       recent: [{ kind: "deck", url: kanji.url }],
@@ -649,6 +657,39 @@ describe("StudioWorkspace", () => {
     },
   );
 
+  it("holds a linked deck's pictures back in the card beside its cards too, until the learner chooses their host", async () => {
+    wideScreen();
+    const PICTURE = "https://author.example/p/water.svg";
+    const BACK_PICTURE = "https://author.example/p/water-back.svg";
+    const linked = { ...kanji, sourceUrl: "https://author.example/decks/kanji/v1.ttl" };
+    const card = {
+      ...makeCard(kanji, "water"),
+      frontImageUrl: PICTURE,
+      backImageUrl: BACK_PICTURE,
+    };
+    window.history.replaceState(
+      null,
+      "",
+      studioRouteToHash({ screen: "card", deckUrl: kanji.url, cardUrl: card.url }),
+    );
+    renderWorkspace(
+      makeUseCasesFake({
+        listInstances: vi.fn(async () => [instanceA]),
+        listDecks: vi.fn(async () => [linked]),
+        listCards: vi.fn(async () => [card]),
+      }),
+    );
+    const detail = await screen.findByRole("complementary", { name: "Card" });
+    const [show] = await within(detail).findAllByRole("button", {
+      name: "Show pictures from author.example",
+    });
+    expect(document.querySelector(`img[src="${PICTURE}"]`)).toBeNull();
+    expect(document.querySelector(`img[src="${BACK_PICTURE}"]`)).toBeNull();
+    fireEvent.click(show);
+    await waitFor(() => expect(detail.querySelector(`img[src="${PICTURE}"]`)).not.toBeNull());
+    expect(detail.querySelector(`img[src="${BACK_PICTURE}"]`)).not.toBeNull();
+  });
+
   it("opens a deck's schedule from its tabs, its trail through its cards, its leeches linked to their history and to the workbench", async () => {
     const card = makeCard(kanji, "water");
     window.history.replaceState(
@@ -748,13 +789,49 @@ describe("StudioWorkspace", () => {
     );
   });
 
+  it("lists a bounded number of a deck's problems in the dock, and counts them all", async () => {
+    const water = makeCard(kanji, "water");
+    window.history.replaceState(
+      null,
+      "",
+      studioRouteToHash({ screen: "about", deckUrl: kanji.url }),
+    );
+    device.stored.set("solid-memo:studioLayout.v1", JSON.stringify({ dock: true }));
+    const useCases = makeUseCasesFake({
+      listInstances: vi.fn(async () => [instanceA]),
+      listDecks: vi.fn(async () => [kanji]),
+      listCards: vi.fn(async () => [water]),
+    });
+    const checkDeck = vi.mocked(useCases.checkDeck);
+    const healthy = await checkDeck.getMockImplementation()!(instanceA.url, kanji, {
+      plain: String,
+      check: () => [],
+    });
+    checkDeck.mockImplementation(async () => ({
+      ...healthy,
+      unstated: Array.from({ length: 3000 }, () => ({
+        card: water,
+        place: { tab: "content", part: "front" } as const,
+      })),
+      markdownMore: 2,
+    }));
+    renderWorkspace(useCases);
+    const dock = within(await screen.findByRole("region", { name: "Panel" }));
+    expect(await dock.findByText("And 2,952 more problems, not listed here.")).toBeInTheDocument();
+    expect(within(dock.getByRole("list", { name: "Problems" })).getAllByRole("link")).toHaveLength(
+      PROBLEM_LIMIT,
+    );
+    const status = within(screen.getByRole("complementary", { name: "Studio status" }));
+    expect(await status.findByRole("button", { name: "3,002 problems" })).toBeInTheDocument();
+  });
+
   it("says in the dock when a deck is healthy, and why its health could not be checked", async () => {
     window.history.replaceState(
       null,
       "",
       studioRouteToHash({ screen: "about", deckUrl: kanji.url }),
     );
-    localStorage.setItem("solid-memo:studioLayout.v1", JSON.stringify({ dock: true }));
+    device.stored.set("solid-memo:studioLayout.v1", JSON.stringify({ dock: true }));
     const useCases = makeUseCasesFake({
       listInstances: vi.fn(async () => [instanceA]),
       listDecks: vi.fn(async () => [kanji]),
@@ -1521,6 +1598,49 @@ describe("StudioWorkspace", () => {
       }),
     );
     expect(await inMain().findByRole("alert")).toHaveTextContent("Catalog unreadable");
+  });
+
+  it("lists as opened lately only a deck or a draft the instance has, never one its link names alone", async () => {
+    const opened = () =>
+      JSON.parse(device.stored.get("solid-memo:studioInstances.v1") ?? "{}")[instanceA.url]?.recent;
+    window.history.replaceState(
+      null,
+      "",
+      studioRouteToHash({ screen: "cards", deckUrl: `${instanceA.url}catalog.ttl#gone` }),
+    );
+    const decks = renderWorkspace(
+      makeUseCasesFake({
+        listInstances: vi.fn(async () => [instanceA]),
+        listDecks: vi.fn(async () => [kanji]),
+      }),
+    );
+    expect(await screen.findByRole("rowheader", { name: "Kanji N5" })).toBeInTheDocument();
+    expect(opened()).toBeUndefined();
+    window.location.hash = studioRouteToHash({ screen: "cards", deckUrl: kanji.url });
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(
+      await within(await screen.findByRole("list", { name: "Recently opened" })).findByRole(
+        "link",
+        { name: "Kanji N5" },
+      ),
+    ).toBeInTheDocument();
+    expect(opened()).toEqual([{ kind: "deck", url: kanji.url }]);
+    decks.unmount();
+    window.history.replaceState(
+      null,
+      "",
+      studioRouteToHash({ screen: "draft", draftUrl: DRAFT_URL }),
+    );
+    renderWorkspace(
+      makeUseCasesFake({
+        listInstances: vi.fn(async () => [instanceA]),
+        getReleaseDraft: vi.fn(async () => {
+          throw new AppError("draftGone");
+        }),
+      }),
+    );
+    expect(await inMain().findByRole("alert")).toHaveTextContent("That draft no longer exists.");
+    expect(opened()).toEqual([{ kind: "deck", url: kanji.url }]);
   });
 
   it("says why the decks could not be read on the workbench, and in the sidebar, but not on Home", async () => {
@@ -2293,11 +2413,7 @@ describe("StudioWorkspace", () => {
         ),
       );
       await waitFor(() =>
-        expect(useCases.makeReleasePublic).toHaveBeenCalledWith(
-          instanceA.url,
-          target,
-          session.webId,
-        ),
+        expect(useCases.makeReleasePublic).toHaveBeenCalledWith(instanceA.url, target),
       );
       expect(await screen.findByText("Anyone with its address can read it.")).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Download .ttl" }));
@@ -2309,14 +2425,10 @@ describe("StudioWorkspace", () => {
           draftUrl: nextUrl,
         }),
       );
-      expect(useCases.createReleaseDraft).toHaveBeenCalledWith(
-        instanceA.url,
-        {
-          kind: "nextVersionOf",
-          url: target,
-        },
-        session.webId,
-      );
+      expect(useCases.createReleaseDraft).toHaveBeenCalledWith(instanceA.url, {
+        kind: "nextVersionOf",
+        url: target,
+      });
     });
 
     it("opens a draft made on the drafts screen, which the activity tells of", async () => {

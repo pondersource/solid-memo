@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { expect, type Locator } from "@playwright/test";
+import { expect, type Locator, type Response } from "@playwright/test";
 import type { AnswerScale } from "./Preferences.ts";
 import { escapeRegExp } from "../harness/strings.ts";
 import { Screen } from "./Screen.ts";
@@ -36,8 +36,12 @@ export class Study extends Screen {
     return this.page.getByRole("group", { name: this.t("study.gradePrompt") });
   }
 
+  /** The end of a session, or of a cram, which says nothing was recorded. */
   private get finishedMessage(): Locator {
-    return this.page.getByRole("main").getByText(this.t("study.finished"), { exact: true });
+    const main = this.page.getByRole("main");
+    return main
+      .getByText(this.t("study.finished"), { exact: true })
+      .or(main.getByText(this.t("cram.finished"), { exact: true }));
   }
 
   private get nothingMessage(): Locator {
@@ -173,6 +177,54 @@ export class Study extends Screen {
   }
 
   /**
+   * Answers the revealed card, and the app refuses to save it: the study
+   * screen's alert says why (`errors.{code}`), and the same card is still
+   * shown.
+   */
+  async answerRefused(grade: Grade, code: string): Promise<void> {
+    await this.intent(`Answer ${grade}, refused`, async () => {
+      const { position, total } = await this.position();
+      await this.gradeButton(grade).click();
+      await expect(this.page.getByRole("main").getByRole("alert")).toContainText(
+        this.t(`errors.${code}`),
+      );
+      await this.expectPosition(position, total);
+    });
+  }
+
+  /**
+   * Answers the revealed card after another device answered it: the
+   * grade is saved on the deck's reviews document as this page read it
+   * (its If-Match), which the Pod refuses (412) as it changed since; the
+   * app reads it again and grades on it, and says nothing. `location` is
+   * the instance's address: its reviews documents are under `reviews/`,
+   * its answer log under `history/`. The method returns once the answer
+   * is in the log, which the app writes a moment after the grade, so
+   * that a reload right after it loses nothing.
+   */
+  async gradeOverNewerAnswer(grade: Grade, location: string): Promise<void> {
+    await this.intent(`Answer ${grade} over an answer given elsewhere`, async () => {
+      const written = (response: Response) => response.request().method() !== "GET";
+      const refused = this.page.waitForResponse(
+        (response) =>
+          written(response) &&
+          response.status() === 412 &&
+          response.url().startsWith(`${location}reviews/`),
+      );
+      const logged = this.page.waitForResponse(
+        (response) =>
+          written(response) && response.ok() && response.url().startsWith(`${location}history/`),
+      );
+      await this.grade(grade);
+      await refused;
+      await logged;
+      await expect(
+        this.page.getByRole("main").getByRole("alert").filter({ hasText: /\S/ }),
+      ).toHaveCount(0);
+    });
+  }
+
+  /**
    * Answers the revealed card Again, on the four answer buttons: it goes
    * back into the session, which grows by one.
    */
@@ -240,6 +292,50 @@ export class Study extends Screen {
       await expect(this.statusLine).toHaveText(
         `${this.t("study.position", { position, total })}. ${this.t("study.undone")}`,
       );
+    });
+  }
+
+  /**
+   * A cram of every deck's leeches (docs/srs.md, Cramming the leeches),
+   * its address naming no deck, under the statistics in the breadcrumbs:
+   * the word that nothing is recorded, and the first of its `total`
+   * cards, headed by its deck, `deck`, as each card is.
+   */
+  async expectCrammingAll(total: number, deck: string): Promise<void> {
+    await expect(this.page).toHaveURL(/#\/cram\?instance=[^&]+$/);
+    await this.app.chrome.expectBreadcrumbHere("breadcrumbs.cram");
+    await expect(
+      this.page.getByRole("heading", { level: 2, name: this.t("cram.heading", { deck }) }),
+    ).toBeVisible();
+    await expect(
+      this.page.getByRole("main").getByText(this.t("cram.notice"), { exact: true }),
+    ).toBeVisible();
+    await this.expectPosition(1, total);
+  }
+
+  /** "Cram again": the same `total` cards, from the first. */
+  async cramAgain(total: number): Promise<void> {
+    await this.intent("Cram again", async () => {
+      await expect(
+        this.page.getByRole("main").getByText(this.t("cram.finished"), { exact: true }),
+      ).toBeVisible();
+      await this.page
+        .getByRole("main")
+        .getByRole("button", { name: this.t("cram.again"), exact: true })
+        .click();
+      await this.expectPosition(1, total);
+    });
+  }
+
+  /** "End session" ends a cram of every deck's leeches: back to the statistics' memory tab. */
+  async endCram(): Promise<void> {
+    await this.intent("End the cram", async () => {
+      await this.page
+        .getByRole("main")
+        .getByRole("button", { name: this.t("study.endSession"), exact: true })
+        .click();
+      await this.app.chrome.expectBreadcrumbHere("breadcrumbs.statistics");
+      await expect(this.page).toHaveURL(/#\/statistics\?.*view=memory/);
     });
   }
 

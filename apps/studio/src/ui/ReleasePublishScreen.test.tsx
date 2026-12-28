@@ -118,10 +118,9 @@ describe("ReleasePublishScreen", () => {
     expect(screen.getByText("Checking the draft…")).toBeInTheDocument();
     expect(screen.getByText("Checking and publishing the release…")).toBeInTheDocument();
     expect(screen.getByText("The pod is down.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Repair it on the health screen." })).toHaveAttribute(
-      "href",
-      "#/health",
-    );
+    expect(
+      screen.getByRole("link", { name: "See what does not conform on the health screen." }),
+    ).toHaveAttribute("href", "#/health");
     fireEvent.submit(screen.getByRole("textbox", { name: "Folder in your Pod" }).closest("form")!);
     expect(publish.run).not.toHaveBeenCalled();
   });
@@ -159,18 +158,33 @@ describe("ReleasePublishScreen", () => {
 
   it("holds starting the next version while the catalog may not be written, and says why", () => {
     const { startNext } = renderScreen({ draft: released(), isPublic: true, hold: "setAside" });
-    expect(screen.getByRole("link", { name: "Repair it on the health screen." })).toHaveAttribute(
-      "href",
-      "#/health",
-    );
+    expect(
+      screen.getByRole("link", { name: "See what does not conform on the health screen." }),
+    ).toHaveAttribute("href", "#/health");
     const button = screen.getByRole("button", { name: "Start the next version" });
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(startNext.run).not.toHaveBeenCalled();
   });
 
+  it("copies a public release's link for anyone to try it in Solid Memo", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderScreen({ draft: released(), isPublic: true });
+    expect(
+      screen.getByText("Anyone can open it in Solid Memo, without an account, and add it."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Copy a link to try it" }));
+    expect(await screen.findByText("Link copied.")).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}${window.location.pathname}#/try?url=${encodeURIComponent(TARGET)}`,
+    );
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+  });
+
   it("says a release is not public, and tries again to make it so", () => {
     const { makePublic } = renderScreen({ draft: released(), isPublic: false });
+    expect(screen.queryByRole("button", { name: "Copy a link to try it" })).toBeNull();
     expect(
       screen.getByText(/Only you can read it: your Pod did not make it public/),
     ).toBeInTheDocument();

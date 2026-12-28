@@ -49,9 +49,9 @@ holds everywhere. Beyond the recommended rules:
   fails on a list spread into `push` or `unshift` in the packages' and
   apps' `src/` code, which reads lists as long as a pod or a file makes
   them ([below](#typescript)). It leaves out their tests, the site's
-  build (`packages/site`), the Turtle formatter (`packages/turtle`), and
+  build (`packages/build-tools`), the Turtle formatter (`packages/lib/turtle`), and
   the code outside `src/` that reads only this repository's files:
-  `packages/shacl/node`, `packages/vocab/tooling`, `scripts/` and
+  `packages/adapters/shacl/node`, `packages/lib/vocab/tooling`, `scripts/` and
   `e2e/`.
 
 **In an editor**, Biome's extension (`biomejs.biome` for VS Code, which
@@ -88,7 +88,7 @@ With `verbatimModuleSyntax`, a type is imported with `import type` or
   it isn't meant to change, and functions over it rather than classes. A
   class is for something with a lifetime: an adapter, a store, an error.
 - **Errors the user may see** are an `AppError` with a code, whose text
-  every language has ([appError.ts](../packages/domain/src/appError.ts)).
+  every language has ([appError.ts](../packages/core/domain/src/appError.ts)).
   An error only a programming mistake can cause stays a plain `Error`.
   A read that fails with an `AppError` or a lasting 4xx from the pod
   (any but 408 and 429) is shown at once, not
@@ -97,6 +97,11 @@ With `verbatimModuleSyntax`, a type is imported with `import type` or
   didn't answer in time (`podNoAnswer`,
   [boundaries.md](boundaries.md#the-pod-fence)) is tried three times
   more first ([retryable.ts](../packages/ui/src/ui/retryable.ts)).
+  Each try waits from 1 second, doubling up to 30, half of each wait
+  chosen at random, so a screen's reads aren't tried again together. A
+  server that asked the app to slow down (`podBusy`) was waited for
+  already ([architecture.md](architecture.md#a-request-on-its-way-to-a-pod)),
+  so its read is shown at once.
 - **Lists grow in place.** A list gathered under a key takes each
   value with `push`, or a `Set` with `add`. It is never copied with the
   value added (`map.set(key, [...(map.get(key) ?? []), value])`): a
@@ -112,12 +117,16 @@ With `verbatimModuleSyntax`, a type is imported with `import type` or
   `push` and `unshift`, called plainly or optionally (`list?.push`).
 - **Many subjects are written at once.** A write of many subjects to a
   dataset sets them with `setThings` or one edit (`editOf` in
-  [datasetEdit.ts](../packages/solid/src/datasetEdit.ts)), and takes
+  [datasetEdit.ts](../packages/adapters/solid/src/datasetEdit.ts)), and takes
   them out with `removeThings`. Setting or removing the subjects one
   call at a time copies the whole document every time. A subject's
   many values for one property are set in one call of its builder
   (`setIriAll`, `setStringAll`), not an add or a remove at each, which
-  copies the values so far.
+  copies the values so far. Values of many properties read from a
+  document are added in one call too (`addAll`), as an add at each
+  copies the subject's properties so far. A property's values are
+  read in one pass (`getTermAll`), not joined to the list so far at
+  each language or datatype.
 - **Avoid `any`**, and use a non-null assertion (`!`) only where the code
   has checked the value right before, or in a test.
 - **Tests** sit beside their module, as `name.test.ts`, and keep every
@@ -144,7 +153,7 @@ release), not abbreviations: `description`, not `desc`.
 
 The hand-written Turtle in `ns/`, `decks/`, `docs/` (the docs' index)
 and the vocab package's `fixtures/` has a house style, which
-[formatTurtle.ts](../packages/turtle/src/formatTurtle.ts) defines and
+[formatTurtle.ts](../packages/lib/turtle/src/formatTurtle.ts) defines and
 writes:
 
 - `@base` first, then the prefixes, aligned in one block; under a
@@ -334,7 +343,7 @@ The [Docs](#docs) and [Language](#language) sections apply as well.
 `npm run lint:prose`, part of `npm run check`, checks every page in
 `docs/` against the rules in [prose.json](../prose.json), each with its reason as its message.
 [checkProse.ts](../scripts/checkProse.ts) runs it, and
-[prose.ts](../packages/site/src/prose.ts) holds the rules' logic: the
+[prose.ts](../packages/build-tools/src/prose.ts) holds the rules' logic: the
 project's own code, so it runs offline, and no package's update
 changes what it accepts.
 
@@ -381,7 +390,7 @@ messages in its other languages ([i18n.md](i18n.md)).
 
 A commit is one whole change: the code, its tests and its docs, with
 `npm run check` passing, and a generated file
-(`packages/vocab/src/*.generated.ts` from `ns/`) with the change that
+(`packages/lib/vocab/src/*.generated.ts` from `ns/`) with the change that
 generated it. Its message follows Conventional Commits, as
 [CONTRIBUTING.md](../CONTRIBUTING.md#commit-messages) says: a header
 `type(scope): subject` of at most 100 characters, a body that says why,

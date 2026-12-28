@@ -9,7 +9,7 @@ drive the code that reads and writes the data. Each class has one shape
 file per format version under
 [`ns/shapes/`](../ns/shapes/), published with the site at
 `https://solid-memo.com/ns/shapes/`
-([ns.ts](../packages/vocab/src/ns.ts), [deployment.md](deployment.md)).
+([ns.ts](../packages/lib/vocab/src/ns.ts), [deployment.md](deployment.md)).
 
 ## Files and IRIs
 
@@ -32,11 +32,15 @@ palette/v1.ttl, color-set/v1.ttl
                               …/palette/v1.ttl#shape  (a palette of the user's own)
 ```
 
+The bounds on what the app reads of each kind, every version
+together, are beside them in [`ns/bounds/`](../ns/bounds/)
+([below](#bounds)).
+
 Each file's address is its IRI and its `@base`. The IRIs keep `.ttl`:
 GitHub Pages serves the file as `text/turtle` but negotiates no
 content, so an address without it is a 404. `npm run generate` finds
 every version by reading the folders
-([sources.ts](../packages/vocab/tooling/sources.ts)).
+([sources.ts](../packages/lib/vocab/tooling/sources.ts)).
 
 A deck lives in two places, so it has two shapes: `<#inPod>` (a
 catalog entry, with the links to its two documents) and `<#inLibrary>`
@@ -57,13 +61,13 @@ check a draft's cards, distractors, agents and distributions.
 
 - **No `sh:targetClass`.** Formats 1 and 2 of a class target the same
   class, so every subject would fail one of them. `pickShapes` in
-  [registry.ts](../packages/shacl/src/registry.ts) chooses the shapes by
+  [registry.ts](../packages/adapters/shacl/src/registry.ts) chooses the shapes by
   `(rdf:type, sm:formatVersion)` — absent = 1 — and by the context
   (pod, library or draft), at build time, in tests and in the browser.
   Every node shape carries `sh:class` and `sh:nodeKind sh:IRI` instead.
   The class is Solid Memo's own or, for the standard classes it writes,
   DCAT's or FOAF's (`CLASS_NAMESPACES` in
-  [packages/vocab/tooling/shapes.ts](../packages/vocab/tooling/shapes.ts)).
+  [packages/lib/vocab/tooling/shapes.ts](../packages/lib/vocab/tooling/shapes.ts)).
   A subject with two classes is checked against the shape of each at
   its version, as the reader of each reads it, a standard class's as
   well as a Solid Memo one's; the report names the Solid Memo class's
@@ -100,7 +104,10 @@ check a draft's cards, distractors, agents and distributions.
   readers ignore them and writers edit subjects in place. The one closed
   shape is color set format 1, which the app paints with
   ([theme.md](theme.md#how-a-palette-of-ones-own-is-held-safe)); a new
-  color is a new color set format.
+  color needs a new class, as no format moves
+  ([vocab.md](vocab.md#versioning-policy)).
+  [published.api.test.ts](../packages/lib/vocab/tooling/published.api.test.ts)
+  fails on any other closed shape.
 - **A subject keeps only its own shaped classes.** The write check holds
   a subject to the shape of every class it has, and to DCAT-AP where it
   has a DCAT or FOAF class ([validation.md](validation.md)). Another app
@@ -111,7 +118,7 @@ check a draft's cards, distractors, agents and distributions.
   otherwise pass. Such a class is the target class of a Solid Memo
   shape, or of a DCAT-AP shape that holds it to properties
   (`DCAT_AP_SHAPED_CLASSES` in
-  [profiles.ts](../packages/shacl/src/profiles.ts), which a test holds to
+  [profiles.ts](../packages/adapters/shacl/src/profiles.ts), which a test holds to
   the vendored profile). A class no shape asks anything of, such as
   `foaf:Document`, stays, but only a limited number of them. The check
   reads a subject with more than 32 classes as having none, so the
@@ -124,12 +131,12 @@ check a draft's cards, distractors, agents and distributions.
   app's statements of its subjects as they are. So it reads and writes
   the classes of its deck, chapters, steps, cards, distractors, agents
   and distributions by the same rule (`keptClasses` in
-  [records.ts](../packages/solid/src/records.ts)). Publishing leaves
+  [records.ts](../packages/adapters/solid/src/records.ts)). Publishing leaves
   out of the release each class the draft doesn't keep.
 - **Property shapes are named** (`<#front>`, never blank nodes) for the
   generator and the results. `sh:message` replaces cryptic engine
   text, always in exactly English and Swedish (`"…"@en`, `"…"@sv`),
-  which [messages.test.ts](../packages/vocab/tooling/messages.test.ts)
+  which [messages.test.ts](../packages/lib/vocab/tooling/messages.test.ts)
   checks. The app shows a message in the reader's language, else in
   English marked so (a Korean reader sees English). Without one, the
   validator's English text stands, beside a general message in the
@@ -159,13 +166,13 @@ check a draft's cards, distractors, agents and distributions.
 | Card 7 | Card 6 + `dcterms:subject`, 0..n IRIs: what the card is about, each by its source's IRI (a Wikidata item, a taxonomy concept). A library release compiled from linked data names them ([deck-library.md](deck-library.md#what-a-card-is-about)), and a learner's copy keeps them as stated. The app neither shows nor edits them, and every edit keeps them. The term isn't the vocabulary's, so the vocabulary didn't move. Every format-6 card is a format-7 card. The app reads the term from a card of any format (releases state it on older ones too) and writes it at 7. `sm:fromRelease` (vocabulary 1.27), the release a learner's card was taken from ([vocab.md](vocab.md#a-cards-release)), belongs to no shape, like a deck's `sm:deckCardLanguage`, so `CardV7` keeps it untouched; a library release never carries it |
 | Review state 1 | `sm:easeFactor` decimal, `sm:intervalDays`, `sm:repetitions` integer, `sm:due` `YYYY-MM-DD`, `sm:firstReviewedAt`, `sm:lastReviewedAt` dateTime, all 1..1; the five `sm:previous*` 0..1 each (unversioned pods already hold snapshots); subject named per direction, or any subject for a state that names its card with `sm:reviewOf` (since vocabulary 1.16: another app may write an unstamped state so) |
 | Review state 2 | Review state 1 with the snapshot all or nothing. Added in vocabulary 1.16 without a version bump: `sm:reviewOf` 0..1 IRI, the card; `sm:reviewDirection` 0..1, `sm:frontToBack` or `sm:backToFront` (an `iriEnum`); `sm:scheduler` 0..1 IRI, a concept of `sm:Schedulers` with no `sh:in`, so another scheduler's concept is no violation (the app leaves such a state alone, [data-model.md](data-model.md#decks-and-cards)). The app writes all three on every state and names each new state by its card and direction; a state read back keeps its subject, however another app named it |
-| FSRS review state 1 | An FSRS-6 review state (vocabulary 1.21), a `sm:ReviewState` told apart by the fixed `sm:scheduler sm:fsrs6` (`sh:hasValue`, at most one scheduler), `sm:formatVersion 1` stated. `sm:reviewOf` 1..1 IRI and `sm:reviewDirection` 1..1, `sm:frontToBack` or `sm:backToFront`, so its subject follows no naming rule (the app names it `#<cardId>@fsrs6` or `#<cardId>@back-to-front@fsrs6`). `sm:stability` 1..1 decimal > 0 (days), `sm:difficulty` 1..1 decimal from 1 to 10; `sm:due` `YYYY-MM-DD`, `sm:firstReviewedAt`, `sm:lastReviewedAt` dateTime, 1..1; the snapshot `sm:previousStability`, `sm:previousDifficulty`, `sm:previousDue`, `sm:previousLastReviewedAt` all four or none. An app before 1.21 takes it for another scheduler's state, checks it against review state 1 with warnings only and leaves it alone (`migrations.md`) |
+| FSRS review state 1 | An FSRS-6 review state (vocabulary 1.21), a `sm:ReviewState` told apart by the fixed `sm:scheduler sm:fsrs6` (`sh:hasValue`, at most one scheduler), `sm:formatVersion 1` stated. `sm:reviewOf` 1..1 IRI and `sm:reviewDirection` 1..1, `sm:frontToBack` or `sm:backToFront`, so its subject follows no naming rule (the app names it `#<cardId>@fsrs6` or `#<cardId>@back-to-front@fsrs6`, or `#review-<id>` when that name would be longer than a term may be). `sm:stability` 1..1 decimal > 0 (days), `sm:difficulty` 1..1 decimal from 1 to 10; `sm:due` `YYYY-MM-DD`, `sm:firstReviewedAt`, `sm:lastReviewedAt` dateTime, 1..1; the snapshot `sm:previousStability`, `sm:previousDifficulty`, `sm:previousDue`, `sm:previousLastReviewedAt` all four or none. An app before 1.21 takes it for another scheduler's state, checks it against review state 1 with warnings only and leaves it alone (`migrations.md`) |
 | Preferences 1 | `sm:newCardsPerDay`, `sm:maxReviewsPerDay`, `sm:dayBoundaryHour` (0–23) integer 0..1; `sm:answerScale` 0..1, `sm2` or `minimal`; `sm:developerMode` 0..1 boolean |
 | Preferences 2 | Preferences 1 with every field 1..1 |
 | Deck 3 | A `dcat:Dataset` too. `dcterms:title` and `dcterms:description` 1..1; `dcterms:created`, `dcterms:modified` 0..1; `dcterms:creator` 0..n IRIs (foaf:Agent nodes); `dcterms:license` 0..1; `sm:studyDirection` 1..1, a concept of `sm:StudyDirections` (`sm:direction` forbidden); `dcat:theme` 0..n IRIs, `dcat:keyword` 0..n; `dcterms:source` forbidden. In a pod: `dcat:distribution` 0..n, the two document links; `prov:wasDerivedFrom` 0..1 (the library release it came from); and study caps `sm:deckNewCardsPerDay` and `sm:deckMaxReviewsPerDay`, integers ≥ 0, 0..1 each (no version bump; an older reader ignores them). In the library, one release: `dcterms:publisher`, `dcat:version` (1, 2, …), `dcat:inSeries`, `dcat:isVersionOf` 1..1; `dcat:prev`, `dcat:previousVersion`, `adms:versionNotes`, `dcterms:issued` 0..1; `dcat:theme` including the EU theme EDUC; `dcterms:language` 0..n; `dcat:distribution` 1..n; `prov:wasDerivedFrom` 0..n; no document links and no study caps |
 | Deck 4 | Deck 3, but `dcterms:title` and `dcterms:description` are language-tagged text (`rdf:langString`): one or more values, at most one per language (`sh:uniqueLang`), exactly one English (`sh:qualifiedValueShape [ sh:languageIn ("en") ]`, `sh:qualifiedMinCount 1`, `sh:qualifiedMaxCount 1`). The app shows the reader's language (the browser's preferred languages), else the English, and edits the page's language, else the English, keeping the other languages. Text typed on a non-English page is written in that language and, while untranslated, as the English too (renaming then replaces both) |
 | Deck 5 | Deck 4 in a pod (`<#inPod>`, `DeckV5` only), but `dcterms:title` and `dcterms:description` are language-tagged text in any language: one or more values, at most one per language (`sh:uniqueLang`), English not required, so a deck titled only in Swedish or Japanese is whole. A library release stays library deck 4 (`LibraryDeckV4`, English required), the library's curation policy, not a data rule. The app edits each language's text under the tag the user states, and no longer writes an identical English copy. A deck 4 title tagged English though in another language stays so until the user retags it; one saved the same in English and another language is text in each, left untouched. Every format-4 deck is a format-5 deck |
-| Deck 6 | Deck 5 in a pod (`DeckV6` only), but `dcat:keyword` 0..n is language-tagged text in any language, several values per language (no `sh:uniqueLang`). Untagged keywords (`sh:or` of `xsd:string` and `rdf:langString`) are accepted only as kept from older formats: the app writes every keyword under the language the user states. The app shows them as [i18n.md](i18n.md#which-language) says. The step from deck 5 keeps the keywords untagged. A deck's card language (`sm:deckCardLanguage`, vocabulary 1.24) belongs to no shape, like `sm:position` and `sm:completedChapter`, so `DeckV6` keeps it untouched; a library release and a draft deck never carry it |
+| Deck 6 | Deck 5 in a pod (`DeckV6` only), but `dcat:keyword` 0..n is language-tagged text in any language, several values per language (no `sh:uniqueLang`). Untagged keywords (`sh:or` of `xsd:string` and `rdf:langString`) are accepted only as kept from older formats: the app writes every keyword under the language the user states. The app shows them as [i18n.md](i18n.md#which-language) says. The step from deck 5 keeps the keywords untagged. A deck's card language (`sm:deckCardLanguage`, vocabulary 1.24) belongs to no shape, like `sm:position` and `sm:completedChapter`, so `DeckV6` keeps it untouched; a library release and a draft deck never carry it. Nor does a deck's pause (`sm:deckPausedAt` and `sm:deckResumesOn`, vocabulary 1.29) |
 | Library deck 5 | Library deck 4 (`LibraryDeckV5`, in `library-deck/v5.ttl`), but `dcat:keyword` 0..n is language-tagged text, several values per language; untagged keywords are invalid. The step from library deck 4 keeps a frozen release's keywords untagged |
 | Library deck 6 | Library deck 5 (`LibraryDeckV6`, in `library-deck/v6.ttl`), its property shapes unchanged, but the release may describe its series (`dcat:inSeries`, a `dcat:DatasetSeries`), checked as library deck series 3, and its publisher (`dcterms:publisher`, a `foaf:Agent`), checked as agent 1. So a release published in a pod is whole without an index ([deck-library.md](deck-library.md#a-release-outside-the-library)). The step from library deck 5 changes no data |
 | Draft deck 1 | In a draft (`DraftDeckV1`, `<#inDraft>`): a `sm:Deck` and a `dcat:Dataset`, with library deck 6's properties but `dcterms:title` and `dcterms:description` 0..n language-tagged text in any language, one per language; `dcterms:publisher`, `dcat:version` (1, 2, …), `dcat:inSeries`, `dcat:isVersionOf`, `dcterms:issued` and `adms:versionNotes` 0..1; `dcat:theme` and `dcat:distribution` 0..n, EDUC not required. `sm:studyDirection` stays 1..1. `sm:releasedAs` 0..1 IRI, the release it was published as, marks a draft released and no longer edited. No document links, `dcterms:source` or study caps, as in a release |
@@ -209,9 +216,10 @@ format was the latest. Today's app edits text as the latest formats ask
 ```mermaid
 flowchart LR
     accTitle: What the shapes generate
-    accDescr: npm run generate turns the shapes into types and descriptors, which the migrations, the records, the mappers and the shape registry use.
+    accDescr: npm run generate turns the shapes and their bounds into types and descriptors, which the migrations, the records, the mappers and the shape registry use.
     shapes["ns/shapes/*/v*.ttl"] -->|npm run generate| types["src/types.generated.ts<br/>CardV2, DeckRecord, LATEST_VERSION…"]
     shapes -->|npm run generate| desc["src/descriptors.generated.ts<br/>CARD_V2, SHAPES, ALL_SHAPES"]
+    bounds["ns/bounds/*.ttl"] -->|npm run generate| desc
     types --> migrations["domain: shapes/migrations<br/>record to the next record"]
     types --> records["domain: *Record.ts<br/>record to model and back"]
     desc --> rw["solid: records.ts<br/>Thing to record and back"]
@@ -219,7 +227,7 @@ flowchart LR
     shapes -->|build, tests, browser| shacl["rdf-validate-shacl"]
 ```
 
-[packages/vocab/tooling/shapes.ts](../packages/vocab/tooling/shapes.ts)
+[packages/lib/vocab/tooling/shapes.ts](../packages/lib/vocab/tooling/shapes.ts)
 reads the properties that every node shape with an `sh:name`
 (`"CardV2"`, `"LibraryDeckV1"`) lists: `sh:path`, `sh:datatype` or
 `sh:nodeKind sh:IRI`, `sh:minCount`, `sh:maxCount`, `sh:in` and an
@@ -247,35 +255,142 @@ optional `sh:name` for the field. Anything else (`sh:or`, `sh:xone`,
 types) are the envelope, not fields: the generic writer stamps them from
 the descriptor. Generated files, only types and `as const` data, are
 committed; CI (`npm run generate:check`) and
-`packages/vocab/tooling/generate.test.ts` check them for drift.
+`packages/lib/vocab/tooling/generate.test.ts` check them for drift.
+
+## Bounds
+
+Every property a shape names is read within bounds, which
+`ns/bounds/<kind>.ttl` states for every version of the kind at once.
+A published shape is never edited, so the bounds live in documents of
+their own, beside the shapes, and a bound may move without a format
+version. Each document holds a node shape, `<#bounds>`, named
+`<Kind>Bounds` (`"CardBounds"`), whose property shapes bound the
+kind's properties by `sh:path`:
+
+| Bound | What it bounds | Needed by |
+|---|---|---|
+| `sh:maxCount` | How many values are read: of a text, its languages, one value each; of a text with several values per language, all its values | A field of several values, and every text |
+| `sh:maxLength` | How long a string or text value may be, in characters | A string or text field, `sh:in` aside |
+| `sh:pattern "^https?://"` | Only http(s) URLs are read | An IRI field without `sh:in` |
+| `sh:pattern "^mailto:"` | Only `mailto:` URLs are read | An agent's mailbox |
+
+A field of one value that's no text reads one value. A value of a
+fixed list (`sh:in`), a number, a boolean or a date-time is one value
+of a known form, and needs no further bound.
+
+`npm run generate` fails, naming the document and the shape, on a
+field without a bound it needs, on a bound of a property no version
+of the kind has, and on a kind without a `<#bounds>` shape
+([bounds.ts](../packages/lib/vocab/tooling/bounds.ts)). It puts each
+field's bounds in its descriptor (`maxCount`, `maxLength`, `iri`).
+
+The reader ([records.ts](../packages/adapters/solid/src/records.ts)) reads a
+subject within them. It takes a field's values in stored order and
+stops at `maxCount`, so it never builds a longer list. It reads no
+value longer than `maxLength`: an optional value is absent, a required
+one leaves the record not fitting its shape, and so does a list
+holding one, which would otherwise say less than the subject does. A
+text leaves out a language whose value is longer. An IRI its rule
+doesn't read isn't read at all. A listing that says how many values a
+field has past its bound counts them as it reads them, keeping none
+(`countOf`).
+
+The terms the app reads of a subject beside its record get a small
+shape of their own, `<#terms>`, named `<Name>Terms` (`"DeckTerms"`).
+They're a deck entry's completed chapters, card language, picture
+hosts and pause, a card's release, a catalog's releases and drafts,
+and the preferences' `sm:connectedScreenSkipped`. A subject no shape
+describes gets one too, in a document of its own. These are a WebID
+profile (`profile.ttl`), a type index's registration, a release's
+contact point, and the library index's releases and sources. So are
+a review state's links in any format, and what a deck's document
+says of itself. A term
+shape states each property's kind (`sh:datatype` or
+`sh:nodeKind sh:IRI`), `sh:maxCount 1` for one value or a larger
+bound for several, and the other bounds a field of its kind needs. No
+term is required: a missing term means its default. The generator
+gives each a record type (`DeckTerms`) and a descriptor
+(`DECK_TERMS`).
+
+Each bound is set well above what any deck in the library or any
+writer of the app holds, and the comment above it says why:
+
+- A text a user types is read in up to 100 languages, the most a deck
+  keeps of its title's (`MAX_DECK_METADATA`), each value up to a
+  term's 16,383 characters (`MAX_TERM_CHARACTERS`), past which no
+  read takes a document at all.
+- A deck's creators, themes and languages are read up to 100, all a
+  deck keeps (`MAX_DECK_METADATA`), and its keywords up to 1,000
+  (`MAX_DECK_KEYWORDS`). A release's sources are read up to 1,000:
+  the library's longest list has 248.
+- A catalog's datasets and a deck group's decks and groups are read
+  up to 1,000 (`MAX_CATALOG_LINKS`, `MAX_DECK_GROUPS`). A catalog's
+  releases, drafts and top groups are read up to 1,001, one past
+  that, so that a catalog linking more is told and refused as before.
+- A deck's completed chapters are read up to 2,000, twice the 1,000
+  it keeps (`MAX_COMPLETED_CHAPTERS`), and its picture hosts up to
+  1,000, ten times the 100 it keeps (`MAX_PICTURE_HOSTS`): values the
+  deck drops leave room for the ones it keeps.
+- A card's wrong options and subjects are read up to 100, a chapter's
+  review questions and a step's cards up to 1,000. The library's
+  cards name 6 wrong options and 4 subjects at most.
+- A deck schedule's due days are read up to 36,501, one for each day
+  up to the longest interval (`MAX_INTERVAL_DAYS`) and today. A month
+  summary's study days are read up to 64, and its recall times up to
+  64, one for each second from 0 to 60.
+- A palette's name is read as the palette editor writes it: up to 32
+  languages (`MAX_PALETTE_NAME_LANGUAGES`) of up to 200 characters
+  (`MAX_PALETTE_NAME_CHARACTERS`). A color is 7 characters, `#rrggbb`.
+- A day (`YYYY-MM-DD`) is read up to 64 characters, an ETag or a
+  ruleset's name up to 512, as no longer version is sent
+  (`MAX_SENT_VERSION_LENGTH`), and a language tag up to 255.
+- A WebID profile's storages, linked documents, type indexes and
+  identity providers are read up to 256 each, and a registration's
+  documents and containers up to 256: a profile names a few.
 
 ## Reading and writing
 
 Every mapper takes three steps
-([records.ts](../packages/solid/src/records.ts)):
+([records.ts](../packages/adapters/solid/src/records.ts)):
 
 1. `readVersioned(thing, "card")` checks the class, reads the stored
    version (absent = 1), and reads the subject with that version's
-   descriptor into a `{ version, data }` record. A version newer
+   descriptor into a `{ version, data }` record, within the kind's
+   [bounds](#bounds). A version newer
    than this app knows is read with the latest shape it has, its stored
    version passed through unchanged. A version below 1, which no shape
    has, isn't read: the subject is read as one that doesn't fit.
 2. `migrate("card", record)` walks the record up the
    [migration chain](migrations.md) to the latest version, in memory.
+   It runs on the bounded record, so a step never sees more values
+   than the bounds let through.
 3. `cardFromRecord(url, storedVersion, data)` builds the domain model,
    keeping the stored version to count what's outdated.
+
+Beside the record, a mapper reads only through records.ts too:
+
+- the terms beside a record, or of a subject no shape describes, with
+  `readTerms(thing, DECK_TERMS)`;
+- one field of a shape alone, whether or not the subject fits it, with
+  `readFieldOf(thing, CATALOG_V1, "dataset")`;
+- whether a subject is of a class or names a value, with `hasClass`,
+  `hasIri`, `someIri` and `everyIri`, which read the values one at a
+  time and keep none;
+- every IRI of a property, with `allIris`, only for a write that sets
+  them again beside its own, so another app's link stays as it is, or
+  for a removal that must know every subject a link still names.
 
 Writing is the reverse: `cardToRecord(content)`, then
 `recordThing(url, CARD_V2, record, existing)`, which edits the subject in
 place, replacing only the shape's predicates (foreign triples survive),
 adds the class once and stamps the version. Every
 subject this app writes conforms to the latest shape, which
-[conformance.test.ts](../packages/solid/src/conformance.test.ts)
+[conformance.test.ts](../packages/adapters/solid/src/conformance.test.ts)
 proves for every version and migration step.
 
 ## Where the shapes are checked
 
-- **Tests**: the fixtures in `packages/vocab/fixtures/<class>/v<N>/{valid,invalid}/`
+- **Tests**: the fixtures in `packages/lib/vocab/fixtures/<class>/v<N>/{valid,invalid}/`
   pass and fail as expected against `ns/shapes/`, and the conformance
   test runs, all offline.
 - **The deck library**: every version and the index, by `npm run
@@ -284,6 +399,8 @@ proves for every version and migration step.
   crosscheck` ([validation.md](validation.md#the-ci-cross-check)).
 - **Browser**: the developer tool ([validation.md](validation.md)).
 
-## Adding a version
+## Adding a shape
 
-See [migrations.md](migrations.md#adding-a-format-version).
+A class that has a shape gets no further version, and a new class gets
+one at format 1. See
+[migrations.md](migrations.md#adding-data-without-a-format-version).

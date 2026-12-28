@@ -162,7 +162,7 @@ export function PreferencesScreen({
     replaceMisfit: boolean,
   ) => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale, choice } = useI18n();
   const { choose: chooseLocale, failure: localeFailure } = useChooseLocale();
   const {
     choice: themeChoice,
@@ -259,7 +259,7 @@ export function PreferencesScreen({
                 type="radio"
                 name="language"
                 value={option}
-                checked={locale === option}
+                checked={choice === option}
                 onChange={() => chooseLocale(option)}
               />
               {LANGUAGE_NAMES[option]}

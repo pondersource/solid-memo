@@ -19,8 +19,10 @@
  * A breaking change says so twice (docs/releasing.md#what-counts-as-breaking):
  * `!` after its type or scope, and a `BREAKING CHANGE:` footer that
  * tells users what to do. Either one without the other is refused. A
- * commit commitlint skips, such as a revert, may not say it at all, which
- * `npm run check:merges` refuses (scripts/checkMergeMessages.ts).
+ * commit commitlint skips, such as a revert, may not say it at all, and
+ * a footer in any other needs the `!` too, which `npm run check:merges`
+ * refuses on the whole message, whatever part of it commitlint reads
+ * (scripts/checkMergeMessages.ts).
  *
  * Every commit records its decision and links its discussion (criterion
  * 6 of the Standard for Public Code, docs/standard-for-public-code.md):
@@ -53,6 +55,32 @@
  * on and fail CI on the release commit, after the tag and with no deploy.
  * `npm run check:merges` reads every commit's whole message for them too,
  * as commitlint skips some commits and can read only part of a message.
+ *
+ * No commit holds a character that one tool reads as the end of a line
+ * and another does not, or that git's own output could be split on: a
+ * control character other than a tab or a line feed (a carriage return
+ * only right before a line feed), or a Unicode line or paragraph
+ * separator. The release's parser splits a message into lines only at a
+ * line feed, so a line that such a character seems to start could be
+ * read one way by a person or a script and another way by the release.
+ * `npm run check:merges` reads every commit's whole message for them
+ * too.
+ *
+ * No commit holds the text the release reads its commits from git's
+ * output by, `==FIELD==` or `==END==`: it asks git for every commit's
+ * fields in one log, with that text between them, and splits it there,
+ * so a message that held it would be read by the release as another
+ * message, or another commit's, than the one written. `npm run
+ * check:merges` reads every commit's whole message for it too.
+ *
+ * No line of a commit starts with `::`, after any blank space, and no
+ * part of it holds `##[`: the runner of GitHub's workflows reads such a
+ * line of a step's log as a workflow command, `##[` anywhere in a line
+ * in the older syntax, and tools print messages into the log, the
+ * release and commitlint among them. The workflows stop reading commands while
+ * those tools run (docs/releasing.md#what-a-release-does); this keeps
+ * such a line out of main too. `npm run check:merges` reads every
+ * commit's whole message for it too.
  *
  * A `chore(release)` header is semantic-release's alone, on the release
  * commit it pushes onto main (docs/releasing.md#what-a-release-does), so
@@ -124,6 +152,163 @@ function noChangelogDirective({ raw }) {
 }
 
 /**
+ * What the release copies from a message into CHANGELOG.md: the header,
+ * and a breaking change's footer, from the first line that starts one
+ * (as release.config.mjs's notesPattern finds it) to the end. The header
+ * is found as conventional-commits-parser finds it, which both commitlint
+ * and the release use: it drops every line that starts with `gpg:`, as
+ * git writes a signature's check, and the blank lines before the first
+ * other one. A line of spaces counts as blank here, so the check reads
+ * one line too many, never one too few.
+ *
+ * @param {string} message
+ */
+function changelogTextOf(message) {
+  const lines = message.split(/\r?\n/).filter((line) => !/^\s*gpg:/.test(line));
+  const header = lines.findIndex((line) => line.trim() !== "");
+  const footer = lines.findIndex((line) => /^BREAKING[ -]CHANGE:/.test(line));
+  return [lines[header] ?? "", ...(footer === -1 ? [] : lines.slice(footer))].join("\n");
+}
+
+/**
+ * What CHANGELOG.md would render as a link or an image, whose target CI's
+ * link check reads: an inline or reference-style link or image
+ * (`[text](target)`, `![alt](target)`, `[text][ref]`), a reference's
+ * definition (`[ref]: target`) or a `file:` address. A definition is
+ * refused wherever it stands, not only at the start of a line: the
+ * release puts each entry in a list item, so one may follow a list
+ * marker, a quote's `>` or any indentation, and it then makes a shortcut
+ * `[ref]` anywhere in the file a link.
+ */
+const MARKDOWN_LINK = /\][([:]|<file:|\bfile:\/\//i;
+
+/**
+ * Whether the text holds an HTML tag with an attribute, which the link
+ * check reads for any attribute and on any element. Its name is read as
+ * HTML reads it: a letter after `<`, then anything up to a space, a `/`
+ * or a `>`. The tag is found by the space after its name and any later
+ * `>`, so a quoted `>` in an earlier attribute cannot hide a later one,
+ * while a `<` that never closes, as in `a<b and c`, is left alone. It
+ * reads each character once, however many tags never close.
+ *
+ * @param {string} text
+ */
+function holdsTagWithAttribute(text) {
+  const end = text.lastIndexOf(">");
+  let at = 0;
+  while (at < end) {
+    const open = text.indexOf("<", at);
+    if (open === -1 || open >= end) return false;
+    at = open + 1;
+    if (!/[a-z]/i.test(text[at])) continue;
+    // Both runs stop at the last `>` at the latest.
+    while (!/[\s/>]/.test(text[at])) at++;
+    const name = at;
+    while (/[\s/]/.test(text[at])) at++;
+    if (at > name && text[at] !== ">") return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the text the release copies from a message into CHANGELOG.md
+ * holds a link or an image.
+ *
+ * @param {string} message
+ */
+export function holdsChangelogLink(message) {
+  const text = changelogTextOf(message);
+  return MARKDOWN_LINK.test(text) || holdsTagWithAttribute(text);
+}
+
+/**
+ * @param {{ raw: string }} commit
+ */
+function noChangelogLink({ raw }) {
+  return [
+    !holdsChangelogLink(raw),
+    "the header and a breaking change's footer must not hold a Markdown link, image or reference definition, such as `[text](docs/page.md)` or `[text]: docs/page.md`, or an HTML tag with an attribute: the release copies them into CHANGELOG.md, whose link check would read it; name the page in plain text instead (CONTRIBUTING.md#commit-messages)",
+  ];
+}
+
+/**
+ * A character that one reader takes for the end of a line and another
+ * does not, or one that could pass for a separator in git's output: any
+ * control character but a tab, a line feed, and a carriage return right
+ * before a line feed; and the Unicode line and paragraph separators.
+ */
+export const HIDDEN_BREAK = /(?![\t\n\r])[\p{Cc}\u2028\u2029]|\r(?!\n)/u;
+
+/**
+ * @param {{ raw: string }} commit
+ */
+function noHiddenBreak({ raw }) {
+  return [
+    !HIDDEN_BREAK.test(raw),
+    "the message must not hold a control character other than a tab or a line feed, a carriage return that is not right before a line feed, or a Unicode line or paragraph separator: the release reads a line only up to a line feed, so the message would say one thing to a reader and another to the release (CONTRIBUTING.md#commit-messages)",
+  ];
+}
+
+/**
+ * The text git-log-parser, which semantic-release reads its commits
+ * with, puts between a commit's fields in git's output (`==FIELD==`) and
+ * after its last (`==END==`), and splits the output at.
+ */
+export const LOG_SEPARATOR = /==(?:FIELD|END)==/;
+
+/**
+ * @param {{ raw: string }} commit
+ */
+function noLogSeparator({ raw }) {
+  return [
+    !LOG_SEPARATOR.test(raw),
+    "the message must not hold `==FIELD==` or `==END==`: the release splits git's output at them, so it would read another message than this one (CONTRIBUTING.md#commit-messages)",
+  ];
+}
+
+/**
+ * The text commitlint splits git's output at when it reads a range of
+ * commits (`--from` and `--to`, as CI and `npm run lint:commits` run
+ * it): git-client, which commitlint reads its commits with, ends each
+ * commit's message with it in `git log`'s output, and splits there
+ * wherever it is followed by a line feed. A message that held it would
+ * be linted as two or more, each by its own header, so a part could
+ * escape the rules. commitlint cannot see the text where it splits, so
+ * `npm run check:merges` refuses it in every commit
+ * (scripts/checkMergeMessages.ts), and this rule wherever commitlint
+ * does see it, such as before other text on its line.
+ */
+export const SCISSORS = /------------------------ >8 ------------------------/;
+
+/**
+ * @param {{ raw: string }} commit
+ */
+function noScissors({ raw }) {
+  return [
+    !SCISSORS.test(raw),
+    "the message must not hold `------------------------ >8 ------------------------`: commitlint splits git's output at it, so it would lint another message than this one (CONTRIBUTING.md#commit-messages)",
+  ];
+}
+
+/**
+ * Text that the runner of GitHub's workflows would read as a workflow
+ * command were it printed into a step's log: `::` at a line's start,
+ * after any blank space (U+0085 too), or `##[` anywhere, the older
+ * syntax.
+ */
+export const WORKFLOW_COMMAND = /^[\s\u0085]*::|##\[/m;
+
+/**
+ * @param {{ raw: string }} commit
+ */
+function noWorkflowCommand({ raw }) {
+  return [
+    !WORKFLOW_COMMAND.test(raw),
+    "no line of the message may start with `::`, nor any part hold `##[`: a workflow's log would read it as a command, and the release and CI print messages there (CONTRIBUTING.md#commit-messages)",
+  ];
+}
+
+/**
  * The header semantic-release titles its release commit with
  * (release.config.mjs), in upper or lower case and with or without a `!`.
  *
@@ -177,6 +362,11 @@ export default {
         "not-a-release": notARelease,
         "no-skip-keyword": noSkipKeyword,
         "no-changelog-directive": noChangelogDirective,
+        "no-changelog-link": noChangelogLink,
+        "no-hidden-break": noHiddenBreak,
+        "no-log-separator": noLogSeparator,
+        "no-scissors": noScissors,
+        "no-workflow-command": noWorkflowCommand,
       },
     },
   ],
@@ -189,5 +379,10 @@ export default {
     "not-a-release": [2, "always"],
     "no-skip-keyword": [2, "always"],
     "no-changelog-directive": [2, "always"],
+    "no-changelog-link": [2, "always"],
+    "no-hidden-break": [2, "always"],
+    "no-log-separator": [2, "always"],
+    "no-scissors": [2, "always"],
+    "no-workflow-command": [2, "always"],
   },
 };

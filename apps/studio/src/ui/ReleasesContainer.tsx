@@ -14,7 +14,7 @@ import { useI18n } from "@solid-memo/ui/i18n";
 import { Loading } from "@solid-memo/ui/Loading";
 import { useMakePublic, useStartNextVersion } from "./releaseActions";
 import { ReleasesScreen } from "./ReleasesScreen";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /**
  * The releases screen's data: the releases the instance published, each
@@ -26,7 +26,6 @@ import { queryKeys } from "./queryKeys";
 export function ReleasesContainer({
   useCases,
   instance,
-  webId,
   healthHref,
   draftsHref,
   draftHref,
@@ -34,8 +33,6 @@ export function ReleasesContainer({
 }: {
   useCases: UseCases;
   instance: Instance;
-  /** Who makes a release public again (useMakePublic), or starts its next version (useStartNextVersion). */
-  webId: string;
   healthHref: string;
   draftsHref: string;
   /** A draft's overview. */
@@ -44,15 +41,9 @@ export function ReleasesContainer({
 }) {
   const { t, errorText } = useI18n();
   const check = useDataCheck(useCases, instance.url);
-  const releasesQuery = useQuery({
-    queryKey: queryKeys.publishedReleases(instance.url),
-    queryFn: () => useCases.listPublishedReleases(instance.url),
-  });
+  const releasesQuery = useQuery(queries.publishedReleases(useCases, instance.url));
   // Drafts that cannot be read say nothing of their release: they are no source of one.
-  const draftsQuery = useQuery({
-    queryKey: queryKeys.releaseDrafts(instance.url),
-    queryFn: () => useCases.listReleaseDrafts(instance.url),
-  });
+  const draftsQuery = useQuery(queries.releaseDrafts(useCases, instance.url));
   // Each draft by its release, the first that names it, once: every row, sort and filter looks its own up.
   const draftsByRelease = useMemo(() => {
     const byRelease = new Map<string, ReleaseDraftSummary>();
@@ -70,8 +61,8 @@ export function ReleasesContainer({
     },
     [draftsByRelease, draftHref],
   );
-  const publicMutation = useMakePublic(useCases, instance.url, webId);
-  const nextMutation = useStartNextVersion(useCases, instance.url, webId, onStarted);
+  const publicMutation = useMakePublic(useCases, instance.url);
+  const nextMutation = useStartNextVersion(useCases, instance.url, onStarted);
 
   if (releasesQuery.error) return <ErrorMessage error={errorText(releasesQuery.error)} />;
   if (releasesQuery.data === undefined) return <Loading label={t("studio.releases.loading")} />;
@@ -79,7 +70,7 @@ export function ReleasesContainer({
     <ReleasesScreen
       instance={instance}
       releases={releasesQuery.data}
-      hold={check.readOnly() ?? (check.arrangementSetAside ? "setAside" : null)}
+      hold={check.hold({ kind: "catalogue" })}
       healthHref={healthHref}
       draftsHref={draftsHref}
       draftOf={draftOf}

@@ -12,7 +12,9 @@ import type { Session } from "@solid-memo/domain/session";
 import { useI18n } from "./i18n";
 import { isModuleStorage } from "./moduleStorage";
 import { InstancePicker } from "./InstancePicker";
+import { queries } from "./queries";
 import { queryKeys } from "./queryKeys";
+import { changes, useWrite } from "./writeEffects";
 
 /**
  * The instance picker over the use cases: where the user may register an
@@ -45,34 +47,23 @@ export function InstancePickerContainer({
   const queryClient = useQueryClient();
   const webId = session.webId;
 
-  const registrationOptionsQuery = useQuery({
-    queryKey: queryKeys.registrationOptions(webId),
-    queryFn: () => useCases.getRegistrationOptions(session),
-  });
+  const registrationOptionsQuery = useQuery(queries.registrationOptions(useCases, session));
 
-  const storagesQuery = useQuery({
-    queryKey: queryKeys.storages(webId),
-    queryFn: () => useCases.listStorages(session),
-  });
+  const storagesQuery = useQuery(queries.storages(useCases, session));
 
   const moduleInstances = instances.filter((instance) => isModuleStorage(instance.url));
   const moduleOwnershipQueries = useQueries({
-    queries: moduleInstances.map((instance) => ({
-      queryKey: queryKeys.inOwnPod(instance.url),
-      queryFn: () => useCases.isInOwnPod(instance.url),
-    })),
+    queries: moduleInstances.map((instance) => queries.inOwnPod(useCases, instance.url)),
   });
   const moduleOwnership = new Map(
     moduleInstances.map((instance, index) => [instance.url, moduleOwnershipQueries[index]!]),
   );
 
-  const attachInstanceMutation = useMutation({
+  const attachInstanceMutation = useWrite({
     mutationFn: (args: { url: string; target: RegistrationTarget }) =>
       useCases.attachInstanceByUrl(session, args.url, args.target),
-    onSuccess: async (instance) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.instances(webId) });
-      onOpen(instance);
-    },
+    changes: () => [changes.instances(webId)],
+    onSuccess: (instance) => onOpen(instance),
   });
 
   /**

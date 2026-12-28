@@ -10,6 +10,8 @@ runs in `npm run check` and in CI. It reads every workspace package's
 imports and fails on:
 
 - a relative import that leaves its package;
+- an import the folders of `packages/` forbid
+  ([architecture.md](architecture.md#packages), `ROLE_FOLDERS`);
 - a workspace package the layer or the importing file may not use
   (the table below);
 - a static import of a package that may only be loaded lazily;
@@ -18,15 +20,18 @@ imports and fails on:
   declare (npm hoists it to the root, where it would still resolve and
   type-check);
 - a node-only import (`node:*`, `n3`, `@solid-memo/turtle`,
-  `@solid-memo/site`, any package's `tooling/` or `node/` entry) in
-  browser code, `n3` in `solid-memo-client` and in `solid`'s
-  `client/linearDataset.ts` aside;
+  `@solid-memo/build-tools`, any package's `tooling/` or `node/` entry) in
+  browser code, `n3` in `solid-memo-client` and in `inrupt-client`'s
+  `linearDataset.ts` aside;
 - an import of a Solid client library, any `@inrupt/` package, from
-  any file but `solid`'s client modules and `shacl`'s Turtle reader,
-  tests aside, and from any file of `solid-memo-client`, tests included
-  ([below](#the-solid-client-libraries));
+  any file but `inrupt-client`'s and `shacl`'s Turtle reader, tests
+  aside, and from any file of `solid-memo-client` or `solid-client`,
+  tests included ([below](#the-solid-client-libraries));
 - an import of `@inrupt/solid-client`'s access control from any file
-  but the public-read grant's, tests aside ([below](#access-control)).
+  but the public-read grant's, tests aside ([below](#access-control));
+- an import of a raw getter of the RDF module from any file of `solid`
+  but `records.ts` and the shape check, tests aside
+  ([below](#reading-pod-data)).
 
 Test files follow their subject's rules and, like the vitest configs,
 may use the root `package.json`'s shared test tooling. A package's Vite
@@ -78,23 +83,26 @@ boundaries."
 | `turtle` | — | |
 | `markdown` | — | |
 | `vocab` | `turtle` | `turtle`: `tooling/` only |
-| `site` | `vocab`, `turtle`, `markdown` | `vocab`: `tooling/root` alone (the repository's folders); `turtle` for the docs' index ([markdown.md](markdown.md#the-docs-index)); `markdown` to render the docs ([markdown.md](markdown.md#the-docs-as-a-site)) |
+| `build-tools` | `vocab`, `turtle`, `markdown` | `vocab`: `tooling/root` alone (the repository's folders); `turtle` for the docs' index ([markdown.md](markdown.md#the-docs-index)); `markdown` to render the docs ([markdown.md](markdown.md#the-docs-as-a-site)) |
 | `domain` | `vocab` | |
 | `application` | `domain`, `vocab` | |
 | `shacl` | `domain`, `vocab`, `turtle`, `markdown` | `turtle`, `markdown`: `node/` only |
-| `solid` | `application`, `domain`, `vocab`, `shacl` | |
+| `solid-client` | `domain`, `vocab` | |
+| `solid` | `application`, `domain`, `vocab`, `shacl`, `solid-client` | |
+| `inrupt-client` | `solid-client`, `domain`, `solid` | `solid`: tests only, for the contract. No package the app is made of imports it: the build puts its modules in place of those `solid-client` declares ([below](#the-solid-client-libraries)) |
 | `browser` | `application`, `domain` | |
 | `ui` | `application`, `domain`, `vocab`, `markdown` | `markdown`: `src/ui/` only |
-| `composition` | `application`, `domain`, `vocab`, `solid`, `browser` | |
-| `web` | `application`, `domain`, `vocab`, `ui`, `composition`, `studio`, `site` | `composition`, and `studio` with a dynamic `import()`: `src/main.tsx` only; `site`: `vite.config.ts` (the site's build, which renders the docs) and tests only |
+| `composition` | `application`, `domain`, `vocab`, `solid`, `solid-client`, `browser` | |
+| `web` | `application`, `domain`, `vocab`, `ui`, `composition`, `studio`, `build-tools` | `composition`, and `studio` with a dynamic `import()`: `src/main.tsx` only; `build-tools`: `vite.config.ts` (the site's build, which renders the docs) and tests only |
 | `studio` | `application`, `domain`, `vocab`, `ui` | |
-| `e2e-pod` | `application`, `domain`, `vocab`, `solid`, `solid-memo-client` | `solid-memo-client`: `signedInClient.ts` only, which signs in to a Linked Web Storage server |
-| `solid-memo-client` | `solid` | No package the app is made of imports it: the build puts its modules in place of `solid`'s client modules ([below](#the-solid-client-libraries)) |
+| `e2e-pod` | `application`, `domain`, `vocab`, `solid`, `solid-client`, `solid-memo-client` | `solid-memo-client`: `signedInClient.ts` only, which signs in to a Linked Web Storage server |
+| `solid-memo-client` | `solid-client`, `solid` | `solid`: tests only, for the contract. No package the app is made of imports it: the build puts its modules in place of those `solid-client` declares when `SOLID_CLIENT` names it |
 | `e2e-journeys` | `ui`, `studio` | `ui` and `studio`: `harness/strings.ts` only, for their messages |
 
 Browser code is the `src/` of `markdown`, `vocab`, `domain`,
-`application`, `shacl`, `solid`, `browser`, `composition`, `ui`, `web`,
-`studio` and `solid-memo-client`.
+`application`, `shacl`, `solid-client`, `solid`, `browser`,
+`composition`, `ui`, `web`, `studio`, `inrupt-client` and
+`solid-memo-client`.
 
 ## Vendor libraries
 
@@ -103,67 +111,75 @@ listed:
 
 | Library | Package | Notes |
 |---|---|---|
-| `@inrupt/solid-client`, `@inrupt/solid-client-authn-browser` | `solid` | `src/client/` only ([below](#the-solid-client-libraries)); `shacl` uses `@inrupt/solid-client` in `src/turtleDocument.ts` only, to parse shapes; its access control only in `src/client/access.ts` ([below](#access-control)) |
+| `@inrupt/solid-client`, `@inrupt/solid-client-authn-browser` | `inrupt-client`, `shacl` | ([below](#the-solid-client-libraries)); `shacl` uses `@inrupt/solid-client` in `src/turtleDocument.ts` only, to parse shapes; its access control only in `inrupt-client`'s `src/access.ts` ([below](#access-control)) |
 | `@inrupt/solid-client-authn-core` | `solid` | tests only: the sign-in library's own DPoP proof, for `authFetch`'s tests |
 | `@tanstack/react-query`, `preact` | `ui`, `web`, `studio` | components; in `web`, `main.tsx`, which renders the page, and `App.tsx`, the page; in `studio`, its screens |
-| `@fontsource/*`, `@fontsource-variable/*` | `ui`, `site` | in `ui`, `src/style.css` only; in `site`, `@fontsource-variable/fredoka` in `src/drawDiagrams.ts` only, to embed Fredoka in the diagrams ([markdown.md](markdown.md#the-diagrams-font)) |
+| `@fontsource/*`, `@fontsource-variable/*` | `ui`, `build-tools` | in `ui`, `src/style.css` only; in `build-tools`, `@fontsource-variable/fredoka` in `src/drawDiagrams.ts` only, to embed Fredoka in the diagrams ([markdown.md](markdown.md#the-diagrams-font)) |
 | `rdf-validate-shacl`, `rdf-validate-datatype` | `shacl` | `src/engine.ts` only, loaded lazily; `rdf-validate-datatype` for its registry of datatype checks ([validation.md](validation.md#flow)) |
 | `markdown-it`, `markdown-it-cjk-friendly` | `markdown` | `src/parse.ts` only; the package's API is its own types, never markdown-it's tokens ([markdown.md](markdown.md)) |
-| `n3` | `turtle`, the node tooling of `shacl`, `e2e-pod`, `solid-memo-client` and `solid` | in `e2e-pod`, the server contract and the tests; in `solid-memo-client`, in the browser too; in `solid`, `src/client/linearDataset.ts` only, in the browser too: the Turtle parser Inrupt's client is given, and the terms of a dataset's quads ([below](#files-without-a-vendor-library)) |
-| `jsonld-streaming-parser`, `oauth4webapi` | `solid-memo-client` | the JSON-LD parser; Solid-OIDC sign-in |
+| `n3` | `turtle`, the node tooling of `shacl`, `e2e-pod`, `solid-memo-client`, `inrupt-client` and `solid` | in `e2e-pod`, the server contract and the tests; in `solid-memo-client`, in the browser too; in `inrupt-client`, `src/linearDataset.ts` only, in the browser too: the Turtle parser Inrupt's library is given, and the terms of a dataset's quads ([below](#files-without-a-vendor-library)); in `solid`, tests only |
+| `jsonld-streaming-parser` | `inrupt-client`, `solid-memo-client` | the JSON-LD parser, in each client's `src/resources.ts` only; in `solid`, the contract's tests only |
+| `oauth4webapi` | `solid-memo-client` | Solid-OIDC sign-in |
 | `fake-indexeddb` | `browser`, `composition`, `solid-memo-client` | tests only: IndexedDB in node, for the guest's pod's store and the sign-in session |
 | `@playwright/test` | `e2e-journeys` | drives the built app in Chromium, Firefox and WebKit; the harness talks to the Solid server with its request API |
 | `axe-core` | `e2e-journeys` | `pages/App.ts` only, which loads its build into the page: checks the screen each journey step ends on for accessibility ([testing.md](testing.md#user-journeys)) |
-| `mermaid`, `playwright` | `site` | `src/drawDiagrams.ts` only, both node-only in the check: Mermaid draws the docs' diagrams in Chromium, which `playwright` starts ([markdown.md](markdown.md#diagrams)); development tools, not shipped ([vendor-code.md](vendor-code.md#maturity)) |
+| `mermaid`, `playwright` | `build-tools` | `src/drawDiagrams.ts` only, both node-only in the check: Mermaid draws the docs' diagrams in Chromium, which `playwright` starts ([markdown.md](markdown.md#diagrams)); development tools, not shipped ([vendor-code.md](vendor-code.md#maturity)) |
 
 ## The Solid client libraries
 
-The rest of the code calls the Solid client libraries through modules
-of the app's own, in
-[packages/solid/src/client/](../packages/solid/src/client/), so another
-library could take their place there alone
-([vendor-code.md](vendor-code.md)):
+The rest of the code reaches a Solid client only through the modules
+[packages/adapters/solid-client/](../packages/adapters/solid-client/README.md) declares
+or holds, so either client takes the place of the other there alone
+([vendor-code.md](vendor-code.md)). `solid-client`, the seam, imports
+no library:
 
 | Module | What it has |
 |---|---|
-| [interface.ts](../packages/solid/src/client/interface.ts) | the types the other modules take and give, `HttpError`, the sign-in client's interface and the grant's type; it imports no library |
-| [rdf.ts](../packages/solid/src/client/rdf.ts) | the data model: datasets and their subjects, read and built, many subjects set or removed in one pass |
-| [linearDataset.ts](../packages/solid/src/client/linearDataset.ts) | a document read into a dataset in one pass, where the library takes time in the square of its size, a dataset's quads made one by one, where the library spreads a subject's into one call, and the Turtle parser it and `parseQuads` read with, on `n3`, for `resources.ts` and `rdf.ts` alone |
-| [readLimits.ts](../packages/solid/src/client/readLimits.ts) | the limits a read of a release, or of an instance's documents outside the user's own pod, takes in, the bounds every read keeps on a Turtle text's base and prefix declarations, on the long IRIs the parser resolves, on how deep it nests and on the length of each term, the fetch that holds a body to them, the tally that holds its triples to them, and the parts a parser is given a text in, to be stopped between them; it imports no library |
-| [linkHeader.ts](../packages/solid/src/client/linkHeader.ts) | the bound on the `Link` and `WAC-Allow` headers of a response, dropped past it before any parser reads them; it imports no library |
-| [resources.ts](../packages/solid/src/client/resources.ts) | reading and writing pods, conditional reads and writes among them, and the Turtle and JSON-LD parsers |
-| [sparqlUpdate.ts](../packages/solid/src/client/sparqlUpdate.ts) | the SPARQL Update bodies of the app's PATCH requests; it imports no library |
-| [inrupt.ts](../packages/solid/src/client/inrupt.ts) | the library's objects behind the interface's types, for the other modules alone |
-| [session.ts](../packages/solid/src/client/session.ts) | the sign-in client, on `@inrupt/solid-client-authn-browser` |
-| [providerRedirect.ts](../packages/solid/src/client/providerRedirect.ts) | the sessionStorage key `session.ts` marks the tab under while it waits on the identity provider, kept apart so it stays whichever client is in place; it imports no library |
-| [access.ts](../packages/solid/src/client/access.ts) | the public-read grant ([below](#access-control)) |
+| [interface.ts](../packages/adapters/solid-client/src/interface.ts) | the types the other modules take and give, `HttpError`, the sign-in client's interface and the grant's type |
+| `rdf.ts`, `resources.ts`, `session.ts`, `access.ts` | what a client gives, declared with no body: the data model (datasets and their subjects, read and built, many subjects set or removed in one pass), reading and writing pods (conditional reads and writes among them, and the Turtle and JSON-LD parsers), the sign-in client, and the public-read grant ([below](#access-control)) |
+| [readLimits.ts](../packages/adapters/solid-client/src/readLimits.ts) | the limits a read of a release, or of an instance's documents outside the user's own pod, takes in, the bounds every read keeps on a Turtle text's base and prefix declarations, on the long IRIs the parser resolves, on how deep it nests and on the length of each term, the fetch that holds a body to them, the tally that holds its triples to them, and the parts a parser is given a text in, to be stopped between them |
+| [linkHeader.ts](../packages/adapters/solid-client/src/linkHeader.ts) | the bound on the `Link` and `WAC-Allow` headers of a response, dropped past it before any parser reads them |
+| [sparqlUpdate.ts](../packages/adapters/solid-client/src/sparqlUpdate.ts) | the SPARQL Update bodies of the app's PATCH requests |
+| [turtleWriter.ts](../packages/adapters/solid-client/src/turtleWriter.ts), [writableTerms.ts](../packages/adapters/solid-client/src/writableTerms.ts) | the Turtle a write sends, and the terms it can't write as they are |
+| [providerRedirect.ts](../packages/adapters/solid-client/src/providerRedirect.ts) | the sessionStorage key a sign-in client marks the tab under while it waits on the identity provider, the same whichever client is in place |
+
+The Vite plugin in [scripts/solidClient.ts](../scripts/solidClient.ts)
+resolves every import of a declared module to the module of the same
+name in the client `SOLID_CLIENT` names: unset, empty or `inrupt`,
+[packages/adapters/inrupt-client/](../packages/adapters/inrupt-client/README.md), on
+Inrupt's libraries; `solid-memo-client`,
+[packages/adapters/solid-memo-client/](../packages/adapters/solid-memo-client/README.md),
+on none ([solid-memo-client.md](solid-memo-client.md)). Each client
+checks that it gives every declaration with its type
+(`clientTypes.test.ts`), and no package imports either. Inrupt's
+client also has these:
+
+| Module | What it has |
+|---|---|
+| [linearDataset.ts](../packages/adapters/inrupt-client/src/linearDataset.ts) | a document read into a dataset in one pass, where the library takes time in the square of its size, a dataset's quads made one by one, where the library spreads a subject's into one call, a property's literals and blank nodes as terms in one pass, where the library joins its list at each language and datatype, and the Turtle parser it and `parseQuads` read with, on `n3`, for `resources.ts` and `rdf.ts` alone |
+| [inrupt.ts](../packages/adapters/inrupt-client/src/inrupt.ts) | the library's objects behind the interface's types, for the other modules alone |
 
 `shacl` may not import `solid`, so it reads a shape's Turtle with a
 module of its own,
-[turtleDocument.ts](../packages/shacl/src/turtleDocument.ts), as pod
+[turtleDocument.ts](../packages/adapters/shacl/src/turtleDocument.ts), as pod
 documents are read.
 
-A second implementation of `rdf.ts`, `resources.ts`, `session.ts`,
-`access.ts` and `shacl`'s `turtleDocument.ts`, with no Inrupt library,
-is in [packages/solid-memo-client/](../packages/solid-memo-client/README.md).
-Inrupt's is the default; with `SOLID_CLIENT=solid-memo-client`, the Vite
-plugin in [scripts/solidClient.ts](../scripts/solidClient.ts) resolves
-every import of those modules to that package's module of the same name.
-It imports no `@inrupt/` package, tests included, and no package
-imports it (`VENDOR_NEVER_IN` and the layer table).
-[solid-memo-client.md](solid-memo-client.md) says what it's built on
-and how it differs.
+With `SOLID_CLIENT=solid-memo-client`, the plugin puts that client's
+`turtleDocument.ts` in place of `shacl`'s too. `solid-memo-client` and
+`solid-client` import no `@inrupt/` package, tests included
+(`VENDOR_NEVER_IN`), and no package imports either client (the layer
+table).
 
 `npm run check:boundaries`
 ([checkBoundaries.ts](../scripts/checkBoundaries.ts), `VENDOR_ONLY_IN`)
-lets only these files but `interface.ts`, outside tests, import any
-`@inrupt/` package, with any import: named, a namespace, a subpath such as
+lets only `inrupt-client`'s files and `shacl`'s Turtle reader, outside
+tests, import any `@inrupt/` package, with any import: named, a namespace, a subpath such as
 `@inrupt/solid-client/universal`, or a dynamic `import()`. Such an
 import elsewhere is reported once, not again by the access-control
-rule. Tests mock the client modules, not the libraries, and the
-client modules' own tests run the contract in
-[src/testing/contract/](../packages/solid/src/testing/contract/),
-which another implementation must pass too
+rule. Tests mock the declared modules
+(`@solid-memo/solid-client/resources`), not the libraries, and both
+clients' own tests run the contract in
+[packages/adapters/solid/src/testing/contract/](../packages/adapters/solid/src/testing/contract/)
 ([vendor-code.md](vendor-code.md#cost-of-swapping-a-vendor)).
 
 ## Files without a vendor library
@@ -171,21 +187,24 @@ which another implementation must pass too
 A deck saved as a file, or read from one ([studio.md](studio.md#import-and-export)),
 needs no library of its own:
 
-- `solid` writes Turtle with `@inrupt/solid-client`'s
-  `solidDatasetAsTurtle` and JSON-LD with
-  [jsonLd.ts](../packages/solid/src/jsonLd.ts), a few lines over the
+- `solid` writes Turtle with the seam's writer,
+  [turtleWriter.ts](../packages/adapters/solid-client/src/turtleWriter.ts), with the
+  deck file's prefixes, and JSON-LD with
+  [jsonLd.ts](../packages/adapters/solid/src/jsonLd.ts), a few lines over the
   triples. It reads both with `parseQuads`. Turtle is read with the
   parser pod documents are read with: the library's, on `n3`, but with
-  no triple terms; so are the profile documents a WebID names. The
-  parser is in [client/linearDataset.ts](../packages/solid/src/client/linearDataset.ts),
-  the only file of `solid` that may import `n3`. JSON-LD is read with
+  no triple terms; so are the profile documents a WebID names. With
+  `inrupt-client`, the parser is in its
+  [linearDataset.ts](../packages/adapters/inrupt-client/src/linearDataset.ts),
+  its only file that may import `n3`. JSON-LD is read with
   `jsonld-streaming-parser`, the parser the library uses, given a
   document loader that loads nothing, so that reading a file never
-  fetches a context. `parseQuads` is in
-  [client/resources.ts](../packages/solid/src/client/resources.ts), the
-  only file of `solid` that may import `jsonld-streaming-parser`
-  (`VENDOR_ONLY_IN`). With `SOLID_CLIENT=solid-memo-client`, that
-  package's `resources.ts` writes and reads Turtle with `n3`, and reads
+  fetches a context. `parseQuads` is in its
+  [resources.ts](../packages/adapters/inrupt-client/src/resources.ts), its only
+  file that may import `jsonld-streaming-parser` (`VENDOR_ONLY_IN`).
+  With `SOLID_CLIENT=solid-memo-client`, that
+  package's `resources.ts` reads Turtle with `n3`, writes it with the
+  same writer, and reads
   JSON-LD with `jsonld-streaming-parser`, also with a document loader
   that loads nothing, and is its only file that may import it.
   Either client tells the JSON-LD parser to read no RDF-star, and `n3`
@@ -194,25 +213,31 @@ needs no library of its own:
   the option lets through. `jsonLd.ts` writes JSON-LD on either
   client.
 - `browser`'s `FileExchange` port saves and opens files with what the
-  browser has ([fileExchange.ts](../packages/browser/src/fileExchange.ts)):
+  browser has ([fileExchange.ts](../packages/adapters/browser/src/fileExchange.ts)):
   a `Blob` behind a link with `download`, and a hidden
   `<input type="file">`. The UI never touches a file.
 
 ## Access control
 
-The app changes access in one place only: a published release becomes
-readable by everyone ([studio.md](studio.md#publishing-a-release)).
-Only the `ReleasePublisher` port's adapter,
-[solidReleasePublisher.ts](../packages/solid/src/solidReleasePublisher.ts),
-makes that write, with the grant it is given:
-[client/access.ts](../packages/solid/src/client/access.ts) has
+The app changes access in two places only: a published release becomes
+readable by everyone ([studio.md](studio.md#publishing-a-release)), and
+so does a public type index the app creates, never one already there
+that it adopts ([data-model.md](data-model.md#discovery-chain)). Only two adapters
+make that write: the `ReleasePublisher` port's,
+[solidReleasePublisher.ts](../packages/adapters/solid/src/solidReleasePublisher.ts),
+and the `InstanceRepository` port's,
+[solidInstanceRepository.ts](../packages/adapters/solid/src/solidInstanceRepository.ts).
+Each makes it with the grant it's given, through
+[accessControlFetch.ts](../packages/adapters/solid/src/accessControlFetch.ts),
+which lets the grant write only that document's own ACL or ACR.
+[client/access.ts](../packages/adapters/inrupt-client/src/access.ts) has
 `@inrupt/solid-client`'s `universalAccess.setPublicAccess`, read only,
-for the release's document, writing its own ACL (Web Access Control) or
-ACR (Access Control Policies). The publisher's fetch refuses another
-origin, or a write of anything but `<release>.acl` or `<release>.acr`,
-whatever the server names as the release's access control. No folder's
+for the document, writing its own ACL (Web Access Control) or ACR
+(Access Control Policies). That fetch refuses another origin, or a
+write of anything but `<document>.acl` or `<document>.acr`, whatever
+the server names as the document's access control. No folder's
 access control changes. With `SOLID_CLIENT=solid-memo-client`, the
-grant is `solid-memo-client`'s `access.ts`, which writes the release's own ACL
+grant is `solid-memo-client`'s `access.ts`, which writes the document's own ACL
 or ACR with `fetch` and `n3`
 ([solid-memo-client.md](solid-memo-client.md#the-public-read-grant)).
 
@@ -226,6 +251,32 @@ At run time, the
 [pod fence](#the-pod-fence) refuses any other module's ACL or ACR
 write.
 
+## Reading pod data
+
+What the app reads of a pod or a release is data anyone may have
+written, so it's read within bounds: how many values of a property,
+how long a text, which IRIs ([shapes.md](shapes.md#bounds)). The raw
+getters of [client/rdf.ts](../packages/adapters/inrupt-client/src/rdf.ts) read
+every value of a property, with no bound. They're `getUrlAll`,
+`getStringNoLocale`, `getLiteralAll`, `getTermAll`, `getInteger` and
+the other `get…` readers of a property, `getPropertyAll` and
+`propertiesOf`. So are the readers one value at a time, `eachUrl`,
+`eachStringNoLocale` and `eachStringByLocale`.
+
+`npm run check:boundaries` (`RAW_GETTERS` and `RAW_GETTERS_ONLY_IN`)
+lets only these files import them, tests and test helpers aside:
+
+- [records.ts](../packages/adapters/solid/src/records.ts), which reads every
+  record and every term beside one within its bounds;
+- the shape check,
+  [shaclShapeValidator.ts](../packages/adapters/solid/src/shaclShapeValidator.ts),
+  which judges a whole document as SHACL does and reads nothing into
+  the app's models.
+
+A mapper or an adapter reads through records.ts: a record, the terms
+beside it, one field alone, or whether a subject has a class or a
+value ([shapes.md](shapes.md#reading-and-writing)).
+
 ## The pod fence
 
 Every pod adapter's one fetch
@@ -233,14 +284,19 @@ Every pod adapter's one fetch
 two fences before the guest's pod or the network:
 
 - **The pod fence**
-  ([podFence.ts](../packages/solid/src/podFence.ts), `createPodFence`)
+  ([podFence.ts](../packages/adapters/solid/src/podFence.ts), `createPodFence`)
   lets reads (GET, HEAD, OPTIONS) through and refuses other methods
   before they're sent (`writeRefused`), unless the address is safe to
   write (`isSafeWriteUrl` in
-  [instanceLayout.ts](../packages/domain/src/instanceLayout.ts)). Such
+  [instanceLayout.ts](../packages/core/domain/src/instanceLayout.ts)). Such
   an address, as sent:
   - is http(s), with no query, fragment, dot segment or empty segment
-    (`//`);
+    (`//`), and no two dots in a row anywhere in its path, which some
+    servers strip;
+  - has no path segment that ends in a dot or a space, which some file
+    systems drop;
+  - has no `:`, or `~` and a digit, plain or encoded, which Windows
+    reads as another name of a file (a stream, a short name);
   - has nothing encoded a server might read as a step elsewhere or
     another name: a slash, backslash, percent sign, letter or digit, or
     an overlong byte;
@@ -254,7 +310,7 @@ two fences before the guest's pod or the network:
   the type index, the profile link, registrations, releases and copies
   are written outside instances.
 - **The write fence**
-  ([writeFence.ts](../packages/solid/src/writeFence.ts)) keeps an
+  ([writeFence.ts](../packages/adapters/solid/src/writeFence.ts)) keeps an
   instance being moved or copied read-only
   ([guest-mode.md](guest-mode.md)).
 
@@ -268,7 +324,7 @@ fetch also refuses any address, read or write, that the proof of the
 user's login would name another server for (`credentialsRefused`).
 
 A read of another server, as the user or as no one, has deadlines
-([readDeadline.ts](../packages/solid/src/readDeadline.ts),
+([readDeadline.ts](../packages/adapters/solid/src/readDeadline.ts),
 `withReadDeadline`). The server has 10 seconds to start to answer, and
 10 seconds for each next part of the body. A read of a server that isn't
 the user's pod has two minutes for the whole read as well, its body
@@ -277,7 +333,10 @@ user outside their storages and the folders they entered on this page:
 an instance registered elsewhere, its `meta.ttl`, its deck documents
 and its releases among them. Past any of them, the read is aborted and
 fails with `podNoAnswer`, which the app tries again
-([style.md](style.md#typescript)). Without them, a server that never
+([style.md](style.md#typescript)). The deadlines start once a read is
+sent: a read the rate-limit gate holds while its server's wait lasts
+isn't given up for the wait
+([architecture.md](architecture.md#a-request-on-its-way-to-a-pod)). Without them, a server that never
 answers, or answers and then sends its body slowly or not at all, keeps
 a screen loading for good. A read of the user's own pod, a document or
 a folder, takes as long in all as its body keeps coming, so a large
@@ -315,10 +374,10 @@ given. So the adapters that read and write an instance's data get
 another fetch
 ([appUseCases.ts](../packages/composition/src/appUseCases.ts)). They're
 the decks, cards, review states, answers, preferences, palettes, the
-digest, the drafts, the instance check and its repairs, the graph, a
+digest, the drafts, the instance check, the graph, a
 deck's export, a Studio trial, and deleting an instance's data. Behind
 the [pod fence](#the-pod-fence) that fetch passes the credential gate
-([ownPodGate.ts](../packages/solid/src/ownPodGate.ts),
+([ownPodGate.ts](../packages/adapters/solid/src/ownPodGate.ts),
 `createOwnPodGate`):
 
 - **In the user's own pod** a request goes on as the user, a read or a
@@ -332,9 +391,14 @@ the [pod fence](#the-pod-fence) that fetch passes the credential gate
   it follows no redirect either. A registered instance outside the
   user's storages is anyone's to make, and another app may register
   it, so what's read there is held to `FOREIGN_LIMITS`, which match a
-  release's ([deck-library.md](deck-library.md)). The storages and the
-  folders entered on this page, a storage entered by hand trusted like
-  one the profile names, are read as the user with no limits on size.
+  release's ([deck-library.md](deck-library.md)). Only the due days
+  of a deck's schedule (`sm:dueOnDay`) may be more there than the
+  values one subject of a release may have for one predicate, as a
+  schedule names a day for each day its prompts fall due
+  ([validation.md](validation.md#the-write-check)). The
+  storages and the folders entered on this page, a storage entered by
+  hand trusted like one the profile names, are read as the user with
+  no limits on size.
   The reads of the profile's documents are the exception, since
   they're made at every sign-in. The WebID document is held to
   `PROFILE_LIMITS`, a wide margin over the few triples a profile holds.
@@ -347,8 +411,9 @@ the [pod fence](#the-pod-fence) that fetch passes the credential gate
   lookup runs at every load, as the app lists the user's instances.
   The storage lookup holds the documents the WebID document names as
   more of the profile to them all together, and reads no more than
-  `MAX_PROFILE_DOCUMENTS` of them: one outside the profile's places
-  isn't read and doesn't count. The type index lookup holds each of
+  `MAX_PROFILE_DOCUMENTS` of them. One outside the user's own storages,
+  or the WebID's own pod when none is found, isn't read and doesn't
+  count. The type index lookup holds each of
   them, and the preferences file, to `PROFILE_LIMITS` on its own, and
   reads no more than `MAX_PROFILE_DOCUMENTS` of them too. A WebID
   document past them fails the sign-in and the lookup, and a further
@@ -358,10 +423,15 @@ the [pod fence](#the-pod-fence) that fetch passes the credential gate
   catalog may name a deck's documents on any server
   ([data-model.md](data-model.md#where-an-instances-documents-are)), and
   what such a document says of itself never makes it writable. Such a
-  read is held to `FOREIGN_LIMITS` too.
+  read is held to `FOREIGN_LIMITS` too. The gate goes by the address
+  alone. So a deck's document in the user's own pod is read as no one
+  before it reaches the gate, unless it's the instance's. That's one in
+  the instance, or in a storage of the user's that holds the instance
+  too. An instance attached from someone else's pod may name a
+  document of the user's own.
 - **Outside the user's storages**, the reads share a budget in a page
   session (`FOREIGN_READS_BUDGET`, `sharedReadBudget` in
-  [readLimits.ts](../packages/solid/src/client/readLimits.ts)): four
+  [readLimits.ts](../packages/adapters/solid-client/src/readLimits.ts)): four
   times `FOREIGN_LIMITS` in total, on top of the limits on each read.
   A catalog may list a thousand decks, each with two documents as
   large as a release. The reads as no one share one budget; the reads
@@ -433,24 +503,87 @@ of the user's that holds it.
 
 For the profile and the type indexes, the profile's own places stand
 in for the gate
-([profilePlaces.ts](../packages/solid/src/profilePlaces.ts)): the
-WebID's origin, its document's, and the storages the profile names.
-A document the profile links (`rdfs:seeAlso`, `foaf:isPrimaryTopicOf`,
-`pim:preferencesFile`) is read as the user only in those places, and
-one anywhere else isn't read at all, nor taken as part of the profile.
+([profilePlaces.ts](../packages/adapters/solid/src/profilePlaces.ts)): the
+WebID's origin, its document's, and the storages the WebID document
+names. A document the profile links (`rdfs:seeAlso`,
+`foaf:isPrimaryTopicOf`, `pim:preferencesFile`) is read as the user
+only in one of the user's own storages, or in the WebID's own pod when
+none is found. When that pod would be the whole origin, as for a WebID
+document at its root, no such document is read. One anywhere else
+isn't read at all, nor taken as part of the profile. A storage such a
+document names counts only inside a storage already found.
 A type index outside them may be someone else's, so the app takes it
 as no index at all: it reads nothing in it, writes nothing there, and
 offers to create the user's own, as for a missing index. Nothing such
 an index registers is the user's, so no instance in it joins the
 folders the gate sends credentials to. A profile whose index is on
-another server names that storage (`pim:storage`) for the app to use
-it. Of several links to an index, the app takes one in those places.
+another server names that storage (`pim:storage`) in the WebID
+document for the app to use it. Of several links to an index, the app
+takes one in those places.
+These places say where the profile may be read, not where the app may
+point it. One server may keep many users' pods on the WebID's origin,
+so the app takes a type index, linked or entered by its address, only
+when it's in one of the user's own storages
+([data-model.md](data-model.md#discovery-chain)). It reads the
+preferences file and writes a link into an extended profile only there
+too. When no storage can be found, it still reads the indexes in those
+places, but writes only to one in the WebID's own pod. It writes to
+none when that pod would be the whole origin, or when the lookup
+failed.
+
+## Documents the app didn't write
+
+A document the app reads from elsewhere is read, parsed and checked
+off the page, in a worker
+([validation.md](validation.md#off-the-page)). That's a release from a
+link, a deck file, a release file, the documents an instance's check
+reads, and every document outside the user's storages that the app
+reads to show or study. The worker's code is `solid`'s own: its entry,
+[offPageWorker.ts](../packages/adapters/solid/src/offPageWorker.ts), runs the
+adapters' code ([offPageJobs.ts](../packages/adapters/solid/src/offPageJobs.ts))
+behind a message interface
+([offPageProtocol.ts](../packages/adapters/solid/src/offPageProtocol.ts)).
+`composition` starts the worker
+([offPageWorker.ts](../packages/composition/src/offPageWorker.ts), the
+one module that imports it, with Vite's `?worker`) and puts the ports'
+side in the page in place of the adapters'
+([offPageAdapters.ts](../packages/adapters/solid/src/offPageAdapters.ts)).
+
+- The worker makes no request of its own. Each request goes to the
+  page, which makes it through the fences and the credential gate
+  above, as the adapter in the page would, and sends back the answer.
+  So a login never reaches the worker.
+- The worker only reads: it refuses a request that would write before
+  the page hears of it, and the page refuses one too. The page answers
+  only the fetches the job was given, with only the headers a read
+  needs.
+- What comes back is what the port gives (a deck, a report), never a
+  dataset. A document outside the user's storages read to be shown or
+  studied comes back as its triples, which the page makes into its
+  dataset in one pass, never parsing its text.
+- The user's own storages, read to be shown, studied and written, stay
+  in the page.
 
 ## Further rules
 
 - UI components never import ports or adapters; they get `UseCases`,
-  or the slices they use, as a prop.
-- Generated files (`packages/vocab/src/*.generated.ts`) are never edited
+  or the slices they use, as a prop. `ui`, the Studio and `web` may
+  import any module of `application` but its `ports/`, and an adapter
+  only the ports it implements (`browser`: `ports/device`), which
+  `ONLY_ENTRIES` in `checkBoundaries.ts` checks.
+- A screen never reaches the browser's storage itself. What it keeps on
+  the device, such as how the deck list is folded, the languages chosen
+  lately, the WebID to remember or the Studio's layout, goes through
+  `DeviceValueUseCases`
+  ([deviceValues.ts](../packages/core/application/src/deviceValues.ts)),
+  which `App` gives the screens as the `DeviceValues` context
+  ([deviceValues.ts](../packages/ui/src/ui/deviceValues.ts)). The screen
+  says what a value looks like; the `DeviceStore` adapter
+  ([webStorageDeviceStore.ts](../packages/adapters/browser/src/webStorageDeviceStore.ts))
+  keeps it, with one guard and one bound for every value. The keys
+  `index.html` reads before the first paint keep adapters of their own,
+  as does the update journal.
+- Generated files (`packages/lib/vocab/src/*.generated.ts`) are never edited
   by hand: change the vocabulary or the shapes in `ns/` and run
   `npm run generate` ([shapes.md](shapes.md), [vocab.md](vocab.md)).
 - Modules reachable from `vite.config.ts` spell out `.ts` on relative
@@ -479,7 +612,7 @@ it. Of several links to an index, the app takes one in those places.
 
 1. Add it to the one package it belongs to
    (`npm install <lib> -w @solid-memo/<package>`).
-2. If it performs I/O, put it behind a port in
-   `packages/application/src/ports.ts`, implemented in an adapter
-   package.
+2. If it performs I/O, put it behind a port in the module of
+   `packages/core/application/src/ports/` for what is behind it,
+   implemented in an adapter package.
 3. Add it to the vendor table above.

@@ -23,12 +23,12 @@ import { CardWorkbenchContainer } from "./CardWorkbenchContainer";
 import { queryKeys } from "./queryKeys";
 import { instanceA, invalidReport, makeCard, makeDeck } from "../test/fixtures";
 import { answer, pick } from "../test/dialogs";
+import { countSorts } from "../test/sorts";
 
 const deck = makeDeck("deck-1", { en: "Kanji N5" });
 const water = { ...makeCard(deck, "water"), back: { en: "**Water**" }, textFormat: SM.markdown };
 const fire = makeCard(deck, "fire");
 const nouns = makeDeck("nouns", { en: "Nouns" });
-const WEB_ID = "https://alice.example/profile/card#me";
 const today = studyDayOf(new Date(), DEFAULT_PREFERENCES.dayBoundaryHour);
 const dueToday: ReviewState = {
   cardId: "fire",
@@ -54,7 +54,6 @@ function renderContainer(
       <CardWorkbenchContainer
         useCases={useCases}
         instance={instanceA}
-        webId={WEB_ID}
         deck={of}
         decks={decks}
         query={query}
@@ -102,7 +101,6 @@ describe("CardWorkbenchContainer", () => {
           <CardWorkbenchContainer
             useCases={useCases}
             instance={instanceA}
-            webId={WEB_ID}
             deck={swedish}
             decks={[swedish]}
             query={query}
@@ -118,6 +116,59 @@ describe("CardWorkbenchContainer", () => {
     );
     expect(await screen.findByText("2 of 2 cards")).toBeInTheDocument();
     expect(fronts()).toEqual(["abborre", "zebra"]);
+  });
+
+  it("sorts the cards once for a query, not again for another page of them", async () => {
+    const many = Array.from({ length: 12 }, (_, at) => ({
+      ...fire,
+      id: `card-${at}`,
+      front: { en: `Word ${at}` },
+    }));
+    const useCases = makeUseCasesFake({ listCards: vi.fn(async () => many) });
+    const onRows = vi.fn();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (query: CardQuery) => (
+      <QueryClientProvider client={queryClient}>
+        <CardWorkbenchContainer
+          useCases={useCases}
+          instance={instanceA}
+          deck={deck}
+          decks={[deck]}
+          query={query}
+          onQuery={() => undefined}
+          savedViews={[]}
+          onSavedViews={() => undefined}
+          cardHref={(card) => `#/card?card=${card.id}`}
+          onOpen={() => undefined}
+          onRows={onRows}
+          healthHref="#/health"
+        />
+      </QueryClientProvider>
+    );
+    const query: CardQuery = {
+      ...DEFAULT_CARD_QUERY,
+      size: 10,
+      sort: { key: "front", descending: true },
+    };
+    const sorts = countSorts();
+    const { rerender } = render(ui(query));
+    await screen.findByText("12 of 12 cards");
+    expect(fronts()[0]).toBe("Word 11");
+    const settled = sorts();
+    expect(settled).toBeGreaterThan(0);
+
+    // Another page, as a step to the next card or a card opened beside them asks for: the same rows, sliced.
+    rerender(ui({ ...query, page: 2 }));
+    await waitFor(() => expect(fronts()).toEqual(["Word 1", "Word 0"]));
+    rerender(ui({ ...query, sort: { key: "front", descending: true }, page: 1 }));
+    await waitFor(() => expect(fronts()[0]).toBe("Word 11"));
+    expect(sorts()).toBe(settled);
+    expect(onRows).toHaveBeenCalledTimes(1);
+
+    // Another order sorts them again.
+    rerender(ui({ ...query, sort: { key: "front", descending: false } }));
+    await waitFor(() => expect(fronts()[0]).toBe("Word 0"));
+    expect(sorts()).toBeGreaterThan(settled);
   });
 
   it("lists the cards due by the scheduler that sets the due days", async () => {
@@ -270,6 +321,7 @@ describe("CardWorkbenchContainer", () => {
       ["fire"],
       { kind: "retire" },
       expect.objectContaining({ save: [expect.objectContaining({ id: "fire", retired: true })] }),
+      expect.any(Function),
     );
     // Read afresh: the card says it is retired.
     await waitFor(() => expect(screen.getByRole("row", { name: /fire/ })).toHaveClass("retired"));
@@ -324,6 +376,42 @@ describe("CardWorkbenchContainer", () => {
     );
   });
 
+  it("offers to undo a delete whose cards were written though its review states' write failed", async () => {
+    const useCases = makeUseCasesFake({
+      listCards: vi.fn(async () => [water, fire]),
+      listDeckReviewStates: vi.fn(async () => ({ sm2: [dueToday], fsrs: [] })),
+    });
+    vi.mocked(useCases.editCards).mockImplementation(
+      async (_instance, _deck, _ids, _edit, plan, cardsWritten) => {
+        cardsWritten!(plan);
+        throw new Error("Pod unreachable");
+      },
+    );
+    renderContainer(useCases);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select fire" }));
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Selected cards" })).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Delete the selected cards" })).getByRole(
+        "button",
+        { name: "Delete" },
+      ),
+    );
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Pod unreachable"));
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    await waitFor(() => expect(undo).toBeEnabled());
+    fireEvent.click(undo);
+    expect(await screen.findByText("Undone: the cards are as they were.")).toBeInTheDocument();
+    expect(useCases.undoCardEdit).toHaveBeenCalledWith(
+      instanceA.url,
+      deck,
+      expect.objectContaining({ remove: ["fire"] }),
+    );
+  });
+
   it("forgets or reschedules the selected cards' progress, says what it did, and reads the review states afresh", async () => {
     let states = [dueToday];
     const useCases = makeUseCasesFake({
@@ -359,6 +447,7 @@ describe("CardWorkbenchContainer", () => {
     await waitFor(() =>
       expect(screen.getByRole("row", { name: /fire/ })).toHaveTextContent("January 1, 2099"),
     );
+    await waitFor(() => expect(bulk().getByRole("button", { name: "Retire" })).toBeEnabled());
 
     pick("Schedule the selected cards", "Forget progress");
     answer("Forget the selected cards' progress", "Forget progress");
@@ -420,14 +509,10 @@ describe("CardWorkbenchContainer", () => {
         "Moved 1 card to Nouns. 1 card got a new id: the deck already had one with its id. 1 card was left as it was.",
       ),
     ).toBeInTheDocument();
-    expect(useCases.transferCards).toHaveBeenCalledWith(
-      instanceA.url,
-      deck,
-      nouns,
-      ["fire"],
-      { mode: "move", keepProgress: true },
-      WEB_ID,
-    );
+    expect(useCases.transferCards).toHaveBeenCalledWith(instanceA.url, deck, nouns, ["fire"], {
+      mode: "move",
+      keepProgress: true,
+    });
     await waitFor(() => expect(fronts()).toEqual(["water"]));
     expect(screen.queryByRole("group", { name: "Selected cards" })).toBeNull();
   });
@@ -475,7 +560,6 @@ describe("CardWorkbenchContainer", () => {
         <CardWorkbenchContainer
           useCases={useCases}
           instance={instanceA}
-          webId={WEB_ID}
           deck={deck}
           decks={decks}
           query={query}
@@ -516,7 +600,7 @@ describe("CardWorkbenchContainer", () => {
       within(screen.getByRole("combobox", { name: "To the deck" }))
         .getAllByRole("option")
         .map((o) => o.textContent);
-    const validationKey = queryKeys.validation(instanceA.url);
+    const validationKey = queryKeys.instanceCheck(instanceA.url);
     const conforming: ValidationReport = {
       instanceUrl: instanceA.url,
       documents: [],
@@ -530,7 +614,6 @@ describe("CardWorkbenchContainer", () => {
           <CardWorkbenchContainer
             useCases={useCases}
             instance={instanceA}
-            webId={WEB_ID}
             deck={deck}
             decks={[deck, nouns, verbs]}
             query={DEFAULT_CARD_QUERY}

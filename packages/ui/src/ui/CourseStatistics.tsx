@@ -14,15 +14,17 @@ import { useCopies } from "./deckTreeEditor";
 import { useI18n } from "./i18n";
 import { ReaderText } from "./ReaderText";
 import { courseHref } from "./router";
-import { STATISTICS_STALE_MS } from "./studyFigures";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /**
  * How the learner's courses have gone: each course, a link to its page,
  * with its chapters completed out of all, and a table of its chapters,
  * where each stands and its graded course answers of the last twelve
- * study months, the share right with the count it is of. Nothing without
- * a course.
+ * study months, the share right with the count it is of. A release can
+ * state any number of chapters, so a table has the rows the results
+ * give, a window around the chapter to go on with (courseProgressOf),
+ * and says how many chapters come before and after them. Nothing
+ * without a course.
  */
 export function CourseStatisticsView({
   instanceUrl,
@@ -53,13 +55,14 @@ export function CourseStatisticsView({
 function CourseResults({ course, href }: { course: CourseStatistics; href: string }) {
   const { t, formatPercent } = useI18n();
   const headingId = useId();
-  const { deck, done, chapters } = course;
+  const { deck, done, count, start, chapters } = course;
   const stateText = (state: ChapterState) =>
     state === "done" ? t("course.done") : state === "open" ? t("course.open") : t("course.locked");
   const quizCell = ({ answers, right }: Quiz) =>
     answers === 0
       ? "–"
       : t("statistics.quizShare", { percent: formatPercent(right / answers), count: answers });
+  const more = count - start - chapters.length;
   return (
     <>
       <h4 id={headingId}>
@@ -67,8 +70,9 @@ function CourseResults({ course, href }: { course: CourseStatistics; href: strin
           <ReaderText text={deck.title} />
         </a>
       </h4>
-      <p class="hint">{t("course.chaptersDone", { done, count: chapters.length })}</p>
-      <progress value={done} max={chapters.length} aria-labelledby={headingId} />
+      <p class="hint">{t("course.chaptersDone", { done, count })}</p>
+      <progress value={done} max={count} aria-labelledby={headingId} />
+      {start > 0 && <p class="hint">{t("courseChapters.earlier", { count: start })}</p>}
       {/* A chapter's title can be long: the table scrolls on a phone, the titles kept in view. */}
       <div class="table-scroll" role="region" aria-labelledby={headingId} tabIndex={0}>
         <table class="deck-statistics">
@@ -92,6 +96,7 @@ function CourseResults({ course, href }: { course: CourseStatistics; href: strin
           </tbody>
         </table>
       </div>
+      {more > 0 && <p class="hint">{t("courseChapters.more", { count: more })}</p>}
     </>
   );
 }
@@ -117,13 +122,8 @@ export function CourseStatisticsContainer({
   const { isCourse } = useCopies(useCases, decks);
   const courses = decks.filter(isCourse);
   const query = useQuery({
-    queryKey: queryKeys.courseStatistics(
-      instance.url,
-      courses.map((deck) => [deck.url, deck.sourceUrl, deck.completedChapters ?? []]),
-    ),
-    queryFn: () => useCases.getCourseStatistics(instance.url, new Date(), courses),
+    ...queries.courseStatistics(useCases, instance.url, courses),
     enabled: courses.length > 0,
-    staleTime: STATISTICS_STALE_MS,
   });
   if (query.data === undefined) return null;
   return <CourseStatisticsView instanceUrl={instance.url} courses={query.data} />;

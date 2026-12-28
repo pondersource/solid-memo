@@ -1,0 +1,21 @@
+{
+  "name": "@solid-memo/markdown",
+  "description": "Markdown in Solid Memo's data, and in the repository's own docs: parsed into a tree of its own, bounded, shown safely and checked for a release.",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --coverage",
+    "test:unit": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "markdown-it": "^15.2.1",
+    "markdown-it-cjk-friendly": "^3.0.0"
+  }
+}

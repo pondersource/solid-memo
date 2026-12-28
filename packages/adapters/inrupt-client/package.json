@@ -1,0 +1,31 @@
+{
+  "name": "@solid-memo/inrupt-client",
+  "description": "Solid Memo's default Solid client, on Inrupt's libraries: the RDF data model, reading and writing resources, the sign-in and the public-read grant, as packages/adapters/solid-client declares them.",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --coverage",
+    "test:unit": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@inrupt/solid-client": "^4.0.0",
+    "@inrupt/solid-client-authn-browser": "^5.0.3",
+    "@solid-memo/domain": "*",
+    "@solid-memo/solid-client": "*",
+    "jsonld-streaming-parser": "^5.0.4",
+    "n3": "^2.13.12"
+  },
+  "devDependencies": {
+    "@rdfjs/types": "^2.0.1",
+    "@solid-memo/solid": "*",
+    "@types/n3": "^1.26.6",
+    "happy-dom": "^21.0.4"
+  }
+}

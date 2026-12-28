@@ -1,0 +1,25 @@
+{
+  "name": "@solid-memo/browser",
+  "description": "Solid Memo's adapters for the browser: localStorage, IndexedDB and files.",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --coverage",
+    "test:unit": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@solid-memo/application": "*",
+    "@solid-memo/domain": "*"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.9",
+    "happy-dom": "^21.0.4"
+  }
+}

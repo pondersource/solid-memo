@@ -13,7 +13,7 @@ its cards and a Turtle `dcat:Distribution`.
 
 | Path under `decks/` | IRI | What |
 |---|---|---|
-| `index.ttl` | `https://solid-memo.com/decks/index.ttl` | The catalog the app lists, generated from the versions and committed: each deck a series (`index.ttl#<name>`), its current version in full but for its cards, how it was made and any email, the publisher `index.ttl#solid-memo`, and the [course for newcomers](#courses). |
+| `index.ttl` | `https://solid-memo.com/decks/index.ttl` | The catalog the app lists, made from the versions and never committed ([The index](#the-index)): each deck a series (`index.ttl#<name>`), its current version in full but for its cards, how it was made and any email, the publisher `index.ttl#solid-memo`, and the [course for newcomers](#courses). |
 | `<name>/v<N>.ttl` | `https://solid-memo.com/decks/<name>/v<N>.ttl` | Version `N` of a deck, frozen once published; its cards are fragments of it (`…/v1.ttl#sweden`). |
 
 Nothing else is in `decks/` (no lock file, sources or scripts). A
@@ -26,12 +26,37 @@ extension is a 404. Each file states its own address as its `@base`.
 ```mermaid
 flowchart LR
     accTitle: Publishing a deck version
-    accDescr: A new version is copied from the frozen one, indexed with npm run library, checked with npm run library:check and deployed with the site.
+    accDescr: A new version is copied from the frozen one and checked with npm run library:check; the site's build makes the index from the versions and deploys both.
     prev["decks/name/vN.ttl<br/>(published, frozen)"] -->|copy, edit| next["decks/name/vN+1.ttl"]
-    next -->|npm run library| idx["decks/index.ttl<br/>dcat:Catalog"]
-    next & idx -->|"npm run library:check<br/>-- --base ref"| ok["valid, index up to date,<br/>nothing published changed"]
-    ok -->|deploy| site["solid-memo.com/decks/…"]
+    next -->|"npm run library:check<br/>-- --base ref"| ok["valid, nothing<br/>published changed"]
+    ok -->|"build: npm run library:index"| idx["decks/index.ttl<br/>dcat:Catalog"]
+    ok & idx -->|deploy| site["solid-memo.com/decks/…"]
 ```
+
+## The index
+
+`decks/index.ttl` is made from the versions whenever it's needed, and
+git ignores it (`/decks/index.ttl` in `.gitignore`). `buildIndex` in
+[deckLibrary.ts](../packages/adapters/shacl/node/deckLibrary.ts) makes
+it, and its tests hold what it makes. `npm run library:index`, the
+Turbo task `@solid-memo/shacl#library:index`, writes it for what reads
+it from the file:
+
+- the site's build and its dev server (`npm run build`, `npm run dev`),
+  which publish it at its address beside the versions;
+- every package's tests (Turbo's `test`, `test:growth` and
+  `test:roundtrip` tasks wait for it), `npm run test:unit` and
+  `npm run test:watch`, and the pod tests (`npm run test:pod`);
+- the pod exchange (`npm run check:exchange`): `solid`'s `exchange`
+  script makes it in each checkout it runs in;
+- the pySHACL cross-check (`npm run crosscheck`).
+
+Every task whose inputs take `decks/` leaves the index out of them.
+`solid`'s unit tests make the index of the decks they read in memory
+([testing.md](testing.md#conventions)). A package's own `test:unit` or
+`test:watch` script doesn't make it: run `npm run library:index` first.
+A pull request shows only its versions, not what the index says of
+them: `npm run library` writes the index to look at.
 
 ## A version
 
@@ -47,7 +72,7 @@ version stays at its published format; a new one is written at format
   come in every app language (English, Swedish, Korean, German, Spanish
   and French), so a new app language means a new version of every deck.
   `LIBRARY_LANGUAGES` in
-  [`curationRules.ts`](../packages/domain/src/release/curationRules.ts)
+  [`curationRules.ts`](../packages/core/domain/src/release/curationRules.ts)
   takes them from `LOCALES` ([i18n.md](i18n.md)), and
   `npm run library:check` asks them of each deck's newest version
   ([Checks](#checks)). The app shows only the reader's keywords
@@ -119,7 +144,7 @@ configuration, not part of any release:
 `<> sm:newcomerCourse <#name>` on the catalog, `<#name>` the series of
 a course offered to someone with no decks yet
 ([courses.md](courses.md#the-course-for-newcomers)). `NEWCOMER_COURSE` in
-[deckLibrary.ts](../packages/shacl/node/deckLibrary.ts) names the deck
+[deckLibrary.ts](../packages/adapters/shacl/node/deckLibrary.ts) names the deck
 (`io.newcomerCourse` in `main`, so its tests can name another);
 `undefined` names none, and retires the journey that expects an offer.
 No shape owns the term, `CatalogV1` included, and DCAT-AP ignores it.
@@ -144,11 +169,11 @@ describes one. No subject states `foaf:mbox`.
 Versions published before this rule are frozen with the maintainer's
 email (`foaf:mbox` on `<#anton-wiklund>`); a deck's next version drops
 it. The index never repeats an email: `keptInIndex`
-([seriesEntry.ts](../packages/domain/src/release/seriesEntry.ts)) leaves
+([seriesEntry.ts](../packages/core/domain/src/release/seriesEntry.ts)) leaves
 out every `foaf:mbox`, and keeps the current version's contact.
 `npm run library:check` checks the contact rule on every version new
 since `--base` (`contactProblems`, [Checks](#checks)). `LIBRARY_CONTACT`
-in [curationRules.ts](../packages/domain/src/release/curationRules.ts)
+in [curationRules.ts](../packages/core/domain/src/release/curationRules.ts)
 names the tracker. The Studio's release check for the library asks the
 same of a draft (`repoPolicy`,
 [studio.md](studio.md#the-release-check)), and its release screen writes
@@ -212,7 +237,7 @@ card about several things names each.
   form, `http://www.wikidata.org/entity/Q34`, not
   `https://www.wikidata.org/wiki/Q34`. It's on one of the namespaces in
   `ABOUT_NAMESPACES` in
-  [deckLibrary.ts](../packages/shacl/node/deckLibrary.ts): Wikidata's,
+  [deckLibrary.ts](../packages/adapters/shacl/node/deckLibrary.ts): Wikidata's,
   the [labor market taxonomy's](#the-taxonomy-deck)
   (`http://data.jobtechdev.se/taxonomy/concept/`) and the Rijksmuseum
   collection's (`https://id.rijksmuseum.nl/`). A deck from another
@@ -263,16 +288,16 @@ next. To change a deck `<name>` whose latest version is `N`:
      `vcard:Kind` node, and no `foaf:mbox` (remove it from an agent
      copied from a version published before the rule).
 3. Run `npm run format:turtle`, then `npm run library`, which validates
-   the library and writes `decks/index.ttl` (the new version becomes
-   the series' `dcat:last` and current version). Then run
+   the library and writes `decks/index.ttl`, which git ignores (the new
+   version becomes the series' `dcat:last` and current version). Then run
    `npm run library:check -- --base origin/main`, which checks the
    contact of every version new since `origin/main`.
 4. Look at it: under `npm run dev`, the library screen lists the working
    tree's new version and offers it to copies of the old one
    ([migrations.md](migrations.md#catching-up-with-the-library)).
-5. Commit the new version and the index together, as a `feat(decks)`
-   commit ([CONTRIBUTING.md](../CONTRIBUTING.md#commit-messages)). The
-   release it makes publishes them, once deployed
+5. Commit the new version, as a `feat(decks)` commit
+   ([CONTRIBUTING.md](../CONTRIBUTING.md#commit-messages)). The release
+   it makes publishes it, and the index the build makes, once deployed
    ([deployment.md](deployment.md)).
 
 A new deck is the same with `decks/<name>/v1.ttl`, without `dcat:prev`
@@ -356,20 +381,24 @@ npm run library:check -- --base origin/main
 ```
 
 The script prints what it included, left out and adjusted, and the
-version notes. The version and the index go in a `feat(decks)` commit
+version notes. The version goes in a `feat(decks)` commit
 naming its issue
 ([CONTRIBUTING.md](../CONTRIBUTING.md#commit-messages)).
 
 The [Taxonomy workflow](../.github/workflows/taxonomy.yml) does this
 every Monday, and by hand (Actions › Taxonomy › Run workflow):
 
-- Its `check` job runs `--check`.
+- Its `check` job runs `--check`, with the runner reading no workflow
+  commands while it runs, as in the `update` job.
 - For a taxonomy version the deck lacks, its `update` job runs
   `--verify`, makes the next version, and checks it as CI's `library`
   and `crosscheck` jobs do. It holds no secret, and its token only
-  reads. It fails if anything in `decks/` changed but the new version
-  and the index. It hands those two files and the version notes to the
-  `publish` job as an artifact of the run.
+  reads. It fails if anything in `decks/` changed but the new version.
+  It hands that file and the version notes to the
+  `publish` job as an artifact of the run. The steps that run the script,
+  and those that format and check the new version, print the taxonomy's
+  names, so they stop the runner from reading workflow commands while
+  they run, with a token that's new on every run.
 - The `publish` job takes that artifact from its own run, and refuses
   it if it holds any other file. It refuses notes that aren't one line
   as the script writes it, or that hold an issue reference, an address,
@@ -498,7 +527,7 @@ npm run library
 npm run library:check -- --base origin/main
 ```
 
-The new version, the index and the mapping go in a `feat(decks)`
+The new version and the mapping go in a `feat(decks)`
 commit, as for [any new version](#publishing-a-new-version). A version
 made by hand later keeps the cards' text, but the script's next run
 writes the four languages afresh, so a wrong label is mended on
@@ -508,7 +537,11 @@ CI never reaches Wikidata. The
 [Wikidata workflow](../.github/workflows/wikidata.yml) runs `--verify`
 on every deck with a mapping each Tuesday, and by hand (Actions ›
 Wikidata › Run workflow). When Wikidata can't be reached, it warns and
-passes; when a deck's cards come out otherwise, it fails.
+passes; when a deck's cards come out otherwise, it fails. The step
+stops the runner from reading workflow commands while the script runs,
+as the taxonomy's do, and prints the script's warnings once it resumes.
+Each warning is one line, with any line break in Wikidata's text
+escaped.
 
 ## Authoring Markdown
 
@@ -561,10 +594,11 @@ that says nothing reads as before.
 
 ## Checks
 
-[`packages/shacl/node/deckLibrary.ts`](../packages/shacl/node/deckLibrary.ts)
-is both commands. `npm run library` writes the index;
-`npm run library:check` writes nothing and fails when the index isn't
-what the versions make. Both check:
+[`packages/adapters/shacl/node/deckLibrary.ts`](../packages/adapters/shacl/node/deckLibrary.ts)
+is the three commands. `npm run library:index` writes the
+[index](#the-index) and checks only the layout; `npm run library`
+writes it too, and `npm run library:check` writes nothing. Those two
+check the versions and the index made from them:
 
 - the layout: only `index.ttl` and `<name>/v<N>.ttl`, plain names,
   versions from 1 without gaps;
@@ -574,7 +608,7 @@ what the versions make. Both check:
   for version 1);
 - that each version states at least one `dcterms:license` IRI
   (`noLicense`, in `metadataProblems`,
-  [`libraryRules.ts`](../packages/domain/src/release/libraryRules.ts)),
+  [`libraryRules.ts`](../packages/core/domain/src/release/libraryRules.ts)),
   a library rule since the frozen shapes allow a deck without one. It
   holds every version, and the Studio's library check names it too;
 - that no version drops a card, chapter, step or distractor of the one
@@ -583,7 +617,7 @@ what the versions make. Both check:
 - that each deck's newest version has a title, a description and
   keywords in every language the app speaks (`languageProblems`, by
   `LIBRARY_LANGUAGES` in
-  [`curationRules.ts`](../packages/domain/src/release/curationRules.ts)),
+  [`curationRules.ts`](../packages/core/domain/src/release/curationRules.ts)),
   a library rule, as the shapes ask only for English. When the app gains
   a language, every deck fails until a new version adds it. The Studio's
   library check asks the same of a draft (`repoPolicy`);
@@ -608,12 +642,35 @@ what the versions make. Both check:
   name or a PDF. The problem names the first character
   that composes differently, by its code points;
 - every version and the index against Solid Memo's shapes, DCAT-AP (a
-  version with the index beside it) and SKOS, with the reference data.
+  version with the part of the index it reaches beside it, where its
+  series and publisher are) and SKOS, with the reference data.
+
+### Checking each version once
+
+A version's checks read the version, the version before it, whether it
+is its deck's newest, and the part of the index it reaches
+(`relevantIndexQuads`). That part is the triples its terms lead to,
+and those that point at its subjects by a predicate whose objects a
+profile checks (`sh:targetObjectsOf`). The profiles follow no path backwards and their
+SPARQL constraints are left out, so the DCAT-AP check says the same of
+a version over that part as over the whole index. That part changes
+only with the version's own deck, though every new deck changes the
+index.
+
+So both commands keep each version whose checks passed, by a key of
+those inputs and of the code that checks them: every file of `shacl`,
+the packages it depends on, `ns/` and `package-lock.json`
+([releaseCache.ts](../packages/adapters/shacl/node/releaseCache.ts)).
+They check again only the versions whose key is new, and say how many
+they didn't. The keys are files in `~/.cache/solid-memo/library-check/`,
+one folder for every checkout and worktree. A version that fails is
+never kept. Deleting the folder checks every version again, as a run on
+CI does, which starts with none. The index's own checks run every time.
 
 ### Where the rules live
 
 The rules that read a release's data live in
-[`packages/domain/src/release/`](../packages/domain/src/release/), and
+[`packages/core/domain/src/release/`](../packages/core/domain/src/release/), and
 the Studio runs them in the browser too:
 
 | File | What |
@@ -630,15 +687,15 @@ the Studio runs them in the browser too:
 | `draftModel.ts` | A Studio draft as a release model, at its own address or another. |
 
 The command builds each release's model from its quads
-([`quadsToReleaseModel.ts`](../packages/shacl/node/quadsToReleaseModel.ts)),
+([`quadsToReleaseModel.ts`](../packages/adapters/shacl/node/quadsToReleaseModel.ts)),
 words each problem in English
-([`releaseMessages.ts`](../packages/shacl/node/releaseMessages.ts)), and
+([`releaseMessages.ts`](../packages/adapters/shacl/node/releaseMessages.ts)), and
 checks `@base`, Turtle syntax, the shapes and the profiles. It skips the
 curation rules (`LibraryDeckV5` and `LibraryDeckV6` state English and
 `EDUC` for this library) and `versionNotNext`: the path fixes each
 version, and the metadata check names one other than its path says. A
 golden test
-([`deckLibrary.golden.test.ts`](../packages/shacl/node/deckLibrary.golden.test.ts))
+([`deckLibrary.golden.test.ts`](../packages/adapters/shacl/node/deckLibrary.golden.test.ts))
 keeps what the rules say of published releases with faults put in.
 
 ### Course rules
@@ -702,6 +759,10 @@ problem:
   characters, 8 levels of blocks and markup, and a table of 20 columns
   or 2,000 cells.
 
+`npm run library:check` lists at most 20 findings of a text (500 of a
+release), then one line, "has N more Markdown problems, not listed",
+for the rest: fix those listed, then check again.
+
 It checks too that only a card, a step or a chapter states
 `sm:textFormat` (a distractor's text follows its card's, any other
 subject's is plain), and only a concept of `sm:TextFormats`. Unmarked
@@ -716,7 +777,7 @@ fails, and so does a version not published there that states
 `foaf:mbox` or lacks the library's [contact](#contact)
 (`contactProblems`); without a base, that rule doesn't run.
 `npm run check` runs `library:check` without a base, as a Turbo task of
-the shacl package ([turbo.json](../packages/shacl/turbo.json)), cached
+the shacl package ([turbo.json](../packages/adapters/shacl/turbo.json)), cached
 until a file it reads (`ns/`, `decks/`, its packages' code) changes.
 CI's `check` job runs `npm run check:ci`, which leaves it to the
 `library` job.
@@ -743,7 +804,7 @@ npm run library:check -- --base origin/main
 
 pySHACL checks the index and every version against DCAT-AP again
 ([validation.md](validation.md#the-ci-cross-check)), and
-[libraryReleases.test.ts](../packages/solid/src/libraryReleases.test.ts)
+[libraryReleases.library.test.ts](../packages/adapters/solid/src/libraryReleases.library.test.ts)
 reads every version as the app does, its cards and a course's outline
 ([testing.md](testing.md#strategy-per-layer)).
 
@@ -762,18 +823,23 @@ VITE_LIBRARY_INDEX_URL=https://example.org/decks/index.ttl npm run dev
 ```
 
 The index is read once a page
-([solidDeckLibrary.ts](../packages/solid/src/solidDeckLibrary.ts)): the
+([solidDeckLibrary.ts](../packages/adapters/solid/src/solidDeckLibrary.ts)): the
 deck list, the upgrade offers, the Studio's update badges and a
 release's place share that read and its decks; the index changes only
 with a deploy. A failed read isn't kept, so the next one retries. Each
-release is kept the same way.
+release the index lists is kept the same way. A failed read of any
+other release, one from a link, is kept until the page is loaded again
+([From a link](#from-a-link)).
 
 A release's cards, chapters, steps and distractors are the subjects of
 its own document, the deck's: the one at the address it was read from,
 else the one at its canonical address (`@base`). A subject anywhere
 else is none of them, whatever its type, and a card's distractor
 anywhere else isn't offered
-([libraryMapper.ts](../packages/solid/src/mappers/libraryMapper.ts)).
+([libraryMapper.ts](../packages/adapters/solid/src/mappers/libraryMapper.ts)).
+The deck's address is an `http:` or `https:` URL, and so are its
+parts. A release whose deck is at any other IRI is `notADeck`. A
+release file the Studio reads with one is `notAReleaseFile`.
 
 The library conforms to [shapes.md](shapes.md)'s
 `CatalogV1`, `LibraryDeckSeriesV3`, and `LibraryDeckV5` or
@@ -820,7 +886,7 @@ describes:
 The same shapes check it (`LibraryDeckV6`, `LibraryDeckSeriesV3`,
 `AgentV1`), and DCAT-AP accepts it with only the reference data beside
 it
-([`library-deck/v6/valid`](../packages/vocab/fixtures/library-deck/v6/valid/)
+([`library-deck/v6/valid`](../packages/lib/vocab/fixtures/library-deck/v6/valid/)
 is an example, which `npm run crosscheck` checks too). Nothing in the
 data limits who publishes one, and the app reads its content as any
 release's (`toLibraryDeckContent`).
@@ -871,7 +937,7 @@ flowchart LR
 ```
 
 - `toLibraryDecks`
-  ([libraryMapper.ts](../packages/solid/src/mappers/libraryMapper.ts))
+  ([libraryMapper.ts](../packages/adapters/solid/src/mappers/libraryMapper.ts))
   reads the catalog's datasets, each series' current release and its
   releases, through the `LibraryDeckSeriesV3` and `LibraryDeckV6`
   shapes (older formats migrated in memory), and leaves out a series or
@@ -887,7 +953,7 @@ flowchart LR
   the Swedish decks). A **card languages** filter shows a deck whose
   cards are in every language checked. A **search** covers names,
   descriptions and keywords, in every language (`filterLibraryDecks` in
-  [domain/library.ts](../packages/domain/src/library.ts)). Filters and
+  [domain/library.ts](../packages/core/domain/src/library.ts)). Filters and
   search are kept until a reload.
 - A deck's card languages are its current release's `dcterms:language`
   (`LibraryDeck.languages`), read by `toLibraryDecks` from the index and
@@ -896,22 +962,32 @@ flowchart LR
   none (the shape doesn't ask for them). Each is named in the app's
   language with `Intl.DisplayNames` through its tag ("KOR" is "ko");
   `languageTagOf` in
-  [domain/euLanguages.ts](../packages/domain/src/euLanguages.ts) tags
+  [domain/euLanguages.ts](../packages/core/domain/src/euLanguages.ts) tags
   each language `EU_LANGUAGES` lists and drops any other. The row, the
   deck's page and its preview name them. The search ignores case and
   compares query and text composed (NFC), so "사람" or "é" pasted
   decomposed (NFD), as from macOS file names or PDFs, still matches.
   Arabic is compared without its vowel marks, so "كتاب" finds "كِتَاب"
   (`matchesQuery` in
-  [domain/search.ts](../packages/domain/src/search.ts), `arabicFolded`
-  in [domain/langText.ts](../packages/domain/src/langText.ts)). The
+  [domain/search.ts](../packages/core/domain/src/search.ts), `arabicFolded`
+  in [domain/langText.ts](../packages/core/domain/src/langText.ts)). The
   Browser's card search ignores every diacritic (`folded`), Arabic's the
   same way.
 - A row opens the deck's page: description, topics, keywords in the
   reader's language, the release (version, date, notes), authors,
   license, dates and sources. More than five sources are folded into a
   disclosure, closed, that says how many there are, so a long list
-  doesn't push the buttons below it far down. It has an import button,
+  doesn't push the buttons below it far down. A release may state any
+  number of sources, and no shape bounds them, so a listing keeps the
+  first `MAX_LISTED_SOURCES` (100), each with its first
+  `MAX_DECK_METADATA` (100) authors, and as many of the release's own
+  authors. It keeps how many sources the release states, and how
+  many authors it and each source name, when that is more than it
+  keeps (`boundedSources` and `withBoundedListing` in
+  `domain/library.ts`). The page
+  draws at most `LIST_LIMIT` (50) sources, and 50 authors of the deck
+  or of a source, then says how many more the release states
+  ([`bounded`](../packages/ui/src/ui/bounded.ts)). It has an import button,
   "Browse cards" (a read-only, paged list fetched from the release
   document) and "Copy link", which copies a link that names no instance
   ([routing.md](routing.md#a-link-to-a-library-deck)).
@@ -948,7 +1024,7 @@ flowchart LR
   allowed. The marks are worked out once for each read of the pod's
   decks, not on each render, and each deck's release link is parsed
   once (`copiedTest` in
-  [libraryCopy.ts](../packages/domain/src/libraryCopy.ts)).
+  [libraryCopy.ts](../packages/core/domain/src/libraryCopy.ts)).
 - Several decks can be checked and imported at once, one at a time; a
   failure part-way leaves the earlier ones imported and reports the
   error.
@@ -996,22 +1072,34 @@ flowchart LR
   document with no fragment (`releaseUrlOf`). It goes into the URL as
   the URL standard writes it (a host in capitals or a default port
   aside), so Back and a bookmark work and copies name a release one way.
+- Once the release is shown, **Copy link** copies a link to it for
+  anyone, `#/try?url=…`, that names no instance: someone not logged in
+  opens it as a guest, ready to add
+  ([routing.md](routing.md#a-link-to-a-release)).
 - `readReleaseFromLink` reads the document with no index
   (`DeckLibrary.readRelease`, `toStandaloneLibraryDeck` in
-  [libraryMapper.ts](../packages/solid/src/mappers/libraryMapper.ts)):
+  [libraryMapper.ts](../packages/adapters/solid/src/mappers/libraryMapper.ts)):
   its deck, its cards counted, its creators and license, and its series
   with every version the document describes. Format 6 describes the
   series in the release, and a `decks/` release at an older format
   lists only itself. It's read afresh each time.
+- The read, its parse and its check run in a worker, off the page
+  ([validation.md](validation.md#off-the-page)), so a release that
+  takes long to read leaves the tab working. One whose work there
+  passes its deadline is refused as too large (`releaseTooLarge`).
 - Every release is read under `RELEASE_LIMITS`
-  ([readLimits.ts](../packages/solid/src/client/readLimits.ts)): 32 MiB
+  ([readLimits.ts](../packages/adapters/solid-client/src/readLimits.ts)): 32 MiB
   of body, 400,000 triples, and 64 Mi characters in the terms of those
-  triples, which a Turtle prefix can make far longer than the body. That
-  leaves a wide margin over the largest release in `decks/`, and a test
-  fails once a release there reaches a quarter of any limit. A body past
+  triples, which a Turtle prefix can make far longer than the body. One
+  subject may have no more than 4,096 values for one predicate
+  (`MAX_VALUES_PER_PREDICATE`), each copy of a triple counted. The shape
+  check goes through one subject's values in one go, so this limit
+  bounds how long it holds the page at a stretch. The limits leave a
+  wide margin over the largest release in `decks/`, and a test fails
+  once a release there reaches a quarter of any limit. A body past
   the limit is canceled as soon as it's past it, or before it's read
   when its `Content-Length` says so. Parsing stops keeping triples at
-  the first one past either of the other limits, before any are built
+  the first one past any of the other limits, before any are built
   into a dataset. The text stops being read there too: it's given to
   the parser in parts, and the parser gets no more after it. A
   Turtle text is also refused at the part where it declares its base
@@ -1046,7 +1134,8 @@ flowchart LR
   and `@vocab` are refused (`deckFileUnreadable`) past it, counted with
   the release's own address. Its terms and prefixes are refused past
   their bound or when defined through another term, as a deck file's
-  are, and so is an RDF-star annotation or triple term
+  are. So are a keyword given a value the parser reports as an error
+  and an RDF-star annotation or triple term
   ([data-model.md](data-model.md#decks-as-files)). A Turtle release
   with a triple term, an annotation or a reifier doesn't parse
   (`releaseUnreadable`), however it's read: the parser reads none, as
@@ -1061,10 +1150,16 @@ flowchart LR
   limits as a release
   ([boundaries.md](boundaries.md#the-credential-gate)). A deck file has
   limits of its own, in `data-model.md`.
+- A release's authors, topics, keywords, title and description go into
+  the catalog with the deck. So a release's content keeps no more of
+  them, and no more characters of them in all, than a deck keeps
+  (`withBoundedMetadata`, in [data-model.md](data-model.md#decks-and-cards)),
+  on an import and an upgrade alike. A release with more is still read;
+  the rest is left out.
 - The headers that describe a resource, `Link` and `WAC-Allow`, are
   bounded on every response the app reads a document, file or access
   control from, a release's or any other
-  ([linkHeader.ts](../packages/solid/src/client/linkHeader.ts)). They
+  ([linkHeader.ts](../packages/adapters/solid-client/src/linkHeader.ts)). They
   come before the body, so the limits above never see them, and the
   parsers that read them can take time growing with the square of a
   header's length. A header longer than 8 KiB
@@ -1073,6 +1168,13 @@ flowchart LR
   Storage discovery (`hasStorageLink` in `solidStorageGateway.ts`)
   reads the `Link` header without a parser, in time linear in its
   length, so it's left unbounded on purpose.
+- A release is refused as it's copied, started as a course or upgraded
+  to (`cardIdTooLong`) when a card's or a wrong option's id is longer
+  than 256 characters (`MAX_CARD_ID_LENGTH` in `deck.ts`). So is a
+  course question as its card joins the deck. An answer
+  names its card and the option chosen in full, so longer ids would
+  make the answer log grow far faster than the answers
+  ([data-model.md](data-model.md#the-answer-log)).
 - Every document the app reads is refused when one of its terms is
   longer than 16,383 characters (`MAX_TERM_CHARACTERS` in
   `readLimits.ts`): a
@@ -1088,8 +1190,8 @@ flowchart LR
   back comes back longer. A write counts a blank node 32 characters
   more for it (`isTermTooLong`). A Turtle read names each blank node
   anew, short, so it never writes back the label it read. A JSON-LD
-  read keeps its labels, so it counts them as a write does
-  (`BlankLabels`). V8, the JavaScript engine of Chrome and Edge,
+  read's parser names them anew too, and the read still counts them
+  as a write does (`BlankLabels`). V8, the JavaScript engine of Chrome and Edge,
   hashes a longer string by its length alone. A map keyed by many
   such strings of one length then compares each key with every other,
   in time growing with the square of their number. The app, and the
@@ -1104,17 +1206,20 @@ flowchart LR
   check names, a link the shape check looks up, a part or a statement
   of a draft, a card's two sides. Each of those is a key of its own in
   a path of them (`PathMap` in `pathKeys.ts`), never one string joined
-  from them. An agent's URL is joined from a document and an author's
-  name, and a release from before format 3 names its agents by those
-  URLs: each is kept as a path of its pieces (`TextMap`, the same
-  file). The Studio's graph names a blank node by a number for its label
-  in its document (`instanceGraphOf` in `instanceGraph.ts`), never by
-  the label joined to the document's address. The guest's pod on the
-  device stores a document as N-Triples lines, each joined from three
-  terms, so it keys a line by the path of its pieces, each no longer
-  than the bound (`TripleLines` in the `solid` package). An answer names
-  its card and the wrong option chosen in the deck's cards document as
-  it is now (`deckAnswers` in `cardHistory.ts`): an IRI joined from that
+  from them. A card's side in Markdown is compared by its plain text,
+  which can be longer than the text it comes from: a table's cells are
+  joined with `" | "`. So each such text is a path of its pieces too
+  (`piecesOf`, the same file). An agent's URL is joined from a document
+  and an author's name, and a release from before format 3 names its
+  agents by those URLs: each is kept as a path of its pieces (`TextMap`,
+  the same file). The Studio's graph names a blank node by a number for
+  its label in its document (`instanceGraphOf` in `instanceGraph.ts`),
+  never by the label joined to the document's address. The guest's pod on
+  the device stores a document as N-Triples lines, each joined from three
+  terms, so it keys a line by the path of its pieces, each no longer than
+  the bound (`TripleLines` in the `solid` package). An answer names its
+  card and the wrong option chosen in the deck's cards document as it is
+  now (`deckAnswers` in `cardHistory.ts`): an IRI joined from that
   document and a fragment. The answer statistics so count cards and wrong
   options by their fragment ids alone. Merging a guest's answers into a
   deck (`mergedAnswer` in `guest.ts`) joins IRIs the same way, but only
@@ -1127,10 +1232,10 @@ flowchart LR
   there. The app refuses to write a longer term (`termTooLong`), so
   whatever it writes it can read back. Each read holds a term to the
   bound as it keeps it, so whatever it keeps it can write back. A
-  document written before the bound, with a longer text in it, can't
-  be read any more: the app shows the read's error and offers no way
-  to shorten the text. The longest text in `decks/` is about a third
-  of the bound, and a test fails once a term there reaches half of it.
+  document written before the bound, with a longer text in it, can't be
+  read any more: the app shows the read's error and offers no way to
+  shorten the text. The longest text in `decks/` is about a third of the
+  bound, and a test fails once a term there reaches half of it.
 - The same read is checked against the library's shapes, with no login
   sent (`validateDataset(url, dataset, "library")`); the release isn't
   read again for the check. A subject that breaks its shape refuses the
@@ -1150,7 +1255,7 @@ flowchart LR
   library's index doesn't list is checked the same way on its first read
   in each later page session, whatever reads it
   (`withLinkedReleasesChecked` in
-  [library.ts](../packages/application/src/library.ts)). That covers the
+  [library.ts](../packages/core/application/src/library.ts)). That covers the
   course screen, a course's summary and statistics, the deck's release,
   its check and a mistake report. A release that
   no longer fits the shapes is refused there (`releaseNotConforming`),
@@ -1169,11 +1274,27 @@ flowchart LR
   check of a release read comes after and isn't counted, so a large
   release that takes long to check still passes. Either
   way it fails with `podNoAnswer`, so the learner sees that the server
-  didn't answer in time and that trying again may work. The read isn't
-  kept, and the next read tries again. A slow but honest host fails the
-  same way, as a slow pod does. A slow read gives up its turn after 30
-  seconds and goes on. Hosts take turns, and a read still waiting for
-  its turn after two minutes fails. So a server that answers slowly or
+  didn't answer in time and that trying again may work. A read the
+  learner asks for, such as adding the deck again, tries again. The
+  screens that read the release, such as Study, Cram, a card's page,
+  the card list and the course screen, don't. The first read of the
+  release in a page session, whichever screen makes it, is its check
+  (`withLinkedReleasesChecked`), and a check that fails is kept for the
+  page session, as one that passes is. It answers the screens' reads
+  and their retries until a read the learner asks for passes and takes
+  its place. When the deck library has let go of a read that passed and
+  reads the release again, a failure of that read is kept the same way.
+  A slow but honest host fails with `podNoAnswer` too, as a slow pod
+  does. A slow read gives up its turn after 30 seconds and goes on.
+  Hosts take turns, and a read still waiting for its turn after two
+  minutes fails. At most four reads of one host run at once, those
+  past their turn too, whatever its port, so a slow host holds no more
+  than four of the workers that read releases. The cap is per host:
+  many slow hosts may still hold them all, but the library's own
+  releases and the Studio's are read in workers apart. A host whose
+  reads each take over 30 seconds runs only four at once, so in a long
+  lookup on one slow host the later reads may wait their two minutes
+  and fail. So a server that answers slowly or
   not at all holds up neither the rest for long nor a screen that waits
   on it with others, such as a course's statistics or the deck's check.
   In one page session, they take in at
@@ -1224,14 +1345,14 @@ flowchart LR
   are copies of the library's is worked out once for each list of decks
   and each read of the index, not on each render, and each deck's release
   link is parsed once
-  ([libraryCopy.ts](../packages/domain/src/libraryCopy.ts)).
+  ([libraryCopy.ts](../packages/core/domain/src/libraryCopy.ts)).
 - **Newer versions** of a release from a link may be listed by the
   creator's catalog, which links what its instance published
   (`sm:publishedRelease`, [data-model.md](data-model.md)).
   The lookup stays within the release's own instance. A release's
   address names it: `<instance>releases/<name>/vN.ttl`
   (`releaseInstanceOf` in
-  [releasePlace.ts](../packages/domain/src/release/releasePlace.ts)).
+  [releasePlace.ts](../packages/core/domain/src/release/releasePlace.ts)).
   `DeckLibrary.publishedBeside` takes the first catalog that links the
   release in the folders above it, nearest first, up to that instance's
   folder, read as anyone reads them. It never climbs above a folder the
@@ -1277,6 +1398,20 @@ flowchart LR
   left out has it counts as the
   user's, and the upgrade keeps it. The copy's own release is checked
   the same way, as its creator can change it after the import.
+- A copy's lookup of its series is made once a page load, by the
+  copy's release, whatever it finds or however it fails
+  (`keptLinkedSeries`). The deck's page, the course screen and the
+  Studio share it, and those made at once share one. A plan of an
+  upgrade from a link that fails, for what its releases hold or how
+  their server answers, is kept for the page load the same way, as a
+  failed check is. Their retries then look it up and plan it no more,
+  so the creator's server is asked nothing more for it. The offer's
+  query isn't run again on focus or as a screen opens. Reading the
+  release from its link again (`readReleaseFromLink`), as adding the
+  deck again does, looks it up and plans it afresh. A plan that passes
+  isn't kept by the use cases: it holds the releases' cards, so a screen
+  that plans it again once the query has let it go reads those releases
+  again.
 - Only the cards the copy took from a release are the series': each
   names that release (`sm:fromRelease`). A card moved or copied in, or
   one the user wrote, names none and is the user's, whatever ids the
@@ -1312,7 +1447,7 @@ that its release has (`ReportMistake` in
 the learner added to their copy has no link. The review of a version
 checks its form, not its facts ([CONTRIBUTING.md](../CONTRIBUTING.md)),
 so these reports find the library's mistakes. `mistakeReportUrl`
-([mistakeReport.ts](../packages/domain/src/mistakeReport.ts)) builds the
+([mistakeReport.ts](../packages/core/domain/src/mistakeReport.ts)) builds the
 link from the release, the card's fragment and where the release is
 reported (`ReportPlace`):
 
@@ -1327,11 +1462,16 @@ reported (`ReportPlace`):
   no dropdown from the query, so "What is it" is left to the learner.
 - **A release from a link** leads to the web page its contact names
   (`dcat:contactPoint`'s `vcard:hasURL`, read with the release as
-  `LibraryDeckContent.contact`), unfilled. The release names this page
+  `LibraryDeckContent.contact`), unfilled. That's the one contact
+  point, named or blank, with one web page, as the Studio reads it
+  ([studio.md](studio.md#the-releases-metadata-and-provenance)). A
+  release with more than one point names no contact, nor does a point
+  with more than one `vcard:hasURL` of any scheme, such as a `mailto:`
+  beside a web page. The release names this page
   itself, so the link follows it as a release's other links are
   followed (`DataLink`, [Safety](markdown.md#safety)): http(s) with no
   `user@` before the host, and the host shown beside the link. With
-  none, only an email, or an address that rule refuses, there's no link
+  no contact, only an email, or an address that rule refuses, there's no link
   (never the library's tracker).
 - **A deck the learner wrote**, with no release, has no link, nor has
   a Studio [trial](studio.md#the-trial) (`createTrialUseCases`).

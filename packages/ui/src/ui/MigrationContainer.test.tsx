@@ -16,6 +16,8 @@ import type { UpdateOutcome, UpdateProgress } from "@solid-memo/domain/instanceU
 import { makeUseCasesFake } from "../test/useCasesFake";
 import { AppError } from "@solid-memo/domain/appError";
 import { I18nProvider } from "./i18n";
+import { InstanceUpdateResult } from "./InstanceUpdate";
+import { LIST_LIMIT } from "./bounded";
 
 const instance: Instance = {
   url: "https://pod.example/solid-memo/a/",
@@ -104,15 +106,11 @@ describe("MigrationContainer", () => {
   it("asks before updating, and does nothing when the user says not now", async () => {
     const useCases = makeUseCasesFake({ planMigration: vi.fn(async () => outdated) });
     renderContainer(useCases);
-    // Shown with the screen, the notice leaves the focus be; it says how the update goes.
+    // Shown with the screen, the notice leaves the focus be; how the update goes is the confirmation's to say.
     const notice = await screen.findByRole("region", { name: "Format update" });
     expect(notice).not.toHaveFocus();
-    expect(notice).toHaveTextContent(
-      "Updating brings each document up to date on its own, where it is, one after another",
-    );
-    expect(notice).toHaveTextContent(
-      "one that cannot be updated now is left as it is, and you can try again",
-    );
+    expect(notice).toHaveTextContent("nothing changes until you start the update.");
+    expect(notice).not.toHaveTextContent("is left as it is, and you can try again");
     expect(notice).not.toHaveTextContent(/backup|copy/);
     fireEvent.click(screen.getByRole("button", { name: "Update 1 deck" }));
     // The question takes the notice's place and its focus, read out as its description.
@@ -123,6 +121,7 @@ describe("MigrationContainer", () => {
     expect(confirm).toHaveTextContent(
       "Every document can be read throughout, whether it is updated yet or not.",
     );
+    expect(confirm).toHaveTextContent("is left as it is, and you can try again");
     expect(confirm).toHaveTextContent(
       "where your Pod checks this, only if nothing else changed it since Solid Memo read it.",
     );
@@ -186,7 +185,7 @@ describe("MigrationContainer", () => {
         failed: [],
       }),
     );
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith());
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: [] }));
     expect(await screen.findByRole("status")).toHaveTextContent(/^Your data is up to date\.$/);
     expect(useCases.updateInstance).toHaveBeenCalledWith(session, instance, expect.any(Function));
   });
@@ -241,7 +240,7 @@ describe("MigrationContainer", () => {
       "1 other document was updated. Every document can be read as it is, updated or not. Trying again updates only what is still outdated.",
     );
     // What it wrote is read again.
-    expect(invalidate).toHaveBeenCalledWith();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: [] });
     fireEvent.click(within(result).getByRole("button", { name: "Try again" }));
     result = await screen.findByRole("region", { name: "Update not finished" });
     expect(result).toHaveTextContent("1 document could not be updated now:The instance record:");
@@ -300,5 +299,27 @@ describe("MigrationContainer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start the update" }));
     expect(await screen.findByText("catalog unreadable")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update 1 deck" })).toBeEnabled();
+  });
+});
+
+describe("InstanceUpdateResult", () => {
+  it("lists at most LIST_LIMIT documents it could not update, and says how many more there are", () => {
+    const failed = Array.from({ length: LIST_LIMIT + 5 }, (_, index) => ({
+      url: `${instance.url}decks/deck-${index}.ttl`,
+      holds: "cards" as const,
+      deck: { en: `Deck ${index}` },
+      error: "refused" as const,
+    }));
+    render(
+      <InstanceUpdateResult
+        outcome={{ updated: [], failed }}
+        onRetry={() => undefined}
+        onDismiss={() => undefined}
+      />,
+    );
+    const result = screen.getByRole("region", { name: "Update not finished" });
+    expect(within(result).getAllByRole("listitem")).toHaveLength(LIST_LIMIT);
+    expect(result).toHaveTextContent(`${LIST_LIMIT + 5} documents could not be updated now:`);
+    expect(result).toHaveTextContent("And 5 more documents, not listed here.");
   });
 });
