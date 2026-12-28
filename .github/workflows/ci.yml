@@ -888,6 +888,12 @@ jobs:
         with:
           name: site
           path: apps/web/dist/
+      # The storage tests, which need neither that server nor a login
+      # (docs/testing.md#user-journeys): in one of the jobs, as they run in Chromium alone.
+      - if: matrix.name == 'chromium-1'
+        run: npm ci --ignore-scripts --prefix e2e/journeys/storage
+      - if: matrix.name == 'chromium-1'
+        run: npm run test:storage -w @solid-memo/e2e-journeys
       - name: Wait for the Solid server
         run: |
           for _ in $(seq 1 120); do
@@ -1563,7 +1569,9 @@ jobs:
           # (docs/markdown.md); npm (Artistic-2.0) is semantic-release's,
           # for the release; @cspell/dict-django (WTFPL) is one of
           # cspell's dictionaries; jsonify ("Public Domain", no SPDX
-          # license) comes with the Pivot test server; reuse
+          # license) comes with the Pivot test server; proquint and
+          # robots.txt (BSD, not named as SPDX does) come with the
+          # storage tests' server (e2e/journeys/storage/); reuse
           # (GPL-3.0-or-later by its classifiers) and its python-debian
           # (GPL-2.0-or-later) lint the files' licenses in the docs job;
           # renovate and its @renovatebot/detect-tools (AGPL-3.0-only)
@@ -1572,6 +1580,7 @@ jobs:
           allow-dependencies-licenses: >-
             pkg:npm/javascript-solid-server, pkg:npm/elkjs, pkg:npm/npm,
             pkg:npm/%40cspell/dict-django, pkg:npm/jsonify,
+            pkg:npm/proquint, pkg:npm/robots.txt,
             pkg:pypi/reuse, pkg:pypi/python-debian, pkg:npm/renovate,
             pkg:npm/%40renovatebot/detect-tools, pkg:npm/openpgp
           # Scorecard's scores come from another service, and the summary

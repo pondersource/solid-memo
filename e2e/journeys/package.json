@@ -10,6 +10,7 @@
     "test": "vitest run -c vitest.unit.config.ts",
     "test:unit": "vitest run -c vitest.unit.config.ts",
     "test:journeys": "playwright test",
+    "test:storage": "playwright test -c storage.config.ts",
     "journeys:ui": "playwright test --ui",
     "journeys:headed": "playwright test --headed",
     "journeys:report": "playwright show-report",

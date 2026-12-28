@@ -27,6 +27,8 @@ ignorePaths:
   - "**/coverage/**"
   - "**/dist/**"
   - package-lock.json
+  # Copied as it is from the repository its README names.
+  - e2e/journeys/storage/rs-stub/**
   # Published Turtle and the deck library: frozen once published, and
   # their text is the decks' and the vocabulary's, not the docs'.
   - decks/**

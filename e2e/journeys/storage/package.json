@@ -1,0 +1,9 @@
+{
+  "name": "@solid-memo/e2e-storage-server",
+  "private": true,
+  "type": "module",
+  "description": "The remoteStorage server the test with the real rs.js runs against (rs-stub/storage-server.cjs).",
+  "dependencies": {
+    "armadietto": "0.6.6"
+  }
+}

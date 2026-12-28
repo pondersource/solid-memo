@@ -9,6 +9,7 @@
     "flows",
     "journeys",
     "widget",
+    "storage",
     "screenshots",
     "*.ts"
   ]

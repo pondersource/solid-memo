@@ -519,6 +519,19 @@ anonymous denial and recovery on a fresh browser. Those tests register a
 disposable public client with their issuer. A deployed app still needs
 its production issuer, public client and callback configured.
 
+The storage tests (`e2e/journeys/storage/*.storage.ts`, configured in
+[storage.config.ts](../e2e/journeys/storage.config.ts)) drive the same
+built app in Chromium without Docker or a login. Most replace the
+published `storage/rs.js` with a
+[stand-in](../e2e/journeys/storage/rs-stub/README.md) that keeps the
+storage in the test, so a test reads what the app saved, takes the
+storage offline and opens a second device on it.
+[remotestorage.storage.ts](../e2e/journeys/storage/remotestorage.storage.ts)
+uses the real `rs.js` with a remoteStorage server on this computer.
+Install that server once with `npm ci --prefix e2e/journeys/storage`,
+build the app, then run
+`npm run test:storage -w @solid-memo/e2e-journeys`.
+
 The native-format Pod test loads the shipped flashcards module and uses
 Solid Memo's repository factories to create an instance, deck, card and
 study history. It edits through the module, then opens the same document
