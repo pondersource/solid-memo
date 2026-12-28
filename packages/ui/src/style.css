@@ -297,6 +297,31 @@ main.workspace {
   overflow-wrap: anywhere;
 }
 
+/* What another device's change replaced (StorageConflictNotice): in sight however far down the page the user is. */
+.storage-conflicts {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 20;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.storage-conflicts .warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.storage-conflicts .warning p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
 /* The first Tab stop, out of sight until focused: past the header to the main content. */
 .skip-link {
   position: absolute;

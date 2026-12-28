@@ -14,6 +14,8 @@ async function connect(app: App, server: string, account: CssAccount) {
       origin: new URL(process.env.JOURNEY_APP_URL).origin,
     });
   await page.goto("./");
+  // The widget is folded up until it is asked for.
+  await page.locator(".rs-box-initial").click();
   await page.locator(".rs-choose-solid").click();
   await page.locator("[name=rs-provider-address]").fill(server);
   await page.locator(".rs-solid-connect").click();
@@ -100,8 +102,8 @@ test("@reload @rs-modules widget and flashcards module retain native Solid docum
   } finally {
     await anyone.dispose();
   }
-  if (!(await fresh.page.locator(".rs-box-connected .rs-disconnect").isVisible()))
-    await fresh.page.locator(".rs-widget-icon").click();
+  // Folded up again by the clicks on the page since it connected.
+  await fresh.page.locator(".rs-widget.rs-closed .rs-main-logo:visible").click();
   await fresh.page.locator(".rs-box-connected .rs-disconnect").click();
   await expect(
     fresh.page.getByRole("button", { name: "Connect storage", exact: true }),

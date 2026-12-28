@@ -12,6 +12,7 @@ import { useEffect, useState } from "preact/hooks";
 import { AppShell, SOLID_MEMO, STUDIO, type WorkspaceProps } from "./App";
 import { Clock } from "./courseLinks";
 import { Workspace } from "./Workspace";
+import type { StorageConflicts } from "@solid-memo/application/storageConflicts";
 import type { UseCases } from "@solid-memo/application/useCases";
 import { AppError } from "@solid-memo/domain/appError";
 import type { SolidAccount } from "@solid-memo/domain/account";
@@ -67,6 +68,7 @@ function renderApp(
     providers?: typeof POD_PROVIDERS;
     now?: Date;
     subscribeStorage?: (listener: () => void) => () => void;
+    storageConflicts?: StorageConflicts;
   } = {},
 ) {
   const queryClient = new QueryClient({
@@ -82,6 +84,7 @@ function renderApp(
           source={source}
           appName={site.appName}
           subscribeStorage={site.subscribeStorage}
+          storageConflicts={site.storageConflicts}
           providers={site.providers ?? POD_PROVIDERS}
           identity={SOLID_MEMO}
           workspace={Workspace}
@@ -1948,4 +1951,25 @@ it("accepts a widget connection completed after the initial session check", asyn
     view.unmount();
   });
   await waitFor(() => expect(stop).toHaveBeenCalled());
+});
+
+it("tells of a change the connected storage replaced, logged in or not", async () => {
+  renderApp(makeUseCases({ restoreSession: vi.fn(async () => null) }), {
+    storageConflicts: {
+      watch: (listener) => {
+        listener({
+          url: "https://pod.example/a/catalog.ttl#deck-1",
+          kind: "deck",
+          deleted: false,
+          restore: async () => undefined,
+        });
+        return () => undefined;
+      },
+    },
+  });
+  expect(
+    await screen.findByText(
+      "A deck was also changed on another device. That version is shown now.",
+    ),
+  ).toBeInTheDocument();
 });

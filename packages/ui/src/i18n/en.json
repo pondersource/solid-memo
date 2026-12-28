@@ -1766,6 +1766,17 @@
       "other": "{count} more servers asked Solid Memo to slow down or aren't answering for now."
     }
   },
+  "storageConflict": {
+    "changed": "“{title}” was also changed on another device. That version is shown now.",
+    "draftChanged": "A draft was also changed on another device. That version is shown now.",
+    "deckChanged": "A deck was also changed on another device. That version is shown now.",
+    "deleted": "“{title}” was deleted on another device, so your change to it is gone.",
+    "unnamedDeleted": "A deck or draft was deleted on another device, so your change to it is gone.",
+    "useMine": "Use my version",
+    "restored": "Your version of “{title}” is shown again.",
+    "unnamedRestored": "Your version is shown again.",
+    "close": "Close"
+  },
   "errors": {
     "cardFrontImageNotWebUrl": "The front image must be an http(s) URL.",
     "cardBackImageNotWebUrl": "The back image must be an http(s) URL.",

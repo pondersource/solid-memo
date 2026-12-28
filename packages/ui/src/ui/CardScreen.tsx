@@ -195,6 +195,19 @@ export function CardScreen({
     return () => onUnsaved(null);
   }, [unsaved]);
 
+  // The card may change under an editor that holds nothing unsaved (another device's
+  // version came in place of what was saved here): the editor starts again from it, so
+  // its next save does not put the earlier text back.
+  const shownCard = useRef(card);
+  useLayoutEffect(() => {
+    if (shownCard.current === card) return;
+    shownCard.current = card;
+    const fresh = startDraft();
+    if (unsaved || busy || !draftChanged(draft, fresh)) return;
+    setDraft(fresh);
+    setPristine(fresh);
+  }, [card]);
+
   function handleRemove() {
     if (busy) return;
     askFirst({

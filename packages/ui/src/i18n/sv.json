@@ -1766,6 +1766,17 @@
       "other": "{count} servrar till bad Solid Memo att sakta ner eller svarar inte just nu."
     }
   },
+  "storageConflict": {
+    "changed": "”{title}” ändrades också på en annan enhet. Den versionen visas nu.",
+    "draftChanged": "Ett utkast ändrades också på en annan enhet. Den versionen visas nu.",
+    "deckChanged": "En kortlek ändrades också på en annan enhet. Den versionen visas nu.",
+    "deleted": "”{title}” togs bort på en annan enhet, så din ändring av den är borta.",
+    "unnamedDeleted": "En kortlek eller ett utkast togs bort på en annan enhet, så din ändring är borta.",
+    "useMine": "Använd min version",
+    "restored": "Din version av ”{title}” visas igen.",
+    "unnamedRestored": "Din version visas igen.",
+    "close": "Stäng"
+  },
   "errors": {
     "cardFrontImageNotWebUrl": "Bilden på framsidan måste vara en http(s)-adress.",
     "cardBackImageNotWebUrl": "Bilden på baksidan måste vara en http(s)-adress.",

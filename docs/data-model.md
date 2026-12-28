@@ -33,6 +33,20 @@ Other storage providers keep using the module's adapter. Native Solid
 releases use the Pod's own access control. An adapter release keeps its
 separate public copy; publishing it doesn't expose the private records.
 
+The adapter syncs in the background, so a change made offline can meet
+one that another device saved first. The version in the storage wins,
+and the open screens show it at once. A notice names the deck or draft,
+and "Use my version" puts back only what was changed on this device. A
+new deck and the answers in the study history don't replace anything, so
+the app adds them to the other device's version without a notice. A deck
+deleted on another device stays deleted.
+
+A native Solid document has no background sync. A save made offline
+waits for the network, then reads the document and replaces the card in
+it, also when another device changed that card meanwhile. The server
+refuses a write only when the document changes between that read and the
+write.
+
 ## Vocabulary and shapes
 
 Solid Memo mints its own terms under

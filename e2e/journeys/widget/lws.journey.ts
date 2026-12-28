@@ -28,6 +28,7 @@ async function configure(page: Page, server: string, clientId: string, redirectU
 
 async function connect(page: Page, account: CssAccount) {
   await page.goto("./");
+  await page.locator(".rs-box-initial").click();
   await page.locator(".rs-choose-lws").click();
   await page.locator("[name=rs-lws-address]").fill(account.pod);
   await page.locator(".rs-lws-connect").click();

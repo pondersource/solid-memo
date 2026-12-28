@@ -1766,6 +1766,17 @@
       "other": "{count} weitere Server haben Solid Memo gebeten, langsamer zu machen, oder antworten gerade nicht."
     }
   },
+  "storageConflict": {
+    "changed": "„{title}“ wurde auch auf einem anderen Gerät geändert. Jetzt wird diese Version angezeigt.",
+    "draftChanged": "Ein Entwurf wurde auch auf einem anderen Gerät geändert. Jetzt wird diese Version angezeigt.",
+    "deckChanged": "Ein Stapel wurde auch auf einem anderen Gerät geändert. Jetzt wird diese Version angezeigt.",
+    "deleted": "„{title}“ wurde auf einem anderen Gerät gelöscht, deine Änderung daran ist also weg.",
+    "unnamedDeleted": "Ein Stapel oder Entwurf wurde auf einem anderen Gerät gelöscht, deine Änderung daran ist also weg.",
+    "useMine": "Meine Version verwenden",
+    "restored": "Deine Version von „{title}“ wird wieder angezeigt.",
+    "unnamedRestored": "Deine Version wird wieder angezeigt.",
+    "close": "Schließen"
+  },
   "errors": {
     "cardFrontImageNotWebUrl": "Das Bild auf der Vorderseite muss eine http(s)-URL sein.",
     "cardBackImageNotWebUrl": "Das Bild auf der Rückseite muss eine http(s)-URL sein.",

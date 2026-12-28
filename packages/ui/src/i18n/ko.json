@@ -1676,6 +1676,17 @@
       "other": "다른 서버 {count}개가 Solid Memo에 속도를 늦춰 달라고 요청했거나 지금은 응답하지 않아요."
     }
   },
+  "storageConflict": {
+    "changed": "‘{title}’이(가) 다른 기기에서도 바뀌었어요. 지금은 그 버전이 보여요.",
+    "draftChanged": "초안이 다른 기기에서도 바뀌었어요. 지금은 그 버전이 보여요.",
+    "deckChanged": "덱이 다른 기기에서도 바뀌었어요. 지금은 그 버전이 보여요.",
+    "deleted": "‘{title}’이(가) 다른 기기에서 삭제되어 여기서 바꾼 내용이 사라졌어요.",
+    "unnamedDeleted": "덱이나 초안이 다른 기기에서 삭제되어 여기서 바꾼 내용이 사라졌어요.",
+    "useMine": "내 버전 사용",
+    "restored": "‘{title}’의 내 버전이 다시 보여요.",
+    "unnamedRestored": "내 버전이 다시 보여요.",
+    "close": "닫기"
+  },
   "errors": {
     "cardFrontImageNotWebUrl": "앞면 그림은 http(s) URL이어야 해요.",
     "cardBackImageNotWebUrl": "뒷면 그림은 http(s) URL이어야 해요.",

@@ -114,33 +114,29 @@ test("publishing a deck puts a copy of it in the public folder", async ({ app, s
 test.describe("before connecting", () => {
   test.use({ connected: false });
 
-  // The storage widget is open from the start and lies over the form's language choice and its button.
-  test.fixme("a guest makes a deck in a window of 1280 pixels wide", async ({ app }) => {
+  // The storage widget stays folded up until it is asked for: open, it lies over the form's button.
+  test("a guest makes a deck in a window of 1280 pixels wide", async ({ app }) => {
     await app.page.goto("./");
     await app.onboarding.tryAsGuest();
     await createDeck(app);
   });
 
-  test.describe("in a window wide enough for the open storage widget", () => {
-    test.use({ viewport: { width: 1600, height: 900 } });
+  test("a guest connects a storage and moves the study into it", async ({ app, storage }) => {
+    await app.page.goto("./");
+    await app.onboarding.tryAsGuest();
+    await createDeck(app);
+    expect(storage.paths()).toEqual([]);
 
-    test("a guest connects a storage and moves the study into it", async ({ app, storage }) => {
-      await app.page.goto("./");
-      await app.onboarding.tryAsGuest();
-      await createDeck(app);
-      expect(storage.paths()).toEqual([]);
-
-      await app.page
-        .getByRole("banner")
-        .getByRole("button", { name: app.t("app.keepStudy"), exact: true })
-        .click();
-      await app.page.getByRole("button", { name: "Connect storage", exact: true }).click();
-      await connect(app.page, storage.userAddress);
-      await app.guestOffer.expectOffered(app.t("guest.instanceName"), 1);
-      await app.guestOffer.moveIntoPod(`${MODULE_ROOT}solid-memo/main/`);
-      await app.decks.expectDeck(DECK);
-      await expect.poll(() => saved(storage, "/decks/", '"Moon"@en')).toHaveLength(1);
-    });
+    await app.page
+      .getByRole("banner")
+      .getByRole("button", { name: app.t("app.keepStudy"), exact: true })
+      .click();
+    await app.page.getByRole("button", { name: "Connect storage", exact: true }).click();
+    await connect(app.page, storage.userAddress);
+    await app.guestOffer.expectOffered(app.t("guest.instanceName"), 1);
+    await app.guestOffer.moveIntoPod(`${MODULE_ROOT}solid-memo/main/`);
+    await app.decks.expectDeck(DECK);
+    await expect.poll(() => saved(storage, "/decks/", '"Moon"@en')).toHaveLength(1);
   });
 
   test("logging out leaves the deck in the storage only", async ({ app, storage }) => {

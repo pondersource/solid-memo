@@ -561,6 +561,17 @@ describe("CardScreen", () => {
     expect(onUnsaved).toHaveBeenLastCalledWith(null);
   });
 
+  it("starts again from a card another device changed, unless its edits are not saved", () => {
+    const { props, rerender } = renderScreen();
+    rerender(<CardScreen {...props} card={{ ...card }} />);
+    expect(screen.getByLabelText("Back")).toHaveValue("water");
+    rerender(<CardScreen {...props} card={{ ...card, back: { en: "rain" } }} />);
+    expect(screen.getByLabelText("Back")).toHaveValue("rain");
+    fireEvent.input(screen.getByLabelText("Back"), { target: { value: "ice" } });
+    rerender(<CardScreen {...props} card={{ ...card, back: { en: "snow" } }} />);
+    expect(screen.getByLabelText("Back")).toHaveValue("ice");
+  });
+
   it("says a save asked for failed, was refused, or was not made while another was under way", async () => {
     const onUnsaved = vi.fn();
     const { props, rerender } = renderScreen({ onUnsaved, onSave: vi.fn(async () => false) });
