@@ -84,3 +84,46 @@ test("review a card and preserve its next due date", async () => {
   dueOnly.handlers.change();
   assert.ok(button("Reveal answer"));
 });
+
+test("show rows typed in the table next to a damaged one", async () => {
+  globalThis.document = { createElement: node };
+  const core = "https://atomicdata.dev/properties/";
+  const row = (subject, values) => {
+    const props = {
+      [`${core}parent`]: "table",
+      [`${core}isA`]: ["row"],
+      ...values,
+    };
+    return { subject, get: (key) => props[key] };
+  };
+  const entries = [
+    row("typed", {
+      [`${core}name`]: "Typed",
+      [`${core}description`]: "Text from the table",
+    }),
+    row("damaged", {
+      [`${core}name`]: "Damaged",
+      [`${core}description`]: "solid-memo-card/v1:{oops",
+    }),
+    row("empty", {}),
+  ];
+  const store = {
+    getData: async () => ({ table: "table", rowClass: "row" }),
+    query: async () => entries.map((entry) => entry.subject),
+    getMany: async () => entries,
+  };
+  const root = node("div");
+  await view({ root, store });
+  const texts = [];
+  const collect = (item) => {
+    if (item.textContent) texts.push(item.textContent);
+    for (const child of item.children) collect(child);
+  };
+  collect(root);
+  assert.ok(texts.includes("Typed"));
+  find(root, (n) => n.textContent === "Reveal answer").handlers.click();
+  assert.ok(find(root, (n) => n.tag === "pre" && n.textContent === "Text from the table"));
+  assert.ok(texts.includes("Damaged"));
+  assert.ok(texts.includes("The saved data of this card cannot be read."));
+  assert.equal(texts.filter((text) => text === "Delete card").length, 2);
+});

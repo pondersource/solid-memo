@@ -19,25 +19,32 @@ function el(tag, text) {
   return node;
 }
 
+const blank = { back: "", deck: "Default", state: INITIAL_SM2_STATE, dueAt: 0 };
+
+/** JSON that this app saved, or text typed in the table. */
+function readRecord(data) {
+  if (!data) return blank;
+  if (!data.startsWith(prefix)) return { ...blank, back: data };
+  return { ...blank, ...JSON.parse(data.slice(prefix.length)) };
+}
+
 async function cards(store) {
   const { table, rowClass } = await store.getData();
   if (!table || !rowClass) throw new Error("Solid Memo needs a flashcard table.");
 
   function card(row) {
     if (row.error) throw new Error("Atomic could not read a flashcard.");
+    if (row.get(core + "parent") !== table || !row.get(core + "isA")?.includes(rowClass)) return;
+    const front = row.get(core + "name");
     const data = row.get(core + "description");
-    if (
-      row.get(core + "parent") !== table ||
-      !row.get(core + "isA")?.includes(rowClass) ||
-      typeof data !== "string" ||
-      !data.startsWith(prefix)
-    )
-      return;
-    return {
-      ...JSON.parse(data.slice(prefix.length)),
-      front: row.get(core + "name"),
-      subject: row.subject,
-    };
+    // An empty table row.
+    if (!front && !data) return;
+    const known = { front: front || "Untitled", subject: row.subject };
+    try {
+      return { ...readRecord(data), ...known };
+    } catch {
+      return { ...blank, ...known, broken: true };
+    }
   }
 
   return {
@@ -141,6 +148,23 @@ export async function view({ root, store }) {
       if (![card.front, card.back, card.deck].join(" ").toLocaleLowerCase().includes(query))
         continue;
       const section = el("article");
+      const remove = el("button", "Delete card");
+      remove.addEventListener("click", () => {
+        if (busy || !window.confirm("Delete this card?")) return;
+        run(async () => {
+          await decks.remove(card.subject);
+          if (selected?.subject === card.subject) edit();
+        }, "Card deleted.");
+      });
+      if (card.broken) {
+        section.append(
+          el("h2", card.front),
+          el("p", "The saved data of this card cannot be read."),
+          remove,
+        );
+        results.append(section);
+        continue;
+      }
       section.append(el("p", card.deck), el("h2", card.front));
       if (card.dueAt > now)
         section.append(el("p", "Due " + new Date(card.dueAt).toLocaleDateString()));
@@ -170,14 +194,6 @@ export async function view({ root, store }) {
       const change = el("button", "Edit card");
       change.addEventListener("click", () => {
         if (!busy) edit(card);
-      });
-      const remove = el("button", "Delete card");
-      remove.addEventListener("click", () => {
-        if (busy || !window.confirm("Delete this card?")) return;
-        run(async () => {
-          await decks.remove(card.subject);
-          if (selected?.subject === card.subject) edit();
-        }, "Card deleted.");
       });
       section.append(reveal, change, remove);
       results.append(section);
