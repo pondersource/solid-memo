@@ -10,4 +10,4 @@ const scheduler = stripTypeScriptTypes(read("../packages/domain/src/sm2.ts"));
 const view = read("./view.mjs").replace(/^import \{[^\n]+sm2\.ts";\n/m, "");
 const output = new URL("./dist/", import.meta.url);
 mkdirSync(output, { recursive: true });
-writeFileSync(new URL("solid-memo-0.1.0.js", output), scheduler + "\n" + view);
+writeFileSync(new URL("solid-memo-0.1.2.js", output), scheduler + "\n" + view);
