@@ -71,6 +71,26 @@ export async function noServerAtModule(page: Page): Promise<void> {
   await page.route(`${MODULE_ROOT}**`, (route) => route.abort("namenotresolved"));
 }
 
+interface StubGlobals {
+  __rsStubCall?: (action: string, args: unknown) => Promise<unknown>;
+}
+
+/** Takes one device off the network; the others stay on it. Resolves to what puts it back and syncs it. */
+export async function disconnect(page: Page, storage: FakeStorage): Promise<() => Promise<void>> {
+  const call = await page.evaluateHandle(() => {
+    const stub = globalThis as StubGlobals;
+    const before = stub.__rsStubCall;
+    stub.__rsStubCall = async () => ({ error: "Offline", message: "Network request failed." });
+    return before;
+  });
+  return async () => {
+    await call.evaluate((before) => {
+      (globalThis as StubGlobals).__rsStubCall = before;
+    });
+    await storage.notify();
+  };
+}
+
 /** Where the flashcards module keeps each document of the app's, as a record with its address and its statements. */
 const RECORDS = "/flashcards/_rs/resources/";
 

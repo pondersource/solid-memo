@@ -1856,6 +1856,17 @@
       "other": "{count} servidores más pidieron a Solid Memo que fuera más despacio o no responden por ahora."
     }
   },
+  "storageConflict": {
+    "changed": "«{title}» también se cambió en otro dispositivo. Ahora se muestra esa versión.",
+    "draftChanged": "Un borrador también se cambió en otro dispositivo. Ahora se muestra esa versión.",
+    "deckChanged": "Un mazo también se cambió en otro dispositivo. Ahora se muestra esa versión.",
+    "deleted": "«{title}» se eliminó en otro dispositivo, así que tu cambio se ha perdido.",
+    "unnamedDeleted": "Un mazo o borrador se eliminó en otro dispositivo, así que tu cambio se ha perdido.",
+    "useMine": "Usar mi versión",
+    "restored": "Se vuelve a mostrar tu versión de «{title}».",
+    "unnamedRestored": "Se vuelve a mostrar tu versión.",
+    "close": "Cerrar"
+  },
   "errors": {
     "cardFrontImageNotWebUrl": "La imagen del anverso debe ser una URL http(s).",
     "cardBackImageNotWebUrl": "La imagen del reverso debe ser una URL http(s).",

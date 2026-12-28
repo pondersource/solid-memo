@@ -4,6 +4,7 @@
 
 import type { ComponentChildren, ComponentType } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import type { StorageConflicts } from "@solid-memo/application/storageConflicts";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { PodProvider } from "@solid-memo/domain/podProvider";
 import { AppShell, SOLID_MEMO, STUDIO, type WorkspaceProps } from "@solid-memo/ui/App";
@@ -49,6 +50,7 @@ export function App(props: SiteProps) {
 interface SiteProps {
   connectStorage?: () => void;
   subscribeStorage?: (listener: () => void) => () => void;
+  storageConflicts?: StorageConflicts;
   useCases: UseCases;
   source: SiteSource;
   appName: string;
@@ -64,6 +66,7 @@ function Site({
   loadStudio,
   connectStorage,
   subscribeStorage,
+  storageConflicts,
 }: SiteProps) {
   const [inStudio, setInStudio] = useState(() => isStudioHash(window.location.hash));
   // A link from one app to the other is a hash link within the page.
@@ -92,6 +95,7 @@ function Site({
     <AppShell
       connectStorage={connectStorage}
       subscribeStorage={subscribeStorage}
+      storageConflicts={storageConflicts}
       useCases={useCases}
       source={source}
       appName={appName}

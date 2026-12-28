@@ -16,6 +16,7 @@ import type { Palette } from "@solid-memo/domain/palette";
 import type { TextSize } from "@solid-memo/domain/textSize";
 import { resolveTheme, type Theme, type ThemeChoice } from "@solid-memo/domain/theme";
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { StorageConflicts } from "@solid-memo/application/storageConflicts";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { PodProvider } from "@solid-memo/domain/podProvider";
 import type { Session } from "@solid-memo/domain/session";
@@ -46,6 +47,7 @@ import { LanguageSelector } from "./LanguageSelector";
 import { Loading } from "./Loading";
 import { MakerNote } from "./onboarding/MakerNote";
 import { PodWaitStatus } from "./PodWaitStatus";
+import { StorageConflictNotice } from "./StorageConflictNotice";
 import { OnboardingFlow } from "./onboarding/OnboardingFlow";
 import { PodConnectionScreen } from "./onboarding/PodConnectionScreen";
 import { useConnectedScreen } from "./onboarding/useConnectedScreen";
@@ -134,6 +136,7 @@ export function AppShell({
   providers,
   connectStorage,
   subscribeStorage,
+  storageConflicts,
   identity,
   workspace,
 }: {
@@ -146,6 +149,8 @@ export function AppShell({
   providers: readonly PodProvider[];
   connectStorage?: () => void;
   subscribeStorage?: (listener: () => void) => () => void;
+  /** The changes made here that the connected storage replaced; none on a storage that tells of none. */
+  storageConflicts?: StorageConflicts;
   identity: AppIdentity;
   workspace: ComponentType<WorkspaceProps>;
 }) {
@@ -299,6 +304,13 @@ export function AppShell({
                   useCases={useCases}
                   own={[webId, openInstance].filter((address) => address !== null)}
                 />
+                {storageConflicts !== undefined && (
+                  <StorageConflictNotice
+                    useCases={useCases}
+                    conflicts={storageConflicts}
+                    loggedIn={webId !== null}
+                  />
+                )}
                 <AppContent
                   connectStorage={connectStorage}
                   subscribeStorage={subscribeStorage}

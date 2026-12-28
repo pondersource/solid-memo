@@ -1856,6 +1856,17 @@
       "other": "{count} autres serveurs ont demandé à Solid Memo de ralentir ou ne répondent pas pour le moment."
     }
   },
+  "storageConflict": {
+    "changed": "« {title} » a aussi été modifié sur un autre appareil. Cette version est maintenant affichée.",
+    "draftChanged": "Un brouillon a aussi été modifié sur un autre appareil. Cette version est maintenant affichée.",
+    "deckChanged": "Un paquet a aussi été modifié sur un autre appareil. Cette version est maintenant affichée.",
+    "deleted": "« {title} » a été supprimé sur un autre appareil, votre modification est donc perdue.",
+    "unnamedDeleted": "Un paquet ou un brouillon a été supprimé sur un autre appareil, votre modification est donc perdue.",
+    "useMine": "Utiliser ma version",
+    "restored": "Votre version de « {title} » est de nouveau affichée.",
+    "unnamedRestored": "Votre version est de nouveau affichée.",
+    "close": "Fermer"
+  },
   "errors": {
     "cardFrontImageNotWebUrl": "L’image du recto doit être une URL http(s).",
     "cardBackImageNotWebUrl": "L’image du verso doit être une URL http(s).",

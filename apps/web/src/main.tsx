@@ -7,6 +7,7 @@ import {
   createRemoteStoragePublishing,
   type StorageConnection,
 } from "@solid-memo/composition/remoteStorageSession";
+import { createStorageConflicts } from "@solid-memo/composition/storageConflicts";
 import { render } from "preact";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createAppUseCases } from "@solid-memo/composition/appUseCases";
@@ -35,6 +36,8 @@ declare global {
 }
 
 const storage = __NATIVE_INTEROP__ ? undefined : window.ponderStorage;
+// At once: rs.js may find a conflict as soon as it syncs, before anything is on the screen.
+const storageConflicts = storage && createStorageConflicts(storage);
 const useCases = createAppUseCases({
   ...(storage
     ? {
@@ -89,6 +92,7 @@ render(
       <App
         // Once the click is over: the widget folds up at a click anywhere else on the page.
         connectStorage={storage ? () => void setTimeout(() => storage.open()) : undefined}
+        storageConflicts={storageConflicts}
         subscribeStorage={
           storage
             ? (listener) =>
