@@ -2,11 +2,13 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { test } from "../fixtures.ts";
 import type { CssAccount } from "../harness/cssAccount.ts";
+import type { App } from "../pages/App.ts";
 
-async function connect(page: Page, server: string, account: CssAccount) {
+async function connect(app: App, server: string, account: CssAccount) {
+  const { page } = app;
   if (process.env.JOURNEY_APP_URL)
     await page.context().grantPermissions(["local-network-access"], {
       origin: new URL(process.env.JOURNEY_APP_URL).origin,
@@ -15,10 +17,8 @@ async function connect(page: Page, server: string, account: CssAccount) {
   await page.locator(".rs-choose-solid").click();
   await page.locator("[name=rs-provider-address]").fill(server);
   await page.locator(".rs-solid-connect").click();
-  await page.locator("#email").fill(account.email);
-  await page.locator("#password").fill(account.password);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await page.getByRole("button", { name: /authorize|consent/i }).click();
+  await app.cssLogin.logIn(account);
+  await app.cssLogin.authorize(account.webId);
   const banner = page.getByRole("banner");
   await expect(banner).toContainText("Logged in as");
   await expect(banner.locator(`a[href="${account.webId}"]`)).toBeVisible();
@@ -31,7 +31,7 @@ test("@reload @rs-modules widget and flashcards module retain native Solid docum
   newDevice,
   playwright,
 }) => {
-  await connect(app.page, server, account);
+  await connect(app, server, account);
   await app.instanceCreator.create("Module study");
   await app.decks.openDeckCreator();
   await app.deckCreator.create("Module vocabulary");
@@ -65,7 +65,7 @@ test("@reload @rs-modules widget and flashcards module retain native Solid docum
     await anonymous.dispose();
   }
   const fresh = await newDevice();
-  await connect(fresh.page, server, account);
+  await connect(fresh, server, account);
   await fresh.decks.expectDeck("Module vocabulary");
   await fresh.studio.openFromApp();
   await fresh.studio.expectDeck("Module study", "Module vocabulary", { cards: 2, due: 0 });
