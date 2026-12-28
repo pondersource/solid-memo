@@ -60,14 +60,17 @@ Open an issue, and wait for a reply, before you change:
 
 Pods, other apps and copies of decks depend on these, so a change is
 hard to take back. Published versions are never edited: a published
-`decks/*/vN.ttl` or `ns/shapes/*/vN.ttl` stays as it is, and a change ships
-as the next version. A small fix elsewhere, such as a typo or an obvious
+`decks/*/vN.ttl` or `ns/shapes/*/vN.ttl` stays as it is. A change to a
+deck ships as its next version. A shape gets no next version, and the
+format the app writes never moves, so that older versions of the app
+keep working on the same pod: data added later goes where
+[docs/vocab.md](docs/vocab.md#versioning-policy) says. A small fix elsewhere, such as a typo or an obvious
 bug, needs no issue.
 
 ## Making a change
 
 1. Fork the repository and create a branch from `main`.
-2. Set up as the [README](README.md#develop) says: Node 24 and npm, with
+2. Set up as the [README](README.md#develop) says: Node 26 and npm, with
    Docker for the end-to-end tests. The
    [dev container](.devcontainer/devcontainer.json) has everything.
    Run `npm ci`, and `npm run browsers` once: `npm run check` and
@@ -88,6 +91,9 @@ The code follows the [style guide](docs/style.md), the
 [Biome](https://biomejs.dev/) formats and lints the code: run
 `npm run format` before you commit, and `npm run check` fails on what it
 would still change ([docs/style.md](docs/style.md#formatting)).
+A change to what the app shows, or how it's used, works with the
+keyboard alone, zoomed in and on a narrow screen, as
+[ACCESSIBILITY.md](ACCESSIBILITY.md#what-a-change-needs) says.
 
 **Text formats.** Keep the repository diff-friendly: code in TypeScript,
 data in Turtle, docs in Markdown, configuration in JSON or YAML. Do not
@@ -141,14 +147,43 @@ they refuse a message that holds one of GitHub's keywords that skip CI
 case: CI runs on every push to `main`, and the deploy only after it.
 They refuse an HTML comment's `<!--`, `-->` or `--!>` and a spell
 checker's directive anywhere in a message too: the release copies the message
-into `CHANGELOG.md`, whose linters would read them.
+into `CHANGELOG.md`, whose linters would read them. And they refuse a
+Markdown link, image or reference definition, such as
+`[text](docs/page.md)` or `[text]: docs/page.md`, or an HTML tag with an
+attribute, in a header or a breaking change's footer, the parts the
+release copies, and inside a code span there too: name the page in
+plain text there, and link it in the body. And they refuse a control
+character other than a tab or a line feed, a carriage return that isn't
+right before a line feed, and a Unicode line or paragraph separator:
+the release ends a line only at a line feed, so a line such a character
+seems to start would read one way to you and another to the release.
+Nor may a message hold `==FIELD==` or `==END==`, the text the release
+splits git's output at to read its commits. The release reads each
+message from git by its commit's hash as well, and stops when the two
+readings differ. Nor may it hold
+`------------------------ >8 ------------------------`, the line
+commitlint splits git's output at: it would lint each part as a message
+of its own.
+Nor may a line of a message start with `::`, after any spaces, nor
+may a message hold `##[` anywhere: a workflow's log reads such text as
+a command, and the release and CI print messages there.
 The merge queue refuses those keywords, comment markers and directives
 in a pull request's title too, and a title that starts as a breaking
 change's footer, as the merge commit holds the title
 ([docs/releasing.md](docs/releasing.md#what-a-merge-commit-decides)).
-A commit commitlint skips, such as a revert, may not say it breaks.
+A commit commitlint skips, such as a revert, may not say it breaks, a
+commit with a `BREAKING CHANGE:` footer has the `!` in its header
+however its message is split, and a revert that names a commit undoes
+that commit's change, as `git revert` makes it
+([docs/releasing.md](docs/releasing.md#reverts)).
 `npm run check:merges` reads every commit's whole message for a comment
-marker or a directive, as commitlint can miss part of one.
+marker, a directive, such a character, the release's separators and
+commitlint's, a line that starts with `::` or a `##[`, as
+commitlint can miss part of one, and every commit's header and
+breaking change's footer for a link. It reads every commit's author
+and committer name and email for the release's separators and control
+characters too, which commitlint never reads: make such a commit again
+under a plain name and email.
 `npm run lint:commits` lints the commits since `origin/main`, so from a
 fork, sync the fork's `main` with this repository's first, or run
 `npx commitlint --from upstream/main --to HEAD`, with `upstream` the
@@ -180,7 +215,7 @@ Closes: #42
   | `feat` | Something users, other apps or people who run their own copy can do that they could not | A minor version (1.1.0) |
   | `fix` | Something that did not work as it should, a dependency the app ships updated included (`fix(deps)`) | A patch (1.0.1) |
   | `perf` | The same, faster or lighter | A patch |
-  | `revert` | A commit taken back | A patch |
+  | `revert` | A commit taken back | A patch, or a major version when it says it breaks |
   | `docs` | The docs alone | Nothing |
   | `test` | The tests alone | Nothing |
   | `refactor` | The code, with nothing changed for users | Nothing |
@@ -222,8 +257,9 @@ Closes: #42
   of `commitBody` in [renovate.json5](renovate.json5), and its merge
   commit names the pull request.
 - **One logical change per commit.** Generated files go in the same
-  commit as the change that generated them, and a new deck version goes
-  in the same commit as the library index.
+  commit as the change that generated them. The library's index is
+  made at build time and never committed
+  ([deck-library.md](docs/deck-library.md#the-index)).
 
 A pull request addresses one issue. Two unrelated fixes are two pull
 requests. It closes the issue: its body, or one of its commits, says

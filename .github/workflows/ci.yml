@@ -1453,18 +1453,36 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           token="$(openssl rand -hex 16)"
           echo "::stop-commands::$token"
           trap 'printf "\n::%s::\n" "$token"' EXIT
+          # A fork that merges upstream brings commits upstream linted: only its own are linted here.
+          if [ "$REPOSITORY" = pondersource/solid-memo ]; then
+            git fetch --no-tags https://github.com/solid-memo/website.git +refs/heads/main:refs/remotes/upstream/main
+            for commit in $(git rev-list --no-merges "$BASE..$HEAD" ^refs/remotes/upstream/main); do
+              git log -1 --format=%B "$commit" | npx commitlint --verbose
+            done
+            exit 0
+          fi
           npx commitlint --from "$BASE" --to "$HEAD" --verbose
       - if: github.event_name == 'pull_request'
         name: No merge commits
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          merges=$(git rev-list --merges "$BASE..$HEAD")
+          # In the fork, a merge of upstream's main is how it is updated; any other merge still fails.
+          if [ "$REPOSITORY" = pondersource/solid-memo ]; then
+            merges=$(git rev-list --merges --parents "$BASE..$HEAD" ^refs/remotes/upstream/main |
+              while read -r merge _ second _; do
+                git merge-base --is-ancestor "$second" refs/remotes/upstream/main || echo "$merge"
+              done)
+          else
+            merges=$(git rev-list --merges "$BASE..$HEAD")
+          fi
           if [ -n "$merges" ]; then
             echo "::error::These merge commits are not linted: $merges. Update the branch by rebasing it on main instead (git rebase origin/main)."
             exit 1
