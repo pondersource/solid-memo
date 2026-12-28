@@ -116,7 +116,7 @@ A new vocabulary term that no shape names isn't breaking
 version. A term a shape gains, even an optional one, goes in the
 shape's next version, since a published shape is never edited: a new
 format version, and so breaking. A breaking change is agreed in an issue
-first ([CONTRIBUTING.md](../CONTRIBUTING.md#open-an-issue-first)) and
+first ([UPSTREAM_CONTRIBUTING.md](../UPSTREAM_CONTRIBUTING.md#open-an-issue-first)) and
 says so in its commit, with `!` and a `BREAKING CHANGE:` footer that
 tells users what to do.
 

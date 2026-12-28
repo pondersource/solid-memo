@@ -324,7 +324,7 @@ They need checking again before anything relies on them.
   project's one cost, paid by the maintainer (#161), and how donations
   through GitHub Sponsors are used, with no say over decisions (#546).
 - SHOULD, met — who pays for reviews: volunteers, in their own time
-  ([CONTRIBUTING.md](../CONTRIBUTING.md#review)).
+  ([UPSTREAM_CONTRIBUTING.md](../UPSTREAM_CONTRIBUTING.md#review)).
 - SHOULD, met — the engagement of organizations: GOVERNANCE.md says
   none is committed.
 - SHOULD, met — a public roadmap in [ROADMAP.md](../ROADMAP.md), whose
@@ -657,7 +657,7 @@ They need checking again before anything relies on them.
 - MUST, met — MIT is approved by the OSI.
 - MUST, met — a license file, and every license's text in `LICENSES/`.
 - MUST, met — no copyright transfer and no contributor license
-  agreement ([CONTRIBUTING.md](../CONTRIBUTING.md#licensing)).
+  agreement ([UPSTREAM_CONTRIBUTING.md](../UPSTREAM_CONTRIBUTING.md#licensing)).
 - SHOULD, met — machine-readable notices in every file, by REUSE. The
   `docs` job, which `ci-ok` needs, runs `reuse lint`
   ([style.md](style.md#licenses)), which passes at `befdae42` for all

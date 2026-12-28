@@ -164,7 +164,7 @@ describe("the repository's docs", () => {
     const io = defaultIo(`${import.meta.dirname}/..`);
     expect(io.pages()).toContain("README.md");
     expect(io.index()).toContain("<srs.md>");
-    expect(io.markdown().get("AGENTS.md")).toContain("npm run check");
+    expect(io.markdown().get("APP_NOTES.md")).toContain("npm run check");
     const scripts = io.scripts();
     expect(scripts.root).toContain("dev");
     expect(scripts.workspaces["@solid-memo/web"]).toContain("preview");

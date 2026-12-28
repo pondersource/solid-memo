@@ -123,7 +123,7 @@ public channels, and the maintainer decides when they cannot agree.
   on its own and again in the merge queue, on top of `main`
   ([docs/testing.md](docs/testing.md#the-merge-queue)).
 - A pull request is reviewed by a maintainer who did not write it
-  ([CONTRIBUTING.md](CONTRIBUTING.md#review)).
+  ([UPSTREAM_CONTRIBUTING.md](UPSTREAM_CONTRIBUTING.md#review)).
 - A contribution that is declined or closed always gets a written
   reason.
 
