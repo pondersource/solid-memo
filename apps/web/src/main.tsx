@@ -87,7 +87,8 @@ render(
   >
     <QueryClientProvider client={queryClient}>
       <App
-        connectStorage={storage ? () => storage.open() : undefined}
+        // Once the click is over: the widget folds up at a click anywhere else on the page.
+        connectStorage={storage ? () => void setTimeout(() => storage.open()) : undefined}
         subscribeStorage={
           storage
             ? (listener) =>
