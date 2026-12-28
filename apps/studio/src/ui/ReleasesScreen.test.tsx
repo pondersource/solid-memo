@@ -133,6 +133,23 @@ describe("ReleasesScreen", () => {
     assign.mockRestore();
   });
 
+  it("links and opens a release at the address it was checked as, not at one of the app", () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    // As written, the page would resolve it against its own address.
+    const planted = "https:x/../../#/try?url=https://pod.example/r.ttl";
+    const parsed = "https://x/#/try?url=https://pod.example/r.ttl";
+    renderScreen({ releases: [{ url: planted, public: null }] });
+    const row = screen.getByRole("rowheader");
+    expect(within(row).getByRole("link")).toHaveAttribute("href", parsed);
+    expect(row).toHaveTextContent("On another server: x");
+    document.body.focus();
+    fireEvent.keyDown(document.body, { key: "j" });
+    document.body.focus();
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(open).toHaveBeenCalledWith(parsed, "_blank", "noopener,noreferrer");
+    open.mockRestore();
+  });
+
   it("names the host of a release on another origin, which its name alone does not", () => {
     const planted = "https://other.example:8443/capitals/v2.ttl";
     renderScreen({
@@ -299,6 +316,16 @@ describe("ReleasesScreen", () => {
     expect(screen.getByText("No release matches “rivers”.")).toBeInTheDocument();
   });
 
+  it("filters a release by the start of its name and address alone", () => {
+    const long = `https://pod.example/public/${"é".repeat(16_000)}-tail.ttl`;
+    renderScreen({ releases: [{ url: long, public: false }] });
+    const filter = screen.getByRole("searchbox", { name: "Filter by name or address" });
+    fireEvent.input(filter, { target: { value: `public/${"E".repeat(100)}` } });
+    expect(screen.getAllByRole("rowheader")).toHaveLength(1);
+    fireEvent.input(filter, { target: { value: "-tail" } });
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
   it("says a release on another server was not checked, and offers no way to make it public", () => {
     const other = "https://other.example/releases/solid/v1.ttl";
     renderScreen({ releases: [{ url: other, public: null }] });
@@ -331,10 +358,9 @@ describe("ReleasesScreen", () => {
 
   it("says why the catalog may not be written", () => {
     renderScreen({ hold: "setAside" });
-    expect(screen.getByRole("link", { name: "Repair it on the health screen." })).toHaveAttribute(
-      "href",
-      "#/health",
-    );
+    expect(
+      screen.getByRole("link", { name: "See what does not conform on the health screen." }),
+    ).toHaveAttribute("href", "#/health");
     expect(
       screen.getByRole("button", { name: "Start the next version of solid, version 2" }),
     ).toBeDisabled();

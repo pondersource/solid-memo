@@ -3,8 +3,18 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, type Locator } from "@playwright/test";
-import { escapeRegExp } from "../harness/strings.ts";
+import { escapeRegExp, type Locale } from "../harness/strings.ts";
 import type { App } from "./App.ts";
+
+/** Each of the app's languages by its name in itself, as its language lists name it. */
+export const APP_LANGUAGES: Record<Locale, string> = {
+  en: "English",
+  sv: "Svenska",
+  ko: "한국어",
+  de: "Deutsch",
+  es: "Español",
+  fr: "Français",
+};
 
 /** A language's name as the app shows it in its current locale ("English", "svenska"). */
 export function languageName(app: App, tag: string): string {
@@ -27,7 +37,13 @@ export async function chooseLanguage(app: App, picker: Locator, tag: string): Pr
   if ((await said.textContent())?.trim() === chosen) return;
   await picker.click();
   const panel = app.page.locator(`#${id}-panel`);
-  await panel.getByRole("radio", { name: new RegExp(`^${escapeRegExp(name)}\\b`) }).check();
+  // "English — English (en)": the name, then the tag, which tells a language from its regions'.
+  // Not \b after the name, which only Latin letters end a word for.
+  const option = new RegExp(
+    `^${escapeRegExp(name)}(?![\\p{L}\\p{N}]).*\\(${escapeRegExp(tag)}\\)$`,
+    "u",
+  );
+  await panel.getByRole("radio", { name: option }).check();
   await panel.getByRole("button", { name: app.t("language.done"), exact: true }).click();
   await expect(said).toHaveText(chosen);
 }

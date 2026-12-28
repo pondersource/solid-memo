@@ -177,7 +177,9 @@
         "course": "Course",
         "invalid": "Invalid data",
         "unreadable": "Unreadable",
-        "from": "From {host}"
+        "from": "From {host}",
+        "paused": "Paused",
+        "pausedUntil": "Paused until {day}"
       },
       "healthOf": "in {deck}"
     },
@@ -252,7 +254,7 @@
         "other": "Deleted {count} decks."
       },
       "export": "Export",
-      "moveSetAside": "The arrangement of these decks has invalid data, so decks cannot be moved into groups until it is repaired.",
+      "moveSetAside": "The arrangement of these decks has invalid data, so decks cannot be moved into groups until it is fixed.",
       "groups": {
         "edit": "Edit",
         "editCards": "Edit the selected cards",
@@ -383,8 +385,7 @@
         "chapter": "Delete the chapter",
         "step": "Delete the step",
         "card": "Delete the card"
-      },
-      "removeData": "Remove it from your pod"
+      }
     },
     "schedule": {
       "loading": "Loading the schedule…",
@@ -467,6 +468,10 @@
       "noAnswers": "No answers are logged yet.",
       "leechHint": "A leech is a card forgotten {count} times or more. It keeps costing reviews: rewrite it, split it or retire it.",
       "noLeeches": "No leeches.",
+      "moreLeeches": {
+        "one": "And {count} more leech, not listed here.",
+        "other": "And {count} more leeches, not listed here."
+      },
       "leechLapses": {
         "one": "forgotten {count} time",
         "other": "forgotten {count} times"
@@ -539,6 +544,18 @@
         "distractorNote": "Note of a wrong option"
       },
       "removed": "(removed)",
+      "moreCards": {
+        "one": "{count} more card changes.",
+        "other": "{count} more cards change."
+      },
+      "moreChanges": {
+        "one": "{count} more change in this card.",
+        "other": "{count} more changes in this card."
+      },
+      "moreSkipped": {
+        "one": "{count} more card is left as it is.",
+        "other": "{count} more cards are left as they are."
+      },
       "confirmReplace": {
         "one": "Replace in {count} card",
         "other": "Replace in {count} cards"
@@ -701,13 +718,11 @@
       "allWell": "Nothing is wrong with this deck.",
       "dataHeading": "Data check",
       "dataHint": "The deck's entry in the catalog and its documents, checked against Solid Memo's shapes.",
-      "held": "Nothing in this deck can be changed until the data is repaired, so the problems below are named, not linked to their forms. Repair what can be repaired here, and remove what no repair covers.",
+      "held": "Nothing in this deck can be changed until its data is fixed, so the problems below are named, not linked to their forms.",
       "instanceDataHint": "The instance's documents, checked against Solid Memo's shapes. Documents unchanged since they last passed are not checked again.",
       "deckEntry": "The deck's entry",
       "deckDistribution": "The deck's distribution",
       "inDeck": "in {deck}",
-      "remove": "Remove {subject}",
-      "removeHint": "No repair covers this: fix it in the document, or remove it.",
       "decksHeading": "Decks",
       "decksHint": "Each deck is checked once it is on the screen.",
       "languagesHeading": "Languages",
@@ -751,6 +766,10 @@
         },
         "healthy": "No problems",
         "failed": "Not checked"
+      },
+      "moreCards": {
+        "one": "and {count} more card",
+        "other": "and {count} more cards"
       }
     },
     "library": {
@@ -877,12 +896,11 @@
     "readOnly": {
       "checking": "This instance's data is being checked. Nothing can be changed until the check is done.",
       "unchecked": "This instance's data could not be checked, so nothing can be changed until it can. To change it unchecked, choose “Warn only” in Solid Memo's preferences.",
-      "blocked": "This instance has invalid data, and your preferences keep it closed until it is repaired, so nothing can be changed here. {repair}",
-      "deck": "This deck has invalid data, so it is set aside: it is shown here, but nothing in it can be changed until it is repaired. {repair}",
-      "decks": "Decks with invalid data are set aside: they cannot be selected or changed until they are repaired. {repair}",
-      "catalogue": "The instance's catalog or one of its groups has invalid data, so it is set aside: nothing can be added to it or changed in it until it is repaired. {repair}",
-      "repair": "Repair it on the health screen.",
-      "repairDecks": "Repair them on the health screen."
+      "blocked": "This instance has invalid data, and your preferences keep it closed until it is fixed outside Solid Memo, so nothing can be changed here. {health}",
+      "deck": "This deck has invalid data, so it is set aside: it is shown here, but nothing in it can be changed until it is fixed outside Solid Memo. {health}",
+      "decks": "Decks with invalid data are set aside: they cannot be selected or changed until they are fixed outside Solid Memo. {health}",
+      "catalogue": "The instance's catalog or one of its groups has invalid data, so it is set aside: nothing can be added to it or changed in it until it is fixed outside Solid Memo. {health}",
+      "health": "See what does not conform on the health screen."
     },
     "drafts": {
       "crumb": "Drafts",
@@ -972,6 +990,14 @@
         "one": "{count} step",
         "other": "{count} steps"
       },
+      "moreSteps": {
+        "one": "{count} more step",
+        "other": "{count} more steps"
+      },
+      "moreQuestions": {
+        "one": "{count} more question",
+        "other": "{count} more questions"
+      },
       "actions": "Actions for {name}",
       "moveTo": "Move to chapter",
       "inChapter": "in {chapter}",
@@ -1010,6 +1036,16 @@
       "retired": "Retired",
       "place": "Asked",
       "nowhere": "Nowhere yet",
+      "chapter": "Chapter",
+      "elsewhere": "Not in this chapter",
+      "moreChapters": {
+        "one": "Show {count} more chapter",
+        "other": "Show {count} more chapters"
+      },
+      "moreSteps": {
+        "one": "Show {count} more step",
+        "other": "Show {count} more steps"
+      },
       "atStep": "{chapter}, step {step}",
       "atReview": "{chapter}, final review",
       "preview": "As the course asks it",
@@ -1075,6 +1111,10 @@
       "notAskedThere": "This id does not sort there, so the question would not be asked where “Ask it” says: write one that does.",
       "retire": "Retire",
       "restore": "Restore",
+      "showMore": {
+        "one": "Show {count} more",
+        "other": "Show {count} more"
+      },
       "delete": "Delete",
       "published": "An earlier release published this, so a learner's progress may name it: it can be retired, never deleted.",
       "life": {
@@ -1118,6 +1158,10 @@
       },
       "errors": "Errors",
       "warnings": "Warnings",
+      "more": {
+        "one": "And {count} more problem, not listed here.",
+        "other": "And {count} more problems, not listed here."
+      },
       "shapesHeading": "Shapes",
       "shapesHint": "The shapes, and the DCAT-AP and SKOS profiles, check the release as published data. They take a while on a large draft, so they run only when asked.",
       "shapesRun": "Check against the shapes",
@@ -1227,6 +1271,10 @@
       "textFormatMisplaced": "States a text format, which only a card, a step or a chapter does.",
       "textFormatUnknown": "States a text format this app does not know, {format}: its text shows as plain text.",
       "markdown": "{field}, {language}: {finding}",
+      "markdownMore": {
+        "one": "{count} more Markdown problem, not listed: fix those listed, then check again.",
+        "other": "{count} more Markdown problems, not listed: fix those listed, then check again."
+      },
       "theoryEmptyChunk": "{field}, {language}: a thematic break first, last or right after another makes an empty part, which the app drops. A step's theory is shown a part at a time, split at its thematic breaks: put text between each two.",
       "theoryChunks": "{field}: in {counts}. A step's theory is in as many parts in each language, so a learner who switches language keeps their place.",
       "theoryChunkCount": {
@@ -1238,6 +1286,7 @@
       "missingTheme": "Themes: {theme} is missing.",
       "missingContact": "Contact: the library's, {contact}, is not stated. A release for the library names it, not an email.",
       "emailNamed": "Names an email: a release for the library names no one's email, only the library's contact.",
+      "contactAmbiguous": "Contact: names more than one contact, or a contact with more than one web page, so learners get none to report a mistake to. Enter the contact again to keep one.",
       "required": "{field}: not stated yet.",
       "previousUnread": "The release it follows, {previous}, could not be read, so nothing is checked against it. Check again later.",
       "libraryUnread": "The library's index could not be read, so the draft's place in the library is not checked. Check again later.",
@@ -1377,6 +1426,14 @@
       "authorsHint": "The people who compiled the release, kept in the release itself.",
       "noAuthors": "No authors yet.",
       "otherAuthors": "Also named, by address only, and kept as they are: {authors}",
+      "authorsMore": {
+        "one": "And {count} more author the release states, not listed here; it stays in the release.",
+        "other": "And {count} more authors the release states, not listed here; they stay in the release."
+      },
+      "otherAuthorsMore": {
+        "one": "And {count} more named by address only, not listed here; it stays in the release.",
+        "other": "And {count} more named by address only, not listed here; they stay in the release."
+      },
       "authorName": "Name",
       "authorEmail": "Email (optional)",
       "saveAuthor": "Save",
@@ -1402,6 +1459,10 @@
       "used": "This version's making used it",
       "usedEarlier": "An earlier version's making used it.",
       "sourceMoreCreators": "Its other creators, kept as they are: {names}.",
+      "sourceCreatorsMore": {
+        "one": "{names} and {count} more",
+        "other": "{names} and {count} more"
+      },
       "sourceOthers": {
         "one": "{count} more statement of it is kept as it is.",
         "other": "{count} more statements of it are kept as they are."
@@ -1470,6 +1531,8 @@
       "releasedAt": "This draft was released at {url}.",
       "askingPublic": "Asking whether anyone can read it…",
       "public": "Anyone with its address can read it.",
+      "copyTryLink": "Copy a link to try it",
+      "tryLinkHint": "Anyone can open it in Solid Memo, without an account, and add it.",
       "private": "Only you can read it: your Pod did not make it public. Try again, or make it readable by everyone with your Pod provider's tools.",
       "makePublic": "Make it public",
       "makePublicConfirm": "Anyone with its address will be able to read {release}. The Studio can't make it private again.",
@@ -1481,10 +1544,10 @@
       "downloaded": "Saved {file}, as the release at {url}.",
       "stepsIntro": "To propose it for the library, in a copy of the Solid Memo repository:",
       "stepCopy": "Put the file in decks/ as {file}.",
-      "stepLibrary": "Format it, and list it in the library's index:",
+      "stepLibrary": "Format it, and check the library with it:",
       "stepCheck": "Check it against the library's rules:",
       "stepAll": "Run every check:",
-      "stepPullRequest": "Open a pull request with the new file and the index.",
+      "stepPullRequest": "Open a pull request with the new file.",
       "libraryCheck": "Check the draft for the library first"
     },
     "releases": {
@@ -1562,7 +1625,7 @@
         "one": "{count} edge to a vocabulary term is drawn only for the node selected or pointed at.",
         "other": "{count} edges to vocabulary terms are drawn only for the node selected or pointed at."
       },
-      "tooLarge": "This would draw {nodes} nodes and {edges} edges, more than the page draws smoothly. Hide some with the filters, show it as a table, or draw it anyway.",
+      "tooLarge": "The graph has {nodes} nodes and {edges} edges, too many for the page to lay out and draw smoothly, even with the filters hiding some. Show it as a table, or draw it anyway.",
       "drawAnyway": "Draw anyway",
       "placing": "Placing the nodes",
       "prompt": "Point at a node, or use the arrow keys, to see what it is; Enter or a click opens it, and a click on the background lets go of it. +, − and 0 zoom in, out and to the whole graph, and dragging moves it.",
@@ -1588,6 +1651,10 @@
         "kind": "Kind",
         "document": "Defined in",
         "types": "Types",
+        "moreTypes": {
+          "one": "and {count} more",
+          "other": "and {count} more"
+        },
         "pages": "Pages of nodes"
       },
       "edges": {
@@ -1614,10 +1681,6 @@
         "showAll": {
           "one": "Show the {count} link",
           "other": "Show all {count} links"
-        },
-        "showAllTypes": {
-          "one": "Show the {count} type",
-          "other": "Show all {count} types"
         },
         "showAllValues": {
           "one": "Show the {count} value",

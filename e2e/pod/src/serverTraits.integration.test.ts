@@ -27,8 +27,8 @@ const CSS: Traits = {
   sparqlUpdate: true,
   n3: true,
 };
-/** node-solid-server gives no ETag on a read, so no edit can be conditional; 5.8.8 and 6.0.0 enforce If-None-Match: *. */
-const NSS: Traits = {
+/** node-solid-server 5.8.8 gives no ETag on a read, so no edit can be conditional; it enforces If-None-Match: *. */
+const NSS_5: Traits = {
   etag: false,
   etagEveryEdit: false,
   edits: false,
@@ -37,11 +37,14 @@ const NSS: Traits = {
   n3: true,
 };
 
+/** node-solid-server gives strong ETags and enforces If-Match from 6.1.0; 6.0.0 did as 5.8.8 does. */
+const NSS_6: Traits = { ...NSS_5, etag: true, etagEveryEdit: true, edits: true };
+
 const PINNED: Record<string, Traits> = {
   "css-7": CSS,
   "css-6": { ...CSS, etagEveryEdit: false },
-  "nss-6": NSS,
-  "nss-5": NSS,
+  "nss-6": NSS_6,
+  "nss-5": NSS_5,
   // css-7 with Access Control Policies.
   "css-acp": CSS,
 };

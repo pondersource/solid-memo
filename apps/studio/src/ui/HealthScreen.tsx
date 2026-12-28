@@ -14,89 +14,94 @@ import {
   type DeckHealth,
 } from "@solid-memo/domain/deckHealth";
 import type { Instance } from "@solid-memo/domain/instance";
-import type { RepairPlan, Unrepairable } from "@solid-memo/domain/repair";
 import type { ValidationReport, Violation } from "@solid-memo/domain/validation";
 import { cardName } from "@solid-memo/ui/DataText";
-import { ErrorMessage } from "@solid-memo/ui/ErrorMessage";
 import { ExternalLink } from "@solid-memo/ui/ExternalLink";
 import { useCardText } from "@solid-memo/ui/cardLanguage";
-import { useI18n, type CardReader, type ErrorText, type I18n } from "@solid-memo/ui/i18n";
+import { useI18n, type CardReader, type I18n } from "@solid-memo/ui/i18n";
 import { problemText, type MarkdownProblem } from "@solid-memo/ui/MarkdownEditing";
 import { ReaderText } from "@solid-memo/ui/ReaderText";
-import { repairLabels } from "@solid-memo/ui/RepairContainer";
 import {
   summaryClass,
   summaryOf,
   unreadableReason,
   ViolationMessage,
 } from "@solid-memo/ui/ValidationScreen";
+import { PROBLEM_LIMIT } from "./ProblemList";
+import { bounded } from "./ReleaseLists";
 import { useScreenCommands } from "./shell/useScreenCommands";
 
-/** What can be repaired of what a check found, and the actions that repair it. */
-export interface RepairActions {
-  plan: RepairPlan;
-  busy: boolean;
-  onRepair: () => void;
-  onRemove: (problem: Unrepairable) => void;
-  error: ErrorText | null;
-}
+/** At most how many cards of a group that say the same the deck's health names; past it, it says how many more. */
+export const DUPLICATE_CARD_LIMIT = 10;
 
-/** A subject of a check, and the predicate a result names, as a link to where it is fixed (or to the subject itself). */
-type SubjectLink = (subjectUrl: string, path?: string) => ComponentChildren;
+/** A subject of a check, the document it was found in, and the predicate a result names, as a link to where it is fixed (or to the subject itself). */
+type SubjectLink = (subjectUrl: string, documentUrl: string, path?: string) => ComponentChildren;
 
 /**
  * What a check of the instance's documents found (`report`): its
  * summary, then each result, a violation or a warning, its subject as
- * `link` names it, and each document it could not read, then what
- * Solid Memo can repair (one button for all), and the subjects no
- * repair covers, each to remove once the user confirms (the container
- * asks).
+ * `link` names it, and each document it could not read. Solid Memo
+ * leaves what does not conform as it is: it is fixed outside the app,
+ * and the section says so. A check can find any number of problems, so
+ * each list shows the first DATA_CHECK_LIMIT and says how many more
+ * there are.
  */
 function DataCheckSection({
   report,
   hint,
   link,
-  repairs,
 }: {
   report: ValidationReport;
   hint: string;
   link: SubjectLink;
-  repairs: RepairActions;
 }) {
   const { t, severityLabel } = useI18n();
-  const labels = repairLabels(t);
-  const results = report.documents.flatMap((document) =>
-    document.subjects.flatMap((subject) =>
-      subject.status === "checked" || subject.status === "profiled"
-        ? subject.violations
-            .filter((v) => v.severity !== "info")
-            .map((violation) => ({ subject: subject.url, violation }))
-        : [],
-    ),
+  const { results, unreadable } = useMemo(
+    () => ({
+      results: bounded(
+        report.documents.flatMap((document) =>
+          document.subjects.flatMap((subject) =>
+            subject.status === "checked" || subject.status === "profiled"
+              ? subject.violations
+                  .filter((v) => v.severity !== "info")
+                  .map((violation) => ({ subject: subject.url, document: document.url, violation }))
+              : [],
+          ),
+        ),
+        DATA_CHECK_LIMIT,
+      ),
+      // A document the check could not read: what it holds is not known, so it is named on its own.
+      unreadable: bounded(
+        report.documents.flatMap((document) =>
+          document.status === "unreadable" ? [document] : [],
+        ),
+        DATA_CHECK_LIMIT,
+      ),
+    }),
+    [report],
   );
-  // A document the check could not read: what it holds is not known, so it is named on its own.
-  const unreadable = report.documents.flatMap((document) =>
-    document.status === "unreadable" ? [document] : [],
-  );
-  const { plan, busy } = repairs;
   return (
     <section aria-labelledby="health-data">
       <h3 id="health-data">{t("studio.health.dataHeading")}</h3>
       <p class="hint">{hint}</p>
-      <p class={summaryClass(report)}>{summaryOf(report, t)}</p>
-      {results.length > 0 && (
+      <p class={summaryClass(report)}>
+        {summaryOf(report, t)}
+        {!report.conforms && ` ${t("dataCheckNotice.leftAsItIs")}`}
+      </p>
+      {results.shown.length > 0 && (
         <ul class="studio-health-list">
-          {results.map(({ subject, violation }, index) => (
+          {results.shown.map(({ subject, document, violation }, index) => (
             <li key={index}>
-              {link(subject, violation.path)}:{" "}
+              {link(subject, document, violation.path)}:{" "}
               <Result violation={violation} severity={severityLabel(violation.severity)} />
             </li>
           ))}
         </ul>
       )}
-      {unreadable.length > 0 && (
+      <MoreProblems message="dataCheckLists.moreResults" count={results.more} />
+      {unreadable.shown.length > 0 && (
         <ul class="studio-health-list">
-          {unreadable.map((document) => (
+          {unreadable.shown.map((document) => (
             <li key={document.url}>
               <ExternalLink url={document.url} />:{" "}
               {t("validation.unreadable", { reason: unreadableReason(document.reason) })}
@@ -104,46 +109,30 @@ function DataCheckSection({
           ))}
         </ul>
       )}
-      {plan.repairs.length > 0 && (
-        <>
-          <p>{t("repair.canRepair")}</p>
-          <ul>
-            {plan.repairs.map((repair) => (
-              <li key={`${repair.kind} ${repair.subjectUrl}`}>
-                {labels[repair.kind]}: {link(repair.subjectUrl)}
-              </li>
-            ))}
-          </ul>
-          <button class="primary" onClick={repairs.onRepair} disabled={busy}>
-            {busy
-              ? t("repair.repairing")
-              : t("repair.repairButton", { count: plan.repairs.length })}
-          </button>
-        </>
-      )}
-      {plan.unrepairable.length > 0 && (
-        <>
-          <p>{t("studio.health.removeHint")}</p>
-          <ul>
-            {plan.unrepairable.map((problem) => (
-              <li key={problem.subjectUrl}>
-                {link(problem.subjectUrl)}{" "}
-                <button
-                  class="danger"
-                  aria-label={t("studio.health.remove", { subject: problem.subjectUrl })}
-                  onClick={() => repairs.onRemove(problem)}
-                  disabled={busy}
-                >
-                  {t("repair.removeButton")}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <ErrorMessage error={repairs.error} />
+      <MoreProblems message="dataCheckLists.moreDocuments" count={unreadable.more} />
     </section>
   );
+}
+
+/** How many of a data check's lists DataCheckSection draws at most. */
+const DATA_CHECK_LIMIT = 50;
+
+/** How many more of a data check's list there are than DataCheckSection draws, if any. */
+function MoreProblems({
+  message,
+  count,
+}: {
+  message: "dataCheckLists.moreResults" | "dataCheckLists.moreDocuments";
+  count: number;
+}) {
+  const { t } = useI18n();
+  return count > 0 ? <p class="hint">{t(message, { count })}</p> : null;
+}
+
+/** How many more of a list there are than the screen lists, if any. */
+function More({ count }: { count: number }) {
+  const { t } = useI18n();
+  return count > 0 ? <p class="hint">{t("studio.check.more", { count })}</p> : null;
 }
 
 /** One result of a check: its message, a warning saying so. */
@@ -229,11 +218,14 @@ function Part({
  * linking to the field of the card inspector it is about, the deck's
  * entry and its distribution to its about screen), the sides that state no language, the
  * cards that say the same, and the text in Markdown that would not show
- * as meant, each linking to its field (`spotHref`). "Check again" reads
- * it all afresh. While the deck is held (`held`: set aside, or the whole
- * instance blocked), its forms change nothing, so the places are named,
- * not linked, and a line says so: the repairs and removals here are the
- * way out.
+ * as meant, each linking to its field (`spotHref`); a deck can have any
+ * number of these, so each list shows at most PROBLEM_LIMIT (a group
+ * DUPLICATE_CARD_LIMIT of its cards) and says how many more there are;
+ * the summary and the line on unstated sides count them all. "Check
+ * again" reads it all afresh. While the deck is held (`held`: set
+ * aside, or the whole instance blocked), its forms change nothing, so
+ * the places are named, not linked, and a line says so: its data is
+ * fixed outside the app.
  */
 export function DeckHealthScreen({
   deck,
@@ -241,7 +233,6 @@ export function DeckHealthScreen({
   cards,
   checking,
   onCheck,
-  repairs,
   spotHref,
   aboutHref,
   held = false,
@@ -252,11 +243,10 @@ export function DeckHealthScreen({
   cards: readonly Card[];
   checking: boolean;
   onCheck: () => void;
-  repairs: RepairActions;
   spotHref: (spot: CardSpot) => string;
   /** What the deck says of itself, where its entry and its languages are set. */
   aboutHref: string;
-  /** Nothing in the deck can be changed until its data is repaired (useDataCheck). */
+  /** Nothing in the deck can be changed until its data is fixed (useDataCheck). */
   held?: boolean;
 }) {
   const { t, tx } = useI18n();
@@ -265,7 +255,7 @@ export function DeckHealthScreen({
   const about = (text: string) => (held ? text : <a href={aboutHref}>{text}</a>);
   const toSpot = held ? null : spotHref;
   const spotOf = useMemo(() => cardSpotsOf(deck, cards), [deck, cards]);
-  const link: SubjectLink = (subjectUrl, path) => {
+  const link: SubjectLink = (subjectUrl, _documentUrl, path) => {
     if (subjectUrl === deck.url) return about(t("studio.health.deckEntry"));
     if (subjectUrl === distributionUrlOf(deck.url))
       return about(t("studio.health.deckDistribution"));
@@ -277,6 +267,9 @@ export function DeckHealthScreen({
     );
   };
   const unstated = health.unstated;
+  const unstatedShown = bounded(unstated ?? [], PROBLEM_LIMIT);
+  const duplicates = bounded(health.duplicates, PROBLEM_LIMIT);
+  const markdown = bounded(health.markdown, PROBLEM_LIMIT);
   return (
     <section>
       <header>
@@ -294,12 +287,7 @@ export function DeckHealthScreen({
             : t("studio.health.summary", { count })}
       </p>
       {held && <p class="warning">{t("studio.health.held")}</p>}
-      <DataCheckSection
-        report={health.report}
-        hint={t("studio.health.dataHint")}
-        link={link}
-        repairs={repairs}
-      />
+      <DataCheckSection report={health.report} hint={t("studio.health.dataHint")} link={link} />
       <Part
         id="health-languages"
         heading={t("studio.health.languagesHeading")}
@@ -316,12 +304,13 @@ export function DeckHealthScreen({
           {!held && <a href={aboutHref}>{t("studio.health.unstatedLink")}</a>}
         </p>
         <ul class="studio-health-list">
-          {unstated?.map((spot, index) => (
+          {unstatedShown.shown.map((spot, index) => (
             <li key={index}>
               <SpotLink spot={spot} spotHref={toSpot} />
             </li>
           ))}
         </ul>
+        <More count={unstatedShown.more} />
       </Part>
       <Part
         id="health-duplicates"
@@ -330,18 +319,11 @@ export function DeckHealthScreen({
       >
         <p class="hint">{t("studio.health.duplicatesHint")}</p>
         <ul class="studio-health-list">
-          {health.duplicates.map((group) => (
-            <li key={group[0]!.id}>
-              {t("studio.health.duplicateGroup", { count: group.length })}{" "}
-              {group.map((card, index) => (
-                <span key={card.id}>
-                  {index > 0 && ", "}
-                  <SpotLink spot={{ card, place: { tab: "content" } }} spotHref={toSpot} />
-                </span>
-              ))}
-            </li>
+          {duplicates.shown.map((group) => (
+            <DuplicateGroup key={group[0]!.id} group={group} spotHref={toSpot} />
           ))}
         </ul>
+        <More count={duplicates.more} />
       </Part>
       <Part
         id="health-markdown"
@@ -350,15 +332,40 @@ export function DeckHealthScreen({
       >
         <p class="hint">{t("studio.health.markdownHint")}</p>
         <ul class="studio-health-list">
-          {health.markdown.map((problem, index) => (
+          {markdown.shown.map((problem, index) => (
             <li key={index}>
               <SpotLink spot={problem} spotHref={toSpot} language={problem.language} />:{" "}
               {problemText(problem.finding, t)}
             </li>
           ))}
         </ul>
+        <More count={markdown.more + health.markdownMore} />
       </Part>
     </section>
+  );
+}
+
+/** A group of cards that say the same, counting them all, naming the first DUPLICATE_CARD_LIMIT. */
+function DuplicateGroup({
+  group,
+  spotHref,
+}: {
+  group: readonly Card[];
+  spotHref: ((spot: CardSpot) => string) | null;
+}) {
+  const { t } = useI18n();
+  const { shown, more } = bounded(group, DUPLICATE_CARD_LIMIT);
+  return (
+    <li>
+      {t("studio.health.duplicateGroup", { count: group.length })}{" "}
+      {shown.map((card, index) => (
+        <span key={card.id}>
+          {index > 0 && ", "}
+          <SpotLink spot={{ card, place: { tab: "content" } }} spotHref={spotHref} />
+        </span>
+      ))}
+      {more > 0 && ` ${t("studio.health.moreCards", { count: more })}`}
+    </li>
   );
 }
 
@@ -374,7 +381,6 @@ export function InstanceHealthScreen({
   decks,
   checking,
   onCheck,
-  repairs,
   deckHref,
   badge,
 }: {
@@ -383,15 +389,14 @@ export function InstanceHealthScreen({
   decks: readonly Deck[];
   checking: boolean;
   onCheck: () => void;
-  repairs: RepairActions;
   deckHref: (deck: Deck) => string;
   badge: (deck: Deck) => ComponentChildren;
 }) {
   const { t, readerText } = useI18n();
   useCheckAgain(checking, onCheck);
-  const deckOf = useMemo(() => deckOfSubjectsIn(decks), [decks]);
-  const link: SubjectLink = (subjectUrl) => {
-    const deck = deckOf(subjectUrl);
+  const deckOf = useMemo(() => deckOfSubjectsIn(instance.url, decks), [instance.url, decks]);
+  const link: SubjectLink = (subjectUrl, documentUrl) => {
+    const deck = deckOf(subjectUrl, documentUrl);
     return deck === undefined ? (
       <ExternalLink url={subjectUrl} />
     ) : (
@@ -409,12 +414,7 @@ export function InstanceHealthScreen({
           {checking ? t("studio.health.checking") : t("studio.health.checkAgain")}
         </button>
       </header>
-      <DataCheckSection
-        report={report}
-        hint={t("studio.health.instanceDataHint")}
-        link={link}
-        repairs={repairs}
-      />
+      <DataCheckSection report={report} hint={t("studio.health.instanceDataHint")} link={link} />
       <section aria-labelledby="health-decks">
         <h3 id="health-decks">{t("studio.health.decksHeading")}</h3>
         <p class="hint">{t("studio.health.decksHint")}</p>

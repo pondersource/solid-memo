@@ -345,6 +345,30 @@ test("a learner's full journey @library", async ({ app, account, runId }) => {
     { screen: "card-editor" },
   );
 
+  let libraryCards = 0;
+  await app.step(
+    "15c · Browse a library deck's cards before importing it, a page on and back",
+    async () => {
+      await app.chrome.breadcrumb("breadcrumbs.decks");
+      await app.library.open();
+      await app.library.openDeck(BRIGHTEST_STARS.en);
+      libraryCards = await app.libraryBrowser.open(BRIGHTEST_STARS.en);
+      await app.libraryBrowser.turnPage("next", 2, libraryCards);
+      await app.libraryBrowser.turnPage("previous", 1, libraryCards);
+    },
+    { screen: "library-browser" },
+  );
+
+  await app.step(
+    "15d · Open a card of it: both sides, read-only, then back to the cards",
+    async () => {
+      await app.libraryBrowser.openFirstCard(BRIGHTEST_STARS.en);
+      await app.libraryBrowser.backToCards(libraryCards);
+      await app.libraryBrowser.openFirstCard(BRIGHTEST_STARS.en);
+    },
+    { screen: "library-card" },
+  );
+
   await app.step(
     "16 · Preview a library deck and answer 2 cards, then back to the library",
     async () => {

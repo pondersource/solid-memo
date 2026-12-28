@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { applySm2, INITIAL_SM2_STATE } from "../packages/domain/src/sm2.ts";
+import { applySm2, INITIAL_SM2_STATE } from "../packages/core/domain/src/sm2.ts";
 
 const core = "https://atomicdata.dev/properties/";
 const prefix = "solid-memo-card/v1:";

@@ -35,8 +35,9 @@ export class Library extends Screen {
   }
 
   /**
-   * From Decks, the link "Deck library" under the list: the last one, as
-   * the strip of courses has one too while every deck is a course.
+   * From Decks, the link "Deck library" above the list: the last one, as
+   * the strip of courses above the deck list has one too while every deck
+   * is a course.
    */
   async open(): Promise<void> {
     await this.intent("Open the deck library", async () => {

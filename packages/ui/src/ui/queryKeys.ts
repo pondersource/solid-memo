@@ -61,6 +61,14 @@ export const queryKeys = {
   studyQueue: (deckUrl: string | null) => [...queryKeys.allStudyQueues(), deckUrl],
   /** A deck's study counts for its deck-list row: under studyQueue, so whatever drops the queue drops them too. */
   studyCounts: (deckUrl: string | null) => [...queryKeys.studyQueue(deckUrl), "counts"],
+  /** What pausing a deck until a day (null: for a while) is likely to cost: under studyQueue, as it reads the deck's reviews. */
+  pauseOutlook: (deckUrl: string, day: string | null) => [
+    ...queryKeys.studyQueue(deckUrl),
+    "pauseOutlook",
+    day,
+  ],
+  /** What is likely left of a deck that resumed from a pause: under studyQueue, so a session's end reads it again. */
+  comeback: (deckUrl: string) => [...queryKeys.studyQueue(deckUrl), "comeback"],
 
   /** Every instance's preferences. */
   allPreferences: () => ["preferences"],
@@ -90,8 +98,16 @@ export const queryKeys = {
   /** The palettes the user designed in an instance. */
   palettes: (instanceUrl: string) => ["palettes", instanceUrl],
 
-  /** An instance's check (useDataCheck), and its decks' health under it. */
+  /** An instance's checks: the one made as it is opened, the full one, and its decks' health, each under it. */
   validation: (instanceUrl: string | null) => ["validation", instanceUrl],
+  /**
+   * The check made as an instance is opened (checkInstance, useDataCheck),
+   * which leaves out the answer log and what the digest says conformed:
+   * under validation.
+   */
+  instanceCheck: (instanceUrl: string | null) => [...queryKeys.validation(instanceUrl), "opening"],
+  /** The developer report's check of every document (validateInstance): under validation, apart from the opening check. */
+  fullValidation: (instanceUrl: string) => [...queryKeys.validation(instanceUrl), "full"],
   /** Every instance's format update plan. */
   allMigrations: () => ["migration"],
   /** An instance's format update plan: under allMigrations. */

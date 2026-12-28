@@ -32,6 +32,9 @@
     "translationUnstated": "언어를 선택하지 않은 번역",
     "remove": "{language} 텍스트 제거",
     "removeUnstated": "이 번역 제거",
+    "moreTranslations": {
+      "other": "이 밖에 언어 {count}개가 더 있어요. 여기에는 나오지 않고 그대로 유지돼요."
+    },
     "field": {
       "deckName": "덱 이름",
       "description": "설명",
@@ -99,7 +102,10 @@
     "advisory": "자세한 내용은 {link}에서 확인해 주세요.",
     "advisoryLink": "보안 권고 {id} (영어)",
     "opensInNewTab": "(새 탭에서 열림)",
-    "reportMistake": "오류 신고"
+    "reportMistake": "오류 신고",
+    "moreDecks": {
+      "other": "이 밖에 덱 {count}개가 더 있어요. 여기에는 나오지 않아요."
+    }
   },
   "footer": {
     "createdBy": "만든 사람: {author}",
@@ -299,6 +305,15 @@
     },
     "picks": {
       "other": "{count}번 선택됨"
+    },
+    "earlier": {
+      "other": "앞의 오답 선택지 {count}개는 여기에 나오지 않아요."
+    },
+    "more": {
+      "other": "이 밖에 오답 선택지 {count}개가 더 있어요. 여기에는 나오지 않아요."
+    },
+    "moreIssues": {
+      "other": "이 밖에 확인해 볼 점 {count}개가 더 있어요. 여기에는 나오지 않아요."
     }
   },
   "cardCreator": {
@@ -328,6 +343,7 @@
     "continue": "계속하기",
     "finished": "이 코스를 마쳤어요. 코스의 카드는 덱에 있으니 다른 카드처럼 학습하면 돼요. 다음에 배울 것은 덱 라이브러리에서 찾아보세요.",
     "backToDecks": "덱 목록으로 돌아가기",
+    "paused": "이 코스는 덱과 함께 일시 정지되어 있어요. 멈춘 곳에서 계속하려면 덱 목록에서 덱을 다시 시작해 주세요.",
     "chapterCompleted": "잘했어요! {chapter}을(를) 완료했어요.",
     "courseCompleted": "축하해요! 마지막 챕터였어요. 코스를 모두 마쳤어요.",
     "continueOrStop": "준비가 되면 다음 챕터를 계속하거나, 지금은 여기서 멈춰도 돼요. 진행 상황은 유지돼요. 그동안 덱 라이브러리에서 덱을 추가해 함께 학습할 수도 있어요.",
@@ -409,6 +425,9 @@
     "characterReference": "{source}에 해당하는 문자가 표시돼요. 입력한 그대로 표시하려면 \\{source}처럼 써 주세요.",
     "notOneParagraph": "이 카드의 뒷면은 질문의 선택지 중 하나예요. 다른 선택지처럼 한 문단으로 써 주세요.",
     "dashHeading": "바로 아래에 ---가 있는 줄은 제목으로 표시돼요. 가로줄을 넣으려면 --- 앞에 빈 줄을 두고, 제목으로 쓰려면 줄을 ##로 시작해 주세요.",
+    "more": {
+      "other": "그 밖에 문제가 {count}개 더 있어요."
+    },
     "noText": "Markdown으로 표시하면 보이는 텍스트가 없어요."
   },
   "multipleChoice": {
@@ -421,16 +440,34 @@
   "dataCheckNotice": {
     "region": "데이터 검사",
     "heading": "‘{name}’ 인스턴스의 일부 데이터가 Solid Memo가 기대하는 형식에 맞지 않아요.",
-    "blockInstance": "복구될 때까지 Solid Memo는 이 인스턴스를 사용하지 않아요.",
+    "blockInstance": "데이터가 고쳐질 때까지 Solid Memo는 이 인스턴스를 사용하지 않아요.",
     "restKeepsWorking": "나머지는 그대로 작동해요.",
     "setAside": {
-      "other": "{names} 덱은 복구될 때까지 제외돼요. 나머지는 그대로 작동해요."
+      "other": "{names} 덱은 데이터가 고쳐질 때까지 제외돼요. 나머지는 그대로 작동해요."
+    },
+    "setAsideMore": {
+      "other": "외 {count}개"
     },
     "keepsWorking": "Solid Memo는 이 데이터를 계속 사용해요.",
-    "arrangementSetAside": "배치가 복구될 때까지 덱 목록의 순서를 바꿀 수 없어요.",
+    "arrangementSetAside": "배치가 고쳐질 때까지 덱 목록의 순서를 바꿀 수 없어요.",
     "policyHint": "잘못된 데이터를 어떻게 처리할지는 {preferences}에서 정해요.",
     "preferences": "설정",
-    "repair": "복구"
+    "leftAsItIs": "Solid Memo는 이 데이터를 그대로 둬요. 앱 밖에서 다른 도구로 고쳐야 해요."
+  },
+  "dataCheckLists": {
+    "problems": "문제를 문서별로 보기",
+    "moreDocuments": {
+      "other": "이 밖에 문서 {count}개가 더 있어요. 여기에는 나오지 않아요."
+    },
+    "moreEntries": {
+      "other": "이 밖에 대상이나 문서 {count}개가 더 있어요. 여기에는 나오지 않아요."
+    },
+    "moreResults": {
+      "other": "이 밖에 결과 {count}건이 더 있어요. 여기에는 나오지 않아요."
+    },
+    "showMore": {
+      "other": "{count}개 더 보기"
+    }
   },
   "unclaimedDecks": {
     "region": "확인할 덱",
@@ -501,17 +538,18 @@
     "startCourseNamed": "{course} 코스 시작하기",
     "courseProgress": "완료한 챕터",
     "loading": "덱을 불러오는 중…",
-    "setAside": "제외됨: 데이터 복구가 필요해요",
+    "setAside": "제외됨: 데이터를 고쳐야 해요",
     "heading": "덱",
     "deckCount": {
       "other": "덱 {count}개"
     },
-    "empty": "아직 덱이 없어요. 아래에서 첫 덱을 만들거나 덱 라이브러리에서 가져와 주세요.",
+    "empty": "아직 덱이 없어요. 위의 덱 라이브러리에서 추가하거나 직접 만들어 보세요.",
     "createButton": "덱 만들기",
     "libraryLink": "덱 라이브러리",
+    "addDeck": "덱 추가",
     "emptyGroup": "이 그룹은 아직 비어 있어요.",
-    "readOnly": "더 새로운 버전의 Solid Memo가 이 덱들을 배치해서, 여기서는 순서를 바꿀 수 없어요. 최신 버전을 받으려면 페이지를 새로고침해 주세요.",
-    "arrangementSetAside": "이 덱들의 배치에 잘못된 데이터가 있어서, 복구될 때까지 순서를 바꿀 수 없어요.",
+    "readOnly": "더 새로운 버전의 Solid Memo가 이 덱들을 배치해서, 여기서는 순서를 바꿀 수 없어요. 대신 더 새로운 버전의 Solid Memo를 사용해 주세요.",
+    "arrangementSetAside": "이 덱들의 배치에 잘못된 데이터가 있어서, 고쳐질 때까지 순서를 바꿀 수 없어요.",
     "newGroupName": "새 그룹",
     "groupName": "그룹 이름",
     "saveName": "이름 저장",
@@ -546,7 +584,39 @@
     "continueCourse": "코스 계속하기",
     "fromHost": "{host}에서 가져옴",
     "newerRelease": "새 릴리스",
-    "fromLink": "링크로 추가"
+    "fromLink": "링크로 추가",
+    "pause": "일시 정지",
+    "resume": "다시 시작",
+    "paused": "일시 정지됨",
+    "pausedUntil": "{day}까지 일시 정지됨",
+    "courseCompleted": "코스 완료"
+  },
+  "dialog": {
+    "close": "닫기"
+  },
+  "pauseDeck": {
+    "heading": "{deck} 일시 정지",
+    "intro": "다시 시작할 때까지 이 덱의 카드는 매일의 학습과 개수에서 빠져요. 진행 상황은 그대로 남고, 카드는 아무것도 바뀌지 않아요.",
+    "until": "일시 정지 기간",
+    "untilResumed": "내가 다시 시작할 때까지",
+    "resumeOn": "정한 날짜까지:",
+    "day": "다시 시작할 날짜",
+    "dayInvalid": "오늘 이후의 날짜를 선택해 주세요.",
+    "outlookOn": "{day}에 다시 시작하면 이 덱의 약 {percent}를 여전히 기억하고 있을 거예요.",
+    "outlookAfter": "{days}일 후에도 이 덱의 약 {percent}를 여전히 기억하고 있을 거예요.",
+    "nothingStudied": "이 덱은 아직 학습한 것이 없어서 잊을 것도 없어요.",
+    "pause": "일시 정지"
+  },
+  "comeback": {
+    "label": "다시 오신 걸 환영해요",
+    "left": "{deck}에 다시 오신 걸 환영해요. 아마 약 {percent}는 아직 기억하고 있을 거예요.",
+    "waiting": {
+      "other": "복습 {count}개가 기다리고 있어요."
+    },
+    "days": {
+      "other": "하루 한도로 {count}일에 나누어 진행돼요."
+    },
+    "feelNew": "일시 정지 직전에 배운 카드는 다시 새롭게 느껴질 수 있어요. 자연스러운 일이에요."
   },
   "studyPace": {
     "startSmall": "새 카드는 모두 이후 며칠 동안 복습 카드로 다시 나와요. 그래서 지금 숫자를 크게 잡으면 나중에 복습이 쌓여요. 작게 시작해서 꾸준히 하는 편이 좋아요. 언제든 늘릴 수 있어요."
@@ -627,6 +697,39 @@
     "close": "닫기",
     "highlight": {}
   },
+  "dailyMessage": {
+    "label": "오늘의 메시지",
+    "dismiss": "오늘은 숨기기",
+    "link": {
+      "donate": "후원금 사용처 (영어)",
+      "discussions": "토론",
+      "repository": "소스 코드"
+    },
+    "message": {
+      "donate": "Solid Memo가 도움이 된다면 관리자에게 후원할 수 있어요.",
+      "discussions": "Solid Memo에 대한 아이디어가 있나요? 커뮤니티 토론에서 나눠 주세요.",
+      "star": "Solid Memo가 마음에 드나요? 소스 코드에 별을 주면 다른 사람들이 찾기 쉬워져요.",
+      "noServers": "알고 있었나요? Solid Memo에는 자체 서버가 없어요. 학습 기록은 내 Pod에, 게스트일 때는 이 브라우저에 남아요.",
+      "undo": "알고 있었나요? 학습 중에 버튼을 잘못 눌렀다면 U 키로 마지막 답을 되돌릴 수 있어요.",
+      "pause": "알고 있었나요? 덱 메뉴의 일시 정지로 여행이나 시험 기간에 덱을 잠시 쉬게 할 수 있고, 진도는 그대로 남아요.",
+      "reportMistake": "알고 있었나요? 라이브러리 카드 아래의 오류 신고를 누르면 덱과 카드가 채워진 신고서가 열려요.",
+      "courses": "알고 있었나요? 덱 라이브러리에는 덱뿐 아니라 코스도 있어요.",
+      "statistics": "알고 있었나요? 통계에서 덱별로 학습이 어떻게 되고 있는지 볼 수 있어요."
+    }
+  },
+  "cramSuggestion": {
+    "label": "집중 연습할 카드",
+    "dismiss": "오늘은 숨기기",
+    "text": {
+      "other": "자주 잊는 카드가 {count}장 있어요."
+    },
+    "hint": "지금 원하는 만큼 연습해 보세요. 집중 연습은 카드의 다음 복습 날짜에 영향을 주지 않아요.",
+    "link": "자주 잊는 카드 집중 연습하기",
+    "doneLabel": "집중 연습 완료",
+    "done": "집중 연습을 마쳤어요!",
+    "doneText": "자주 잊는 카드를 모두 연습했어요. 잘했어요! 복습 날짜는 그대로예요.",
+    "again": "다시 연습하기"
+  },
   "deckPreferences": {
     "loading": "설정을 불러오는 중…",
     "heading": "덱 설정: {deck}",
@@ -693,6 +796,11 @@
       "stopped": "{host}의 그림이 다시 숨겨졌습니다."
     }
   },
+  "authorNames": {
+    "more": {
+      "other": "외 {count}명"
+    }
+  },
   "deckProvenance": {
     "by": "저자: {authors}",
     "updated": "{date} 업데이트"
@@ -703,13 +811,14 @@
     "studyLabel": "‘{deck}’ 덱 학습",
     "studyButton": "학습"
   },
-  "instanceBar": {
+  "masthead": {
+    "label": "인스턴스",
     "statistics": "통계",
+    "studio": "스튜디오",
+    "menu": "메뉴",
     "preferences": "설정",
-    "switch": "인스턴스 전환",
-    "inBrowser": "이 브라우저에 저장됨",
     "openInPod": "내 Pod에서 열기",
-    "label": "인스턴스"
+    "switch": "인스턴스 전환"
   },
   "instanceCreator": {
     "heading": "새 Solid Memo 인스턴스",
@@ -741,7 +850,9 @@
     "deleted": "‘{name}’ 인스턴스를 삭제했어요.",
     "removed": "‘{name}’ 인스턴스를 목록에서 제거했어요.",
     "outsidePod": "Pod 밖에 있어서 Solid Memo가 삭제할 수 없어요.",
-    "listFull": "Solid Memo는 인스턴스를 최대 {limit}개까지 표시하므로 일부가 여기에 없을 수 있어요."
+    "listFull": "Solid Memo는 인스턴스를 최대 {limit}개까지 표시하므로 일부가 여기에 없을 수 있어요.",
+    "inBrowser": "이 브라우저에 저장됨",
+    "openInPod": "내 Pod에서 열기"
   },
   "keptFolder": {
     "text": "Solid Memo가 자체 데이터는 삭제했지만 {link}은(는) 남겨 두었어요. 다른 앱이 그 안에 파일을 넣었기 때문이에요.",
@@ -895,6 +1006,9 @@
     "sourceCount": {
       "other": "출처 {count}개"
     },
+    "sourcesMore": {
+      "other": "이 밖에 출처 {count}개가 더 있어요. 여기에는 나오지 않아요."
+    },
     "import": "이 덱 가져오기",
     "importing": "가져오는 중…",
     "preview": "미리보기",
@@ -1001,6 +1115,12 @@
     },
     "removedCards": "업데이트로 삭제되는 카드",
     "retiredCards": "업데이트로 사용 중지되는 카드",
+    "moreCards": {
+      "other": "이 밖에 카드 {count}장이 더 있어요. 여기에는 나오지 않아요."
+    },
+    "moreNotes": {
+      "other": "이 밖에 릴리스 {count}개의 노트가 더 있어요. 여기에는 나오지 않아요."
+    },
     "releaseNote": "릴리스 {version}: {notes}",
     "update": "릴리스 {version}(으)로 업데이트",
     "updating": "업데이트하는 중…"
@@ -1008,32 +1128,18 @@
   "migrationNotice": {
     "region": "형식 업데이트",
     "heading": "데이터 형식을 업데이트해야 해요.",
-    "stored": {
-      "other": "다음 데이터가 이전 형식으로 저장되어 있어요: {outdated}."
-    },
-    "writes": "이제 Solid Memo는 다음 형식으로 데이터를 저장해요: {formats}.",
-    "howItWorks": "업데이트는 각 문서를 있는 자리에서 하나씩 따로 최신 상태로 만들어요. 문서마다 한 번의 쓰기로 처리하고, Pod는 이 쓰기를 전부 반영하거나 전혀 반영하지 않아요. 모든 문서는 업데이트 여부와 관계없이 그동안 계속 읽을 수 있어요. 지금 업데이트할 수 없는 문서는 그대로 두고, 다시 시도할 수 있어요. 모든 주소는 그대로예요. 덱 이름, 카드 텍스트, 학습 방향, 복습 기록, 설정도 그대로 유지돼요.",
+    "body": "이제 Solid Memo는 데이터 일부를 새로운 방식으로 저장해요. 카드, 복습 기록, 설정은 그대로 유지되고, 업데이트를 시작하기 전에는 아무것도 바뀌지 않아요.",
+    "whatsNew": "새 형식에서 달라진 점",
     "newDescriptions": "설명이 없는 덱에는 직접 바꿀 수 있는 짧은 설명이 붙어요.",
     "listAnd": "{rest} 및 {last}",
-    "instanceRecord": "인스턴스 레코드",
-    "instanceCatalogue": "인스턴스의 카탈로그",
-    "yourPreferences": "설정",
-    "deckEntries": {
-      "other": "덱 항목 {count}개"
-    },
     "reviewStates": {
       "other": "복습 상태 {count}개"
     },
-    "inDecks": {
-      "other": "덱 {count}개"
-    },
-    "countIn": "{decks}에 있는 {what}",
-    "instanceFormat": "인스턴스 형식 {version}",
-    "catalogueFormat": "다른 앱이 DCAT 카탈로그로 읽는 인스턴스별 덱 카탈로그",
-    "preferencesFormat": "설정 형식 {version}(새로 기록하는 항목: {added})",
-    "deckFormat": "덱 형식 {version}(달라진 점: {added})",
-    "cardFormat": "카드 형식 {version}(달라진 점: {added})",
-    "reviewFormat": "복습 상태 형식 {version}(달라진 점: {added})",
+    "catalogueFormat": "이제 Solid Memo는 인스턴스마다 덱 카탈로그를 만들고, 다른 앱은 이를 DCAT 카탈로그로 읽어요.",
+    "preferencesFormat": "설정 형식에 새로 기록하는 항목: {added}.",
+    "deckFormat": "덱 형식에서 달라진 점: {added}.",
+    "cardFormat": "카드 형식에서 달라진 점: {added}.",
+    "reviewFormat": "복습 상태 형식에서 달라진 점: {added}.",
     "deckAdded": {
       "direction": "덱의 학습 방향 기록",
       "dcat": "DCAT·SKOS 표준으로 덱 정보 기술",
@@ -1393,29 +1499,19 @@
     "private": "비공개 타입 인덱스",
     "privateCreated": "비공개 타입 인덱스(새로 만들 예정)",
     "public": "공개 타입 인덱스",
-    "publicCreated": "공개 타입 인덱스(새로 만들 예정)"
-  },
-  "repair": {
-    "removeConfirm": "Pod에서 <{url}>을(를) 삭제할까요? 되돌릴 수 없어요.",
-    "canRepair": "Solid Memo가 다음 항목을 복구할 수 있어요:",
-    "repairing": "복구하는 중…",
-    "repairButton": {
-      "other": "문제 {count}건 복구"
-    },
-    "needDecision": "다음 항목은 직접 결정해야 해요. 문서에서 고치거나 삭제해 주세요.",
-    "problem": "{document}의 {subject}: {messages}",
-    "removeButton": "삭제",
-    "fullReport": "전체 보고서",
-    "action": {
-      "describeDeck": "덱에 기본 설명 넣기",
-      "directDeck": "덱을 앞면 → 뒷면 방향으로 학습하기",
-      "dropSnapshot": "복습에 남은, 쓰다 만 실행 취소 스냅샷 제거하기",
-      "recomputeDue": "다음 복습일 다시 계산하기",
-      "nameAgent": "사람이나 단체의 이름을 주소로 정하기",
-      "dropDanglingMembers": "사라진 덱과 그룹으로 가는 링크 제거하기",
-      "dropUnreadableDate": "Solid Memo가 읽을 수 없는 날짜 제거하기",
-      "removeSubject": "삭제하기"
-    }
+    "publicCreated": "공개 타입 인덱스(새로 만들 예정)",
+    "both": "비공개 겸 공개 타입 인덱스",
+    "recommended": "권장",
+    "holdsInstances": "이미 Solid Memo 인스턴스가 등록되어 있어요.",
+    "linkedAsBoth": "프로필이 이 문서를 비공개 타입 인덱스와 공개 타입 인덱스 둘 다로 연결하고 있어서, 누가 읽을 수 있는지 분명하지 않아요.",
+    "typedPublic": "문서에는 공개 타입 인덱스라고 적혀 있어요.",
+    "typedPrivate": "문서에는 비공개 타입 인덱스라고 적혀 있어요.",
+    "hiddenPublic": "본인만 읽을 수 있어서, 다른 앱은 여기에 등록된 것을 찾지 못해요.",
+    "exposedPrivate": "누구나 읽을 수 있어서, 여기에 등록된 모든 것이 누구에게나 보여요.",
+    "another": "내 Pod의 다른 타입 인덱스",
+    "anotherUrl": "타입 인덱스 주소",
+    "anotherHint": "내 Pod에 있고 타입 인덱스라고 밝히는 문서여야 해요. 프로필에 아직 연결되어 있지 않으면 Solid Memo가 연결해요.",
+    "publicMeans": "공개: 이 인스턴스가 있다는 것, 이름, 위치를 누구나 볼 수 있어요. 누가 열 수 있는지는 여전히 인스턴스의 접근 설정이 정해요."
   },
   "retiredCards": {
     "showToggle": "사용 중지된 카드 보기",
@@ -1563,14 +1659,22 @@
     "developerModeOff": "개발자 모드가 꺼져 있어요. 이 인스턴스를 Solid Memo의 셰이프로 검사하려면 {preferences}에서 개발자 모드를 켜 주세요.",
     "preferencesLink": "설정",
     "checkingData": "이 인스턴스의 데이터를 검사하는 중…",
-    "deckSetAside": "이 덱은 제외됐어요: 데이터가 형식에 맞지 않아요. 다시 사용하려면 위에서 복구해 주세요.",
+    "deckSetAside": "이 덱은 제외됐어요: 데이터가 형식에 맞지 않아요. 다시 사용하려면 Solid Memo 밖에서 데이터를 고쳐야 해요.",
     "checkFailed": "이 인스턴스의 데이터를 검사하지 못했어요: {error}",
     "checkFailedHeld": "검사할 수 있을 때까지 Solid Memo는 검사하는 동안처럼 데이터를 보류해요. 검사하지 않은 데이터를 쓰려면 {preferences}에서 ‘경고만 표시’를 선택하세요.",
     "developerTools": "개발자 도구",
     "validateInstance": "이 인스턴스 검증",
     "loadingCourse": "코스를 불러오는 중…",
     "tryChooseInstance": "{deck}을(를) 어느 인스턴스에서 열까요?",
+    "tryReleaseChooseInstance": "{host}에 게시된 덱을 어느 인스턴스에서 열까요?",
     "triedUnknown": "링크가 가리키는 덱이 라이브러리에 없어요. 라이브러리에 있는 덱은 다음과 같아요."
+  },
+  "podWait": {
+    "asked": "{host} 서버가 Solid Memo에 속도를 늦춰 달라고 요청했어요. {seconds}초 후에 다시 시도해요.",
+    "unanswered": "{host} 서버가 지금은 응답하지 않아요. {seconds}초 후에 다시 시도해요.",
+    "others": {
+      "other": "다른 서버 {count}개가 Solid Memo에 속도를 늦춰 달라고 요청했거나 지금은 응답하지 않아요."
+    }
   },
   "errors": {
     "cardFrontImageNotWebUrl": "앞면 그림은 http(s) URL이어야 해요.",
@@ -1587,6 +1691,8 @@
     "distractorIdRepeated": "한 카드의 오답 선택지 두 개의 ID가 같아서 하나가 다른 하나를 덮어쓰게 돼요. 아무것도 저장하지 않았어요. 카드에서 하나를 삭제하거나, 덱 파일이라면 각각 다른 ID를 지정해 주세요.",
     "dailyLimitInvalid": "하루 한도는 0 이상의 정수여야 해요.",
     "dueDayInvalid": "‘{day}’은(는) 날짜가 아니에요. 카드를 복습할 날짜를 선택해 주세요.",
+    "deckPaused": "‘{deck}’ 덱이 일시 정지되어 있어요. 계속하려면 덱 목록에서 다시 시작해 주세요.",
+    "resumeDayInvalid": "‘{day}’은(는) 오늘 이후의 날짜가 아니에요. 다시 시작할 더 늦은 날짜를 선택해 주세요.",
     "cardTransferSameDeck": "카드가 이미 이 덱에 있어요. 다른 덱을 선택해 주세요.",
     "licenseUnknown": "제시된 라이선스 중 하나를 선택해 주세요.",
     "authorEmpty": "저자 이름을 입력해 주세요.",
@@ -1595,17 +1701,19 @@
     "paletteNameEmpty": "팔레트 이름을 입력해 주세요.",
     "paletteUnreadable": "글자가 너무 흐려서 바탕 위에서 읽을 수 없어요(3:1 미만). 서로 더 다른 색을 골라 주세요.",
     "paletteContrastLow": "일부 색의 대비가 필요한 만큼 되지 않아요. 다른 색을 고르거나 그대로 사용하세요.",
+    "paletteLimit": "이 인스턴스에는 이미 Solid Memo가 읽는 만큼의 팔레트가 있어서({limit}개) 더 추가할 수 없어요. 대신 기존 팔레트 중 하나를 편집하세요.",
     "catalogNeedsDescription": "카탈로그에 설명을 입력해 주세요.",
     "noCatalogToUpdate": "이 인스턴스에는 아직 카탈로그가 없어요. 먼저 Solid Memo에서 인스턴스를 업데이트해 주세요.",
     "preferencesMisfit": "저장된 설정이 Solid Memo가 읽는 형식에 맞지 않아서 바꾸지 않았어요. 대신 이 설정을 저장하려면 ‘저장된 설정 바꾸기’를 선택하고 다시 저장해 주세요.",
     "catalogMisfit": "이 인스턴스의 카탈로그가 Solid Memo가 읽는 형식에 맞지 않아서 Solid Memo는 그대로 두어요. 무엇이 잘못됐는지는 인스턴스의 데이터 검사에서 알 수 있어요.",
-    "catalogTooManyLinks": "이 인스턴스의 카탈로그에 Solid Memo가 읽는 것보다 많은 덱, 초안 또는 릴리스가 있어요(종류마다 최대 {limit}개). 누가 관리하는지 모른다면 인스턴스를 삭제해 주세요.",
-    "catalogFull": "이 인스턴스의 카탈로그에 이미 Solid Memo가 읽는 만큼의 덱, 초안 또는 릴리스가 있어서(종류마다 {limit}개) 더 추가할 수 없어요.",
+    "catalogTooManyLinks": "이 인스턴스의 카탈로그에 Solid Memo가 읽는 것보다 많은 덱, 그룹, 초안 또는 릴리스가 있어요(종류마다 최대 {limit}개). 누가 관리하는지 모른다면 인스턴스를 삭제해 주세요.",
+    "catalogFull": "이 인스턴스의 카탈로그에 이미 Solid Memo가 읽는 만큼의 덱, 그룹, 초안 또는 릴리스가 있어서(종류마다 {limit}개) 더 추가할 수 없어요.",
     "draftTooManyDocuments": "이 초안이나 파일의 챕터가 너무 많거나, 이 인스턴스의 초안 문서가 모두 합쳐 너무 많아 Solid Memo가 읽을 수 없어서(문서 최대 {limit}개) 진행하지 않았어요. 챕터를 줄이거나 Studio에서 더 이상 필요 없는 초안을 삭제해 주세요. 인스턴스는 초안이 내 것이 아니고 누가 관리하는지 모를 때만 삭제해 주세요.",
+    "reviewsReadTooManyWays": "이 인스턴스의 카탈로그에서 너무 많은 덱이 이 덱의 복습 문서를 서로 다른 방식으로 읽고 있어서(최대 {limit}가지) Solid Memo가 이 덱에서는 읽지 않아요. 누가 인스턴스를 관리하는지 모른다면 덱을 삭제해 주세요.",
     "noMetaToUpdate": "이 인스턴스에는 업데이트할 설명이 없어요. 페이지를 새로고침하고 다시 시도해 주세요.",
     "webIdEmpty": "WebID를 입력해 주세요.",
     "webIdInvalidUrl": "올바른 URL이 아니에요. WebID는 https://you.example/profile/card#me 같은 형태예요.",
-    "webIdNotHttps": "WebID는 https://로 시작해야 해요.",
+    "webIdNotHttps": "WebID는 https://로 시작해야 해요. 이 기기의 Pod(localhost)라면 http://로 시작해도 돼요.",
     "webIdWithCredentials": "WebID에는 사용자 이름이나 비밀번호가 들어갈 수 없어요.",
     "providerNotHttps": "ID 제공자는 https:// URL이어야 해요.",
     "webIdNoSubject": "WebID 프로필에 사용자 정보가 없어요. # 뒤의 부분까지 WebID를 정확히 입력했는지 확인하거나, 대신 제공자를 선택해 주세요.",
@@ -1617,6 +1725,7 @@
     "loginProviderRefused": "제공자 설정에 Solid Memo가 안전하게 사용할 수 없는 주소가 있어서 로그인을 멈췄어요. 다른 제공자를 선택해 주세요.",
     "restoreTimedOut": "제공자가 제때 응답하지 않아서, Solid Memo가 세션 복원을 멈췄어요. 다시 로그인하거나 다른 제공자를 선택해 주세요.",
     "restoreNotReturned": "제공자가 다시 돌려보내 주지 않아서, Solid Memo가 세션 복원을 멈췄어요. 제공자로 돌아가거나, 다시 로그인하거나, 다른 제공자를 선택해 주세요.",
+    "sessionNotRecovered": "세션이 만료됐고, 제공자가 다시 로그인시켜 주지 않았어요. 다시 로그인해 주세요.",
     "webIdIssuerNotListed": "WebID 프로필에 로그인한 제공자가 나와 있지 않아서, Solid Memo가 안전을 위해 세션을 끝냈어요. 프로필에 제공자를 추가하거나, 프로필에 나와 있는 제공자에서 로그인해 주세요.",
     "webIdTooLong": "제공자가 알려 준 WebID가 Solid Memo가 받아들이는 길이(최대 {limit}자)보다 길어서, Solid Memo가 안전을 위해 세션을 끝냈어요. 다른 제공자에서 로그인해 주세요.",
     "webIdUnusable": "제공자가 알려 준 WebID가 Pod의 안전한 https:// 주소가 아니라서 Solid Memo가 확인할 수 없어, Solid Memo가 안전을 위해 세션을 끝냈어요. 다른 제공자에서 로그인해 주세요.",
@@ -1624,6 +1733,8 @@
     "privateTypeIndexNotLinked": "Solid Memo가 데이터의 비공개 목록을 프로필에 연결하지 못했어요. Solid Memo에 프로필 편집 권한이 있는지 확인한 뒤 다시 시도해 주세요.",
     "publicTypeIndexNotLinked": "Solid Memo가 데이터의 공개 목록을 프로필에 연결하지 못했어요. Solid Memo에 프로필 편집 권한이 있는지 확인한 뒤 다시 시도해 주세요.",
     "typeIndexNoStorage": "프로필에 내 저장소가 없어서 Solid Memo가 데이터 목록을 둘 곳이 없어요. Pod 제공자에게 프로필에 Pod 저장소를 추가해 달라고 요청한 뒤 다시 시도해 주세요.",
+    "typeIndexOutsidePod": "그 타입 인덱스는 내 Pod에 없어서 Solid Memo가 인스턴스를 거기에 등록하지 않아요. 내 Pod에 있는 타입 인덱스 주소를 입력해 주세요.",
+    "notATypeIndex": "Solid Memo가 그 주소를 타입 인덱스로 쓸 수 없어요. 읽을 수 없거나, 타입 인덱스라고 밝히고 있지 않아요. 주소를 확인한 뒤 다시 시도해 주세요.",
     "storageInaccessible": "Solid Memo가 그 저장소를 열 수 없어요. 주소를 확인하고, 저장소를 소유한 계정으로 로그인했는지 확인해 주세요.",
     "notAnInstanceNoMeta": "그 주소는 Solid Memo 인스턴스가 아니에요. /로 끝나는 인스턴스 폴더 주소를 붙여 넣었는지 확인해 주세요.",
     "notAnInstanceNoSubject": "그 폴더는 Solid Memo 인스턴스가 아니에요. 폴더의 설명을 읽을 수 없어요. 올바른 주소를 붙여 넣었는지 확인해 주세요.",
@@ -1633,6 +1744,9 @@
     "guestUrlsLeft": "Pod에 있는 복사본({url})이 아직 게스트 학습을 가리키고 있어서 학습 기록을 그대로 두었어요. 다시 시도해 주세요.",
     "guestDeckCopyUrlsLeft": "Pod에 있는 ‘{deck}’ 덱의 복사본이 아직 게스트 학습을 가리키고 있어서 학습 기록을 그대로 두었어요. 게스트 학습에서 이 덱을 지운 다음 다시 시도해 주세요.",
     "guestDeckUrlsLeft": "‘{deck}’ 덱이 아직 게스트 학습을 가리키고 있어서 Pod에 추가하지 않았어요. 이 덱을 빼고 다시 시도해 주세요.",
+    "guestDeckTooLong": "‘{deck}’ 덱에 Pod 주소에 비해 너무 긴 주소나 저자 이름이 있어서 Pod에 추가하지 않았어요. 게스트 학습에서 이 덱을 삭제한 뒤 다시 시도해 주세요.",
+    "draftCopyTooLong": "‘{draft}’ 초안에 Pod 주소에 비해 너무 긴 주소가 있어서 Pod에 복사하지 않았어요. 게스트 학습의 스튜디오에서 이 초안을 삭제한 뒤 다시 시도해 주세요.",
+    "draftCopyUnwritable": "‘{draft}’ 초안에 Pod에 그대로 쓸 수 없는 주소가 있어서 Pod에 복사하지 않았어요. 게스트 학습의 스튜디오에서 이 초안을 삭제한 뒤 다시 시도해 주세요.",
     "guestStudyInvalid": {
       "other": "이 브라우저에 있는 학습 기록 일부가 Solid Memo가 기대하는 형식에 맞지 않아서(문제 {count}건) 아무것도 Pod에 추가하지 않았어요. 학습 기록은 여기에 그대로 있어요."
     },
@@ -1653,13 +1767,15 @@
     "deckChangedDuringUpgrade": "업데이트하는 동안 덱이 바뀌었어요. 다른 탭이나 앱에서 바뀌었을 수 있어요. 다시 시도해 주세요.",
     "changedElsewhere": "Solid Memo가 읽은 뒤에 다른 곳에서 내용이 바뀌어서 아무것도 저장하지 않았어요. 다른 탭이나 앱에서 바뀌었을 수 있어요. 페이지를 새로고침하고 다시 시도해 주세요.",
     "deckTreeChanged": "다른 곳에서 덱 배치가 바뀌어서 이 변경을 적용하지 않았어요. 다른 탭이나 앱에서 바뀌었을 수 있어요. 이제 목록에 현재 배치가 표시돼요.",
-    "writtenByNewerApp": "더 새로운 버전의 Solid Memo가 이 데이터를 업데이트해서, 이 버전은 그 위에 저장하지 않아요. 최신 버전을 받으려면 페이지를 새로고침해 주세요.",
+    "writtenByNewerApp": "더 새로운 버전의 Solid Memo가 이 데이터를 업데이트해서, 이 버전은 그 위에 저장하지 않아요. 대신 더 새로운 버전의 Solid Memo를 사용해 주세요.",
     "idTakenInDeck": "Solid Memo가 이것을 저장하지 않았어요: 이 덱의 카드와 오답 선택지가 뒤섞였을 거예요. 아무것도 바뀌지 않았어요.",
-    "deckTreeTooNew": "더 새로운 버전의 Solid Memo가 이 덱들을 배치해서, 이 버전에서는 순서를 바꿀 수 없어요. 최신 버전을 받으려면 페이지를 새로고침해 주세요.",
+    "deckTreeTooNew": "더 새로운 버전의 Solid Memo가 이 덱들을 배치해서, 이 버전에서는 순서를 바꿀 수 없어요. 대신 더 새로운 버전의 Solid Memo를 사용해 주세요.",
     "createdElsewhere": "Solid Memo가 만들려던 바로 그때 다른 곳에서 먼저 만들어져서 아무것도 저장하지 않았어요. 다른 탭이나 앱에서 만들어졌을 수 있어요. 페이지를 새로고침하고 다시 시도해 주세요.",
     "alreadyExists": "Pod의 그 위치에는 이미 다른 것이 있어요. 다른 위치를 선택해 주세요.",
     "cannotCheck": "Solid Memo가 Pod를 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
     "podNoAnswer": "서버가 제때 응답하지 않았어요. 연결을 확인하고 다시 시도해 주세요.",
+    "podBusy": "서버가 바빠서 Solid Memo에 속도를 늦춰 달라고 요청했어요. 그래서 이 작업은 이루어지지 않았어요. 몇 분 기다린 뒤 다시 시도해 주세요.",
+    "documentCheckTooLong": "Solid Memo가 {seconds}초 동안 작업한 뒤 이 문서를 읽고 검사하는 일을 멈췄어요. 나중에 다시 시도하거나 다른 도구로 검사해 주세요.",
     "dataNotConforming": "Solid Memo가 기대하는 형식에 맞지 않아서 저장하지 않았어요. 아무것도 바뀌지 않았어요. 페이지를 새로고침하고 다시 시도해 주세요.",
     "deckGone": "‘{deck}’ 덱이 더 이상 없어요. 다른 탭이나 앱에서 삭제됐을 수 있어요.",
     "cardsDocumentGone": "‘{deck}’ 덱의 카드를 더 이상 찾을 수 없어요. 페이지를 새로고침하고 다시 시도해 주세요.",
@@ -1669,13 +1785,14 @@
     "notADeck": "Solid Memo 덱이 아니라서 추가할 수 없어요. 다른 덱을 선택해 주세요.",
     "libraryIdsRepeat": "이 덱은 카드나 오답 선택지 두 개에 같은 id를 붙여서, Solid Memo가 읽을 수 없어요. 만든 사람에게 확인해 달라고 해 주세요.",
     "releaseLinksGuestPod": "이 릴리스는 이 브라우저의 게스트 학습에 연결되어 있어요. 어떤 릴리스도 그럴 수 없어서 Solid Memo가 읽지 않아요. 만든 사람에게 확인해 달라고 해 주세요.",
-    "libraryDeckTooNew": "이 덱은 이 버전의 Solid Memo가 읽을 수 없는 더 새로운 형식이에요. 최신 버전을 받으려면 페이지를 새로고침해 주세요.",
-    "libraryCardTooNew": "이 덱의 카드 중 하나가 이 버전의 Solid Memo가 읽을 수 없는 더 새로운 형식이에요. 최신 버전을 받으려면 페이지를 새로고침해 주세요.",
+    "libraryDeckTooNew": "이 덱은 이 버전의 Solid Memo가 읽을 수 없는 더 새로운 형식이에요. 대신 더 새로운 버전의 Solid Memo를 사용해 주세요.",
+    "libraryCardTooNew": "이 덱의 카드 중 하나가 이 버전의 Solid Memo가 읽을 수 없는 더 새로운 형식이에요. 대신 더 새로운 버전의 Solid Memo를 사용해 주세요.",
     "deckFileUnreadable": "Solid Memo가 이 파일을 읽을 수 없어요. Solid Memo에서 내보낸 Turtle 또는 JSON-LD 파일을 선택해 주세요.",
     "notADeckFile": "이 파일에는 Solid Memo 덱 하나가 들어 있지 않아요. Solid Memo에서 내보낸 파일을 선택해 주세요.",
     "deckFileLinksGuestPod": "이 파일은 이 브라우저의 게스트 학습에 연결되어 있어요. 어떤 덱도 그럴 수 없어서 가져오지 않았어요. 다른 파일을 선택해 주세요.",
-    "deckFileTooNew": "이 파일은 더 새로운 버전의 Solid Memo에서 만들어져서 지금 버전으로는 가져올 수 없어요. 페이지를 새로고침해 최신 버전을 받아 주세요.",
+    "deckFileTooNew": "이 파일은 더 새로운 버전의 Solid Memo에서 만들어져서 지금 버전으로는 가져올 수 없어요. 대신 더 새로운 버전의 Solid Memo를 사용해 주세요.",
     "deckFileTooLarge": "이 파일은 Solid Memo가 읽을 수 있는 덱보다 커서 읽지 않았어요. 더 작은 파일을 골라 주세요.",
+    "cardIdTooLong": "이 덱의 카드나 오답 선택지 중 하나의 id가 {limit}자보다 길어요. Solid Memo가 추가하거나 업그레이드하는 덱에서 받아들이는 길이를 넘어서 아무것도 바꾸지 않았어요. 덱을 만든 사람에게 문의해 주세요.",
     "noGuestPod": "이 기기에는 게스트 학습이 없어요.",
     "guestPodStartFailed": "이 기기의 게스트 학습을 열 수 없어요. 페이지를 새로고침하고 다시 시도해 주세요.",
     "guestStorageAborted": "이 브라우저가 게스트 학습의 변경 사항 저장을 거부했어요. 데이터를 보관할 공간이 있는지 확인한 뒤 다시 시도해 주세요.",
@@ -1928,7 +2045,7 @@
     "whatIsHard": "어려운 것",
     "hardest": "가장 어려운 카드",
     "hardestHint": {
-      "other": "지난 12개월 동안 복습에서 가장 자주 잊은 카드예요. 방향은 상관없어요. {count}번 이상 잊은 카드는 자주 잊는 카드로, 계속 복습을 잡아먹으니 카드를 열어 더 분명하게 고치거나 메모를 더해 보세요."
+      "other": "지난 12개월 동안 복습에서 가장 자주 잊은 카드예요. 방향은 상관없어요. {count}번 이상 잊은 카드는 자주 잊는 카드로, 계속 복습을 잡아먹으니 카드를 열어 더 분명하게 고치거나 메모를 더해 보세요. 마지막으로 잊은 뒤 방향마다 {recalls}번 연속으로 기억해 내면 더 이상 자주 잊는 카드가 아니에요."
     },
     "noHardest": "지난 12개월 동안 복습에서 잊은 카드가 없어요.",
     "forgottenTimes": {
@@ -1943,9 +2060,15 @@
     },
     "leeches": "모든 덱의 자주 잊는 카드",
     "leechesHint": {
-      "other": "지난 12개월 동안 복습에서 {count}번 이상 잊은 카드예요. 덱은 상관없어요. 계속 복습을 잡아먹으니 카드를 열어 더 분명하게 고치거나 메모를 더해 보세요."
+      "other": "지난 12개월 동안 복습에서 {count}번 이상 잊은 카드예요. 덱은 상관없어요. 계속 복습을 잡아먹으니 카드를 열어 더 분명하게 고치거나 메모를 더해 보세요. 마지막으로 잊은 뒤 방향마다 {recalls}번 연속으로 기억해 내면 더 이상 자주 잊는 카드가 아니에요."
     },
     "noLeeches": "자주 잊는 카드가 없어요.",
+    "moreLeeches": {
+      "other": "이 밖에 자주 잊는 카드 {count}장이 더 있어요. 여기에는 나오지 않아요."
+    },
+    "showMoreLeeches": {
+      "other": "{count}개 더 보기"
+    },
     "leechIn": "{deck}: {forgotten}",
     "cramLeeches": "자주 잊는 카드 집중 연습하기",
     "cramLeechesHint": "지금 원하는 만큼 연습해 보세요. 아무것도 기록되지 않으니 복습 날짜는 그대로예요.",
@@ -2078,5 +2201,13 @@
     "reading": "릴리스를 읽고 확인하는 중…",
     "notLibrary": "이것은 Solid Memo의 덱 라이브러리에 없어요. {host}에 게시된 것이에요. Solid Memo는 읽을 수 있는지만 확인했고, 내용은 확인하지 않았어요. 내 사본은 어디서 왔는지 기억하고, 그곳에는 아무것도 쓰지 않아요.",
     "picturesHidden": "카드의 그림은 표시하기로 선택할 때까지 숨겨집니다. 그림마다 해당 서버로 요청이 가기 때문입니다."
+  },
+  "courseChapters": {
+    "earlier": {
+      "other": "앞의 장 {count}개는 여기에 나오지 않아요."
+    },
+    "more": {
+      "other": "이 밖에 장 {count}개가 더 있어요. 여기에는 나오지 않아요."
+    }
   }
 }

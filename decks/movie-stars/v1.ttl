@@ -1,0 +1,2090 @@
+@base <https://solid-memo.com/decks/movie-stars/v1.ttl> .
+
+@prefix solid-memo: <https://solid-memo.com/ns/vocab/v1.ttl#> .
+@prefix dcterms:    <http://purl.org/dc/terms/> .
+@prefix prov:       <http://www.w3.org/ns/prov#> .
+@prefix rdfs:       <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:        <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcat:       <http://www.w3.org/ns/dcat#> .
+@prefix foaf:       <http://xmlns.com/foaf/0.1/> .
+@prefix topic:      <https://solid-memo.com/ns/vocab/topics.ttl#> .
+@prefix adms:       <http://www.w3.org/ns/adms#> .
+@prefix vcard:      <http://www.w3.org/2006/vcard/ns#> .
+
+<>
+    a solid-memo:Deck ,
+      dcat:Dataset ;
+    dcterms:title "Movie stars and their most famous roles"@en ,
+                  "Filmstjärnor och deras mest kända roller"@sv ,
+                  "영화배우와 대표 배역"@ko ,
+                  "Filmstars und ihre bekanntesten Rollen"@de ,
+                  "Estrellas de cine y sus papeles más famosos"@es ,
+                  "Stars de cinéma et leurs rôles les plus célèbres"@fr ;
+    dcterms:creator <#anton-wiklund> ;
+    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
+    dcterms:description "51 film stars, for people who don’t follow films but want to know the names. Front: the star’s best-known role, with a few words on who the character is, the film and its year; back: the name the star is known by, with a note on what else they are known for. From Charlie Chaplin in Modern Times (1936) to Margot Robbie in Barbie (2023). The choice is our own, not a published ranking: actors with one role many people know, each with an article in at least 80 languages of Wikipedia in December 2026. Three characters share a name with their actor and are described without it. Names, titles, years and casts are from Wikidata."@en ,
+                        "51 filmstjärnor, för den som inte följer film men vill kunna namnen. Framsida: stjärnans mest kända roll, med några ord om vem figuren är, filmen och dess år; baksida: namnet stjärnan är känd under, med en anteckning om vad hen mer är känd för. Från Charlie Chaplin i Moderna tider (1936) till Margot Robbie i Barbie (2023). Urvalet är vårt eget, inte en publicerad rankning: skådespelare med en roll som många känner till, var och en med en artikel på minst 80 av Wikipedias språk i december 2026. Tre figurer delar namn med sin skådespelare och beskrivs utan det. Namn, titlar, år och rollistor kommer från Wikidata."@sv ,
+                        "영화를 즐겨 보지 않지만 이름은 알고 싶은 사람을 위한 영화배우 51명. 앞면: 배우의 가장 유명한 배역과 그 인물에 대한 짧은 설명, 영화 제목과 연도, 뒷면: 배우가 널리 알려진 이름과 다른 대표적인 활동을 적은 메모. ‘모던 타임즈’(1936)의 찰리 채플린부터 ‘바비’(2023)의 마고 로비까지 담았습니다. 발표된 순위가 아니라 직접 고른 목록으로, 많은 사람이 아는 배역이 있고 2026년 12월 기준 80개 이상의 언어판 위키백과에 문서가 있는 배우들입니다. 배우와 이름이 같은 인물 셋은 이름 없이 설명했습니다. 이름, 제목, 연도, 출연진은 Wikidata에서 가져왔습니다."@ko ,
+                        "51 Filmstars, für alle, die sich nicht für Filme interessieren, aber die Namen kennen möchten. Vorderseite: die bekannteste Rolle des Stars, mit ein paar Worten zur Figur, dem Film und seinem Jahr; Rückseite: der Name, unter dem der Star bekannt ist, mit einer Notiz, wofür er oder sie sonst bekannt ist. Von Charlie Chaplin in Moderne Zeiten (1936) bis Margot Robbie in Barbie (2023). Die Auswahl ist unsere eigene, keine veröffentlichte Rangliste: Schauspielerinnen und Schauspieler mit einer Rolle, die viele kennen, jeweils mit einem Artikel in mindestens 80 Sprachen der Wikipedia im Dezember 2026. Drei Figuren heißen wie ihr Darsteller und werden ohne Namen beschrieben. Namen, Titel, Jahre und Besetzungen stammen aus Wikidata."@de ,
+                        "51 estrellas de cine, para quienes no siguen el cine pero quieren conocer los nombres. Anverso: el papel más conocido de la estrella, con unas palabras sobre el personaje, la película y su año; reverso: el nombre por el que se la conoce, con una nota sobre qué más la ha hecho famosa. Desde Charles Chaplin en Tiempos modernos (1936) hasta Margot Robbie en Barbie (2023). La selección es propia, no una clasificación publicada: intérpretes con un papel que mucha gente conoce, cada uno con un artículo en al menos 80 idiomas de Wikipedia en diciembre de 2026. Tres personajes comparten nombre con su actor y se describen sin él. Los nombres, títulos, años y repartos proceden de Wikidata."@es ,
+                        "51 stars de cinéma, pour qui ne suit pas le cinéma mais veut connaître les noms. Recto : le rôle le plus connu de la star, avec quelques mots sur le personnage, le film et son année ; verso : le nom sous lequel la star est connue, avec une note sur ce qui l’a aussi rendue célèbre. De Charlie Chaplin dans Les Temps modernes (1936) à Margot Robbie dans Barbie (2023). La sélection est la nôtre, pas un classement publié : des acteurs et actrices dont beaucoup de gens connaissent un rôle, chacun ayant un article dans au moins 80 langues de Wikipédia en décembre 2026. Trois personnages portent le même nom que leur acteur et sont décrits sans lui. Les noms, titres, années et distributions viennent de Wikidata."@fr ;
+    prov:wasDerivedFrom <https://www.wikidata.org/> ;
+    prov:wasGeneratedBy <#compilation> ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcat:theme <http://publications.europa.eu/resource/authority/data-theme/EDUC> ,
+               topic:film ;
+    dcat:keyword "movie stars"@en ,
+                 "film actors"@en ,
+                 "actors"@en ,
+                 "movies"@en ,
+                 "cinema"@en ,
+                 "famous people"@en ,
+                 "filmstjärnor"@sv ,
+                 "skådespelare"@sv ,
+                 "film"@sv ,
+                 "kända personer"@sv ,
+                 "영화배우"@ko ,
+                 "영화"@ko ,
+                 "유명인"@ko ,
+                 "Filmstars"@de ,
+                 "Schauspieler"@de ,
+                 "Filme"@de ,
+                 "Kino"@de ,
+                 "berühmte Personen"@de ,
+                 "estrellas de cine"@es ,
+                 "actores"@es ,
+                 "películas"@es ,
+                 "cine"@es ,
+                 "personas famosas"@es ,
+                 "stars de cinéma"@fr ,
+                 "acteurs"@fr ,
+                 "films"@fr ,
+                 "cinéma"@fr ,
+                 "personnalités célèbres"@fr ;
+    dcterms:language <http://publications.europa.eu/resource/authority/language/ENG> ,
+                     <http://publications.europa.eu/resource/authority/language/SWE> ,
+                     <http://publications.europa.eu/resource/authority/language/KOR> ,
+                     <http://publications.europa.eu/resource/authority/language/DEU> ,
+                     <http://publications.europa.eu/resource/authority/language/SPA> ,
+                     <http://publications.europa.eu/resource/authority/language/FRA> ;
+    solid-memo:studyDirection solid-memo:frontToBack ;
+    solid-memo:formatVersion 6 ;
+    dcat:version "1" ;
+    dcterms:issued "2026-12-22T00:00:00Z"^^xsd:dateTime ;
+    adms:versionNotes "First release." ;
+    dcterms:publisher <https://solid-memo.com/decks/index.ttl#solid-memo> ;
+    dcat:inSeries <https://solid-memo.com/decks/index.ttl#movie-stars> ;
+    dcat:isVersionOf <https://solid-memo.com/decks/index.ttl#movie-stars> ;
+    dcat:contactPoint <#contact> ;
+    dcat:distribution <#turtle> .
+
+<#anton-wiklund>
+    a foaf:Agent ;
+    foaf:name "Anton Wiklund" .
+
+<#contact>
+    a vcard:Kind ;
+    vcard:hasURL <https://github.com/solid-memo/website/issues> .
+
+<https://creativecommons.org/licenses/by-sa/4.0/>
+    a dcterms:LicenseDocument .
+
+<https://creativecommons.org/publicdomain/zero/1.0/>
+    a dcterms:LicenseDocument .
+
+<#compilation>
+    a prov:Activity ;
+    prov:endedAtTime "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    prov:used <https://www.wikidata.org/> ,
+              <https://en.wikipedia.org/> ;
+    prov:wasAssociatedWith <#anton-wiklund> ;
+    prov:wasInformedBy <#review-0> ,
+                       <#review-1> ,
+                       <#review-2> ;
+    rdfs:comment "Compiled by Anton Wiklund with the help of AI."@en ,
+                 "Sammanställd av Anton Wiklund med hjälp av AI."@sv ,
+                 "Selection: the compiler wrote down 86 pairs of a film star and one well-known role, not taken from any published ranking, and counted for each star the language editions of Wikipedia that have an article on them (the Wikipedia sitelinks of their Wikidata item, on 2026-12-22). The 13 stars with fewer than 80 were left out. Of the other 73, 51 were kept: those with one role that people who don't follow films may have heard of, with an eye to different eras and countries. The deck is therefore not the top 51 of any count, and other stars meet the same rule."@en ,
+                 "1. Roles: each star's item was found in the cast list (P161) of the film's Wikidata item, and the year on the card is the year of the film's earliest publication date (P577). The character is the cast statement's character role (P453, P4633) where it has one, and otherwise the name in the film's English Wikipedia article."@en ,
+                 "2. Names and titles: the star's name and the film's title in each language are the Wikidata label (the multilingual label where a language has none). Departures, mostly to the title of that language's Wikipedia article: four Korean names (Marilyn Monroe, Marlon Brando, Kate Winslet, Daniel Radcliffe) and five Korean titles (The Revenant, Once Upon a Time in Hollywood, A Streetcar Named Desire, Silver Linings Playbook, Maleficent); Star Wars under the title of its first release in English and Spanish; some Spanish, Swedish, French and English titles given in fuller, corrected or original form; and apostrophes. A Spanish title is often the original one, since the film has different titles in Spain and Latin America."@en ,
+                 "3. The name on the back is the one the star is known by. No birth name is given, and nothing about anyone's private life."@en ,
+                 "4. Fronts and notes: written for the deck in English and translated into the other five languages. Three characters share a name with their actor (in Enter the Dragon, The Shining and La Dolce Vita), so their fronts describe them without it. Films in the notes were checked against the cast lists, and an Oscar against the star's award statements (P166) with the film they are for (P1686); the other facts in the notes against English Wikipedia."@en ,
+                 "5. Fetching: the Wikidata and Wikipedia APIs only, with a User-Agent that says it is a script."@en ,
+                 "Licensing: the deck is CC0-1.0. Names, titles, years and casts are facts, taken from Wikidata (CC0). The descriptions of the characters and the notes are the deck's own wording; Wikipedia (CC BY-SA 4.0) was used to verify facts, and none of its text was copied. The deck has no pictures and quotes no film."@en .
+
+<#review-0>
+    a prov:Activity ;
+    prov:endedAtTime "2026-12-22T00:00:00Z"^^xsd:dateTime ;
+    rdfs:label "Machine checks: items, casts, years, awards and films in the notes against Wikidata"@en ;
+    rdfs:comment "Scope: all 86 candidates: the star's item, its Wikipedia languages, the film's item, year and cast; for the 51 kept, also the films and Oscars named in the notes and, for Harry Potter, the casts of all eight films."@en ,
+                 "Outcome: every star is in the cast of the film on the front and of the films in the notes; one film first meant for a note had resolved to a disambiguation page and was left out."@en .
+
+<#review-1>
+    a prov:Activity ;
+    prov:endedAtTime "2026-12-22T00:00:00Z"^^xsd:dateTime ;
+    rdfs:label "Independent fact check: characters, notes, answers given away, titles"@en ;
+    rdfs:comment "Scope: all 51 cards, against English Wikipedia and Wikidata where in doubt: the character and film, each claim in the notes, whether a front gives the name away, spoilers and private life, and the film titles in five languages. Some details in the notes and some translated titles were checked from general knowledge only."@en ,
+                 "Outcome: two descriptions were wrong and are fixed (Katniss Everdeen takes her sister's place and is not simply forced to fight; Rose in Titanic is upper-class, not wealthy), one Korean title was corrected (Maleficent), the French front for Charlie Chaplin no longer hints at his name, and a German nickname was changed."@en .
+
+<#review-2>
+    a prov:Activity ;
+    prov:endedAtTime "2026-12-22T00:00:00Z"^^xsd:dateTime ;
+    rdfs:label "Language review: Swedish, Korean, German, Spanish and French"@en ;
+    rdfs:comment "Scope: every front, name and note in the five languages, read against the English."@en ,
+                 "Outcome: 18 corrections, all applied, such as Swedish and Korean phrases that did not read naturally, a Spanish front that dressed the wrong noun in black and a German word that suggested a mistress; smaller points on dubbed voices, French spacing and wording were applied too."@en .
+
+<https://www.wikidata.org/>
+    dcterms:title "Wikidata: the items of the film stars and films, their labels in six languages, casts, publication dates and awards" ;
+    dcterms:creator "Wikidata contributors" ;
+    dcterms:license <https://creativecommons.org/publicdomain/zero/1.0/> ;
+    rdfs:comment "https://www.wikidata.org/wiki/Wikidata:Licensing — \"All structured data (i.e. the main, Property, Lexeme, and EntitySchema namespaces) is released into the public domain under Creative Commons Zero.\" Content source."@en .
+
+<https://en.wikipedia.org/>
+    dcterms:title "English Wikipedia: the articles on the film stars and films" ;
+    dcterms:creator "Wikipedia contributors" ;
+    dcterms:license <https://creativecommons.org/licenses/by-sa/4.0/> ;
+    rdfs:comment "Footer of the articles: \"Text is available under the Creative Commons Attribution-ShareAlike 4.0 License\". Used to verify facts; none of its text was copied."@en .
+
+<#turtle>
+    a dcat:Distribution ;
+    dcat:accessURL <> ;
+    dcat:downloadURL <> ;
+    dcat:mediaType <https://www.iana.org/assignments/media-types/text/turtle> ;
+    dcterms:format <http://publications.europa.eu/resource/authority/file-type/RDF_TURTLE> .
+
+<#charlie-chaplin>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q882> ,
+                    <http://www.wikidata.org/entity/Q45602> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "The Tramp, the little man with a bowler hat, a cane and a small mustache in *Modern Times* (1936)"@en ,
+                     "Luffaren, den lille mannen med plommonstop, käpp och liten mustasch i *Moderna tider* (1936)"@sv ,
+                     "*모던 타임즈* (1936)에서 중산모를 쓰고 지팡이를 든 콧수염의 떠돌이"@ko ,
+                     "Der Tramp, der kleine Mann mit Melone, Stock und Schnurrbärtchen in *Moderne Zeiten* (1936)"@de ,
+                     "El vagabundo de bombín, bastón y bigotito en *Tiempos modernos* (1936)"@es ,
+                     "Le petit vagabond au chapeau melon, à la canne et à la petite moustache dans *Les Temps modernes* (1936)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Charlie Chaplin"@en ,
+                    "Charlie Chaplin"@sv ,
+                    "찰리 채플린"@ko ,
+                    "Charlie Chaplin"@de ,
+                    "Charles Chaplin"@es ,
+                    "Charlie Chaplin"@fr ;
+    solid-memo:backNote "Star of the silent era; also directed the film, and *The Great Dictator*"@en ,
+                        "Stumfilmens stora stjärna; regisserade också filmen, och *Diktatorn*"@sv ,
+                        "무성 영화 시대의 스타; 이 영화와 *위대한 독재자*의 감독이기도 함"@ko ,
+                        "Star der Stummfilmzeit; führte auch Regie, ebenso bei *Der große Diktator*"@de ,
+                        "Estrella del cine mudo; también dirigió la película y *El gran dictador*"@es ,
+                        "Star du cinéma muet ; a aussi réalisé le film, ainsi que *Le Dictateur*"@fr .
+
+<#marilyn-monroe>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q4616> ,
+                    <http://www.wikidata.org/entity/Q290679> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "The woman upstairs, whose white dress is blown up by the wind from a subway grate in *The Seven Year Itch* (1955)"@en ,
+                     "Kvinnan en trappa upp, vars vita klänning blåser upp över ett tunnelbanegaller i *Flickan ovanpå* (1955)"@sv ,
+                     "*7년만의 외출* (1955)에서 지하철 환풍구 바람에 흰 드레스가 날리는 위층 여자"@ko ,
+                     "Die Frau von oben, deren weißes Kleid über einem U-Bahn-Schacht hochweht, in *Das verflixte 7. Jahr* (1955)"@de ,
+                     "La vecina de arriba, a la que el aire de una rejilla del metro le levanta el vestido blanco en *The Seven Year Itch* (1955)"@es ,
+                     "La voisine du dessus, dont la robe blanche se soulève au-dessus d’une grille de métro dans *Sept ans de réflexion* (1955)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Marilyn Monroe"@en ,
+                    "Marilyn Monroe"@sv ,
+                    "마릴린 먼로"@ko ,
+                    "Marilyn Monroe"@de ,
+                    "Marilyn Monroe"@es ,
+                    "Marilyn Monroe"@fr ;
+    solid-memo:backNote "Also in *Some Like It Hot* and *Gentlemen Prefer Blondes*"@en ,
+                        "Även i *I hetaste laget* och *Herrar föredrar blondiner*"@sv ,
+                        "*뜨거운 것이 좋아*, *신사는 금발을 좋아해*에도 출연"@ko ,
+                        "Auch in *Manche mögen’s heiß* und *Blondinen bevorzugt*"@de ,
+                        "También en *Some Like It Hot* y *Los caballeros las prefieren rubias*"@es ,
+                        "Aussi dans *Certains l’aiment chaud* et *Les hommes préfèrent les blondes*"@fr .
+
+<#jackie-chan>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q36970> ,
+                    <http://www.wikidata.org/entity/Q255342> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Inspector Lee, the Hong Kong police officer paired with a talkative Los Angeles cop in *Rush Hour* (1998)"@en ,
+                     "Kommissarie Lee, polisen från Hongkong som får jobba med en pratsam polis från Los Angeles i *Rush Hour* (1998)"@sv ,
+                     "*러시아워* (1998)에서 말 많은 로스앤젤레스 형사와 짝이 되는 홍콩 경찰 리"@ko ,
+                     "Inspector Lee, der Polizist aus Hongkong, der mit einem redseligen Kollegen aus Los Angeles ermittelt, in *Rush Hour* (1998)"@de ,
+                     "El inspector Lee, el policía de Hong Kong emparejado con un agente parlanchín de Los Ángeles en *Rush Hour* (1998)"@es ,
+                     "L’inspecteur Lee, le policier de Hong Kong qui fait équipe avec un collègue bavard de Los Angeles dans *Rush Hour* (1998)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Jackie Chan"@en ,
+                    "Jackie Chan"@sv ,
+                    "성룡"@ko ,
+                    "Jackie Chan"@de ,
+                    "Jackie Chan"@es ,
+                    "Jackie Chan"@fr ;
+    solid-memo:backNote "Known for doing his own stunts; also in *Drunken Master*"@en ,
+                        "Känd för att göra sina egna stunts; även i *Drunken Master*"@sv ,
+                        "스턴트를 직접 하는 것으로 유명; *취권*에도 출연"@ko ,
+                        "Bekannt dafür, seine Stunts selbst zu machen; auch in *Sie nannten ihn Knochenbrecher*"@de ,
+                        "Conocido por hacer sus propias escenas de riesgo; también en *El maestro borracho*"@es ,
+                        "Connu pour réaliser lui-même ses cascades ; aussi dans *Le Maître chinois*"@fr .
+
+<#angelina-jolie>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q13909> ,
+                    <http://www.wikidata.org/entity/Q464014> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Lara Croft, the treasure hunter from the video games in *Lara Croft: Tomb Raider* (2001)"@en ,
+                     "Lara Croft, skattjägaren från tv-spelen, i *Lara Croft: Tomb Raider* (2001)"@sv ,
+                     "*툼 레이더* (2001)에 나오는 비디오 게임 속 보물 사냥꾼 라라 크로프트"@ko ,
+                     "Lara Croft, die Schatzjägerin aus den Videospielen, in *Lara Croft: Tomb Raider* (2001)"@de ,
+                     "Lara Croft, la cazatesoros de los videojuegos, en *Lara Croft: Tomb Raider* (2001)"@es ,
+                     "Lara Croft, la chasseuse de trésors des jeux vidéo, dans *Lara Croft: Tomb Raider* (2001)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Angelina Jolie"@en ,
+                    "Angelina Jolie"@sv ,
+                    "안젤리나 졸리"@ko ,
+                    "Angelina Jolie"@de ,
+                    "Angelina Jolie"@es ,
+                    "Angelina Jolie"@fr ;
+    solid-memo:backNote "Won an Oscar for *Girl, Interrupted*; also in *Maleficent*"@en ,
+                        "Vann en Oscar för *Stulna år*; även i *Maleficent*"@sv ,
+                        "*처음 만나는 자유*(으)로 아카데미상 수상; *말레피센트*에도 출연"@ko ,
+                        "Oscar für *Durchgeknallt*; auch in *Maleficent – Die dunkle Fee*"@de ,
+                        "Ganó un Óscar por *Inocencia interrumpida*; también en *Maléfica*"@es ,
+                        "Oscar pour *Une vie volée* ; aussi dans *Maléfique*"@fr .
+
+<#marlon-brando>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q34012> ,
+                    <http://www.wikidata.org/entity/Q47703> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Vito Corleone, the aging head of a New York mafia family in *The Godfather* (1972)"@en ,
+                     "Vito Corleone, den åldrande ledaren för en maffiafamilj i New York i *Gudfadern* (1972)"@sv ,
+                     "*대부* (1972)에 나오는 뉴욕 마피아 가문의 늙은 우두머리 비토 코를레오네"@ko ,
+                     "Vito Corleone, das alternde Oberhaupt einer New Yorker Mafiafamilie, in *Der Pate* (1972)"@de ,
+                     "Vito Corleone, el anciano jefe de una familia mafiosa de Nueva York en *El padrino* (1972)"@es ,
+                     "Vito Corleone, le chef vieillissant d’une famille de la mafia new-yorkaise dans *Le Parrain* (1972)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Marlon Brando"@en ,
+                    "Marlon Brando"@sv ,
+                    "말론 브란도"@ko ,
+                    "Marlon Brando"@de ,
+                    "Marlon Brando"@es ,
+                    "Marlon Brando"@fr ;
+    solid-memo:backNote "Won Oscars for this role and for *On the Waterfront*"@en ,
+                        "Vann Oscars för rollen och för *Storstadshamn*"@sv ,
+                        "이 역할과 *워터프론트*(으)로 아카데미상 수상"@ko ,
+                        "Oscars für diese Rolle und für *Die Faust im Nacken*"@de ,
+                        "Ganó sendos Óscar por este papel y por *On the Waterfront*"@es ,
+                        "Oscars pour ce rôle et pour *Sur les quais*"@fr .
+
+<#bruce-lee>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q16397> ,
+                    <http://www.wikidata.org/entity/Q331617> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "The martial artist who enters a tournament on a crime lord’s island in *Enter the Dragon* (1973)"@en ,
+                     "Kampsportaren som deltar i en turnering på en brottsherres ö i *I drakens tecken* (1973)"@sv ,
+                     "*용쟁호투* (1973)에서 범죄 조직 두목의 섬에서 열리는 무술 대회에 나가는 무술가"@ko ,
+                     "Der Kampfkünstler, der an einem Turnier auf der Insel eines Verbrecherbosses teilnimmt, in *Der Mann mit der Todeskralle* (1973)"@de ,
+                     "El artista marcial que participa en un torneo en la isla de un señor del crimen en *Operación Dragón* (1973)"@es ,
+                     "L’expert en arts martiaux qui participe à un tournoi sur l’île d’un baron du crime dans *Opération Dragon* (1973)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Bruce Lee"@en ,
+                    "Bruce Lee"@sv ,
+                    "이소룡"@ko ,
+                    "Bruce Lee"@de ,
+                    "Bruce Lee"@es ,
+                    "Bruce Lee"@fr ;
+    solid-memo:backNote "Helped make martial arts films popular around the world; also in *Fist of Fury*"@en ,
+                        "Bidrog till att göra kampsportsfilmer populära i hela världen; även i *Fist of Fury*"@sv ,
+                        "무술 영화를 전 세계에 알리는 데 기여; *정무문*에도 출연"@ko ,
+                        "Trug dazu bei, Kampfkunstfilme weltweit populär zu machen; auch in *Bruce Lee – Todesgrüße aus Shanghai*"@de ,
+                        "Ayudó a popularizar el cine de artes marciales en todo el mundo; también en *Fist of Fury*"@es ,
+                        "A contribué à populariser les films d’arts martiaux dans le monde entier ; aussi dans *La Fureur de vaincre*"@fr .
+
+<#robin-williams>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q83338> ,
+                    <http://www.wikidata.org/entity/Q483852> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Daniel Hillard, the divorced father who dresses up as a nanny to see his children in *Mrs. Doubtfire* (1993)"@en ,
+                     "Daniel Hillard, den frånskilde pappan som klär ut sig till barnflicka för att få träffa sina barn i *Välkommen Mrs. Doubtfire* (1993)"@sv ,
+                     "*미세스 다웃파이어* (1993)에서 아이들을 보려고 보모로 변장하는 이혼한 아버지 대니얼 힐러드"@ko ,
+                     "Daniel Hillard, der geschiedene Vater, der sich als Kindermädchen verkleidet, um seine Kinder zu sehen, in *Mrs. Doubtfire – Das stachelige Kindermädchen* (1993)"@de ,
+                     "Daniel Hillard, el padre divorciado que se disfraza de niñera para ver a sus hijos en *Mrs. Doubtfire* (1993)"@es ,
+                     "Daniel Hillard, le père divorcé qui se déguise en nounou pour voir ses enfants dans *Madame Doubtfire* (1993)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Robin Williams"@en ,
+                    "Robin Williams"@sv ,
+                    "로빈 윌리엄스"@ko ,
+                    "Robin Williams"@de ,
+                    "Robin Williams"@es ,
+                    "Robin Williams"@fr ;
+    solid-memo:backNote "Won an Oscar for *Good Will Hunting*; also the voice of the Genie in *Aladdin*"@en ,
+                        "Vann en Oscar för *Will Hunting*; även originalrösten till Anden i *Aladdin*"@sv ,
+                        "*굿 윌 헌팅*(으)로 아카데미상 수상; *알라딘*의 지니 원어 목소리도 연기"@ko ,
+                        "Oscar für *Good Will Hunting*; im Original auch die Stimme des Dschinni in *Aladdin*"@de ,
+                        "Ganó un Óscar por *Good Will Hunting*; también la voz original del Genio en *Aladdín*"@es ,
+                        "Oscar pour *Will Hunting* ; aussi la voix originale du Génie dans *Aladdin*"@fr .
+
+<#judy-garland>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q11637> ,
+                    <http://www.wikidata.org/entity/Q193695> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Dorothy, the farm girl a tornado carries off to a magical land in *The Wizard of Oz* (1939)"@en ,
+                     "Dorothy, bondflickan som en tornado för till ett magiskt land i *Trollkarlen från Oz* (1939)"@sv ,
+                     "*오즈의 마법사* (1939)에서 회오리바람에 실려 마법의 나라로 가는 농장 소녀 도로시"@ko ,
+                     "Dorothy, das Mädchen von der Farm, das ein Wirbelsturm in ein Zauberland trägt, in *Der Zauberer von Oz* (1939)"@de ,
+                     "Dorothy, la niña granjera a la que un tornado lleva a una tierra mágica en *El mago de Oz* (1939)"@es ,
+                     "Dorothy, la jeune fermière qu’une tornade emporte dans un pays magique dans *Le Magicien d’Oz* (1939)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Judy Garland"@en ,
+                    "Judy Garland"@sv ,
+                    "주디 갈런드"@ko ,
+                    "Judy Garland"@de ,
+                    "Judy Garland"@es ,
+                    "Judy Garland"@fr ;
+    solid-memo:backNote "A famous singer, of “Over the Rainbow” among others; also in *A Star Is Born*"@en ,
+                        "Berömd sångerska, bland annat med ”Over the Rainbow”; även i *En stjärna föds*"@sv ,
+                        "‘Over the Rainbow’를 부른 유명 가수; *스타 탄생*에도 출연"@ko ,
+                        "Berühmte Sängerin, etwa von „Over the Rainbow“; auch in *Ein neuer Stern am Himmel*"@de ,
+                        "Cantante famosa, entre otras canciones por «Over the Rainbow»; también en *A Star Is Born*"@es ,
+                        "Chanteuse célèbre, notamment pour « Over the Rainbow » ; aussi dans *Une étoile est née*"@fr .
+
+<#sean-connery>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q4573> ,
+                    <http://www.wikidata.org/entity/Q102754> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "James Bond, the British secret agent, in the first Bond film, *Dr. No* (1962)"@en ,
+                     "James Bond, den brittiske hemlige agenten, i den första Bondfilmen, *Agent 007 med rätt att döda* (1962)"@sv ,
+                     "첫 번째 본드 영화 *007 살인번호* (1962)의 영국 비밀 요원 제임스 본드"@ko ,
+                     "James Bond, der britische Geheimagent, im ersten Bond-Film, *James Bond – 007 jagt Dr. No* (1962)"@de ,
+                     "James Bond, el agente secreto británico, en la primera película de Bond, *Dr. No* (1962)"@es ,
+                     "James Bond, l’agent secret britannique, dans le premier film de la série, *James Bond 007 contre Dr No* (1962)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Sean Connery"@en ,
+                    "Sean Connery"@sv ,
+                    "숀 코너리"@ko ,
+                    "Sean Connery"@de ,
+                    "Sean Connery"@es ,
+                    "Sean Connery"@fr ;
+    solid-memo:backNote "Won an Oscar for *The Untouchables*"@en ,
+                        "Vann en Oscar för *De omutbara*"@sv ,
+                        "*언터처블*(으)로 아카데미상 수상"@ko ,
+                        "Oscar für *The Untouchables – Die Unbestechlichen*"@de ,
+                        "Ganó un Óscar por *The Untouchables*"@es ,
+                        "Oscar pour *Les Incorruptibles*"@fr .
+
+<#brad-pitt>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q35332> ,
+                    <http://www.wikidata.org/entity/Q190050> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Tyler Durden, the soap salesman who starts a secret club for fistfights in *Fight Club* (1999)"@en ,
+                     "Tyler Durden, tvålförsäljaren som startar en hemlig klubb för slagsmål i *Fight Club* (1999)"@sv ,
+                     "*파이트 클럽* (1999)에서 비밀 격투 모임을 만드는 비누 판매원 타일러 더든"@ko ,
+                     "Tyler Durden, der Seifenverkäufer, der einen geheimen Klub für Faustkämpfe gründet, in *Fight Club* (1999)"@de ,
+                     "Tyler Durden, el vendedor de jabón que crea un club secreto de peleas en *Fight Club* (1999)"@es ,
+                     "Tyler Durden, le vendeur de savon qui fonde un club de combat clandestin dans *Fight Club* (1999)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Brad Pitt"@en ,
+                    "Brad Pitt"@sv ,
+                    "브래드 피트"@ko ,
+                    "Brad Pitt"@de ,
+                    "Brad Pitt"@es ,
+                    "Brad Pitt"@fr ;
+    solid-memo:backNote "Won an Oscar for *Once Upon a Time in Hollywood*; also in *Seven*"@en ,
+                        "Vann en Oscar för *Once Upon a Time in Hollywood*; även i *Seven*"@sv ,
+                        "*원스 어폰 어 타임... 인 할리우드*(으)로 아카데미상 수상; *세븐*에도 출연"@ko ,
+                        "Oscar für *Once Upon a Time in Hollywood*; auch in *Sieben*"@de ,
+                        "Ganó un Óscar por *Once Upon a Time in Hollywood*; también en *Seven*"@es ,
+                        "Oscar pour *Once Upon a Time in... Hollywood* ; aussi dans *Seven*"@fr .
+
+<#leonardo-dicaprio>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q38111> ,
+                    <http://www.wikidata.org/entity/Q44578> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Jack Dawson, the poor artist who falls in love aboard the doomed ship in *Titanic* (1997)"@en ,
+                     "Jack Dawson, den fattige konstnären som blir kär ombord på det dödsdömda fartyget i *Titanic* (1997)"@sv ,
+                     "*타이타닉* (1997)에서 침몰할 배 위에서 사랑에 빠지는 가난한 화가 잭 도슨"@ko ,
+                     "Jack Dawson, der arme Künstler, der sich auf dem todgeweihten Schiff verliebt, in *Titanic* (1997)"@de ,
+                     "Jack Dawson, el artista pobre que se enamora a bordo del barco condenado en *Titanic* (1997)"@es ,
+                     "Jack Dawson, l’artiste pauvre qui tombe amoureux à bord du paquebot condamné dans *Titanic* (1997)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Leonardo DiCaprio"@en ,
+                    "Leonardo DiCaprio"@sv ,
+                    "레오나르도 디카프리오"@ko ,
+                    "Leonardo DiCaprio"@de ,
+                    "Leonardo DiCaprio"@es ,
+                    "Leonardo DiCaprio"@fr ;
+    solid-memo:backNote "Won an Oscar for *The Revenant*; also in *Inception*"@en ,
+                        "Vann en Oscar för *The Revenant*; även i *Inception*"@sv ,
+                        "*레버넌트: 죽음에서 돌아온 자*(으)로 아카데미상 수상; *인셉션*에도 출연"@ko ,
+                        "Oscar für *The Revenant – Der Rückkehrer*; auch in *Inception*"@de ,
+                        "Ganó un Óscar por *El renacido*; también en *Inception*"@es ,
+                        "Oscar pour *The Revenant* ; aussi dans *Inception*"@fr .
+
+<#brigitte-bardot>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q36268> ,
+                    <http://www.wikidata.org/entity/Q1129547> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Juliette, the free-spirited young woman who turns heads in Saint-Tropez in *And God Created Woman* (1956)"@en ,
+                     "Juliette, den frigjorda unga kvinnan som väcker uppseende i Saint-Tropez i *Och Gud skapade kvinnan...* (1956)"@sv ,
+                     "*그리고 신은 여자를 창조했다* (1956)에서 생트로페 남자들의 시선을 끄는 자유분방한 젊은 여자 쥘리에트"@ko ,
+                     "Juliette, die freiheitsliebende junge Frau, die in Saint-Tropez allen den Kopf verdreht, in *Und immer lockt das Weib* (1956)"@de ,
+                     "Juliette, la joven de espíritu libre que causa revuelo en Saint-Tropez en *Y Dios creó a la mujer* (1956)"@es ,
+                     "Juliette, la jeune femme libre qui fait tourner les têtes à Saint-Tropez dans *Et Dieu… créa la femme* (1956)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Brigitte Bardot"@en ,
+                    "Brigitte Bardot"@sv ,
+                    "브리지트 바르도"@ko ,
+                    "Brigitte Bardot"@de ,
+                    "Brigitte Bardot"@es ,
+                    "Brigitte Bardot"@fr ;
+    solid-memo:backNote "Later an animal rights activist; also in *Contempt*"@en ,
+                        "Senare djurrättsaktivist; även i *Föraktet*"@sv ,
+                        "훗날 동물권 운동가로 활동; *경멸*에도 출연"@ko ,
+                        "Später Tierrechtsaktivistin; auch in *Die Verachtung*"@de ,
+                        "Más tarde, activista por los derechos de los animales; también en *El desprecio*"@es ,
+                        "Plus tard militante de la cause animale ; aussi dans *Le Mépris*"@fr .
+
+<#arnold-schwarzenegger>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q2685> ,
+                    <http://www.wikidata.org/entity/Q162255> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "The Terminator, the killer robot sent back from the future in *The Terminator* (1984)"@en ,
+                     "Terminator, mördarroboten som skickas tillbaka från framtiden i *Terminator* (1984)"@sv ,
+                     "*터미네이터* (1984)에 나오는, 미래에서 온 살인 로봇 터미네이터"@ko ,
+                     "Der Terminator, der aus der Zukunft geschickte Killerroboter, in *Terminator* (1984)"@de ,
+                     "Terminator, el robot asesino enviado desde el futuro en *The Terminator* (1984)"@es ,
+                     "Le Terminator, le robot tueur envoyé du futur dans *Terminator* (1984)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Arnold Schwarzenegger"@en ,
+                    "Arnold Schwarzenegger"@sv ,
+                    "아널드 슈워제네거"@ko ,
+                    "Arnold Schwarzenegger"@de ,
+                    "Arnold Schwarzenegger"@es ,
+                    "Arnold Schwarzenegger"@fr ;
+    solid-memo:backNote "Former bodybuilder; governor of California 2003–2011"@en ,
+                        "Tidigare kroppsbyggare; guvernör i Kalifornien 2003–2011"@sv ,
+                        "보디빌더 출신; 2003–2011년 캘리포니아 주지사"@ko ,
+                        "Früher Bodybuilder; Gouverneur von Kalifornien 2003–2011"@de ,
+                        "Antiguo culturista; gobernador de California de 2003 a 2011"@es ,
+                        "Ancien culturiste ; gouverneur de Californie de 2003 à 2011"@fr .
+
+<#shah-rukh-khan>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q9535> ,
+                    <http://www.wikidata.org/entity/Q849343> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Raj, the carefree Londoner who follows the woman he loves to India in *Dilwale Dulhania Le Jayenge* (1995)"@en ,
+                     "Raj, den sorglöse londonbon som följer efter sin älskade till Indien i *Dilwale Dulhania Le Jayenge* (1995)"@sv ,
+                     "*용감한 자가 신부를 데려가리* (1995)에서 사랑하는 여자를 따라 인도로 가는 태평한 런던 청년 라지"@ko ,
+                     "Raj, der sorglose Londoner, der seiner großen Liebe nach Indien folgt, in *Wer zuerst kommt, kriegt die Braut* (1995)"@de ,
+                     "Raj, el despreocupado londinense que sigue a su amada hasta la India en *Dilwale Dulhania Le Jayenge* (1995)"@es ,
+                     "Raj, le Londonien insouciant qui suit celle qu’il aime jusqu’en Inde dans *Dilwale Dulhania Le Jayenge* (1995)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Shah Rukh Khan"@en ,
+                    "Shahrukh Khan"@sv ,
+                    "샤루크 칸"@ko ,
+                    "Shah Rukh Khan"@de ,
+                    "Shahrukh Khan"@es ,
+                    "Shahrukh Khan"@fr ;
+    solid-memo:backNote "Star of Indian cinema, called “King Khan”; also in *My Name Is Khan*"@en ,
+                        "Indisk filmstjärna, kallad ”King Khan”; även i *My Name Is Khan*"@sv ,
+                        "‘킹 칸’으로 불리는 인도 영화계의 스타; *내 이름은 칸*에도 출연"@ko ,
+                        "Star des indischen Kinos, genannt „King Khan“; auch in *My Name Is Khan*"@de ,
+                        "Estrella del cine indio, apodado «King Khan»; también en *Mi nombre es Khan*"@es ,
+                        "Star du cinéma indien, surnommé « King Khan » ; aussi dans *My Name Is Khan*"@fr .
+
+<#johnny-depp>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q37175> ,
+                    <http://www.wikidata.org/entity/Q46717> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Jack Sparrow, the eccentric pirate captain in *Pirates of the Caribbean: The Curse of the Black Pearl* (2003)"@en ,
+                     "Jack Sparrow, den excentriske piratkaptenen i *Pirates of the Caribbean: Svarta Pärlans förbannelse* (2003)"@sv ,
+                     "*캐리비안의 해적: 블랙 펄의 저주* (2003)에 나오는 별난 해적 선장 잭 스패로"@ko ,
+                     "Jack Sparrow, der exzentrische Piratenkapitän, in *Fluch der Karibik* (2003)"@de ,
+                     "Jack Sparrow, el excéntrico capitán pirata de *Pirates of the Caribbean: The Curse of the Black Pearl* (2003)"@es ,
+                     "Jack Sparrow, l’excentrique capitaine pirate de *Pirates des Caraïbes : La Malédiction du Black Pearl* (2003)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Johnny Depp"@en ,
+                    "Johnny Depp"@sv ,
+                    "조니 뎁"@ko ,
+                    "Johnny Depp"@de ,
+                    "Johnny Depp"@es ,
+                    "Johnny Depp"@fr ;
+    solid-memo:backNote "Also in *Edward Scissorhands* and *Charlie and the Chocolate Factory*"@en ,
+                        "Även i *Edward Scissorhands* och *Kalle och chokladfabriken*"@sv ,
+                        "*가위손*, *찰리와 초콜릿 공장*에도 출연"@ko ,
+                        "Auch in *Edward mit den Scherenhänden* und *Charlie und die Schokoladenfabrik*"@de ,
+                        "También en *Edward Scissorhands* y *Charlie y la fábrica de chocolate*"@es ,
+                        "Aussi dans *Edward aux mains d’argent* et *Charlie et la Chocolaterie*"@fr .
+
+<#toshiro-mifune>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q37001> ,
+                    <http://www.wikidata.org/entity/Q189540> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Kikuchiyo, the wild man who claims to be a samurai in *Seven Samurai* (1954)"@en ,
+                     "Kikuchiyo, vildhjärnan som påstår sig vara samuraj i *De sju samurajerna* (1954)"@sv ,
+                     "*7인의 사무라이* (1954)에서 사무라이를 자처하는 거친 사내 기쿠치요"@ko ,
+                     "Kikuchiyo, der wilde Kerl, der sich als Samurai ausgibt, in *Die sieben Samurai* (1954)"@de ,
+                     "Kikuchiyo, el hombre salvaje que dice ser samurái en *Los siete samuráis* (1954)"@es ,
+                     "Kikuchiyo, l’homme fougueux qui se prétend samouraï dans *Les Sept Samouraïs* (1954)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Toshiro Mifune"@en ,
+                    "Toshiro Mifune"@sv ,
+                    "미후네 도시로"@ko ,
+                    "Toshirō Mifune"@de ,
+                    "Toshirō Mifune"@es ,
+                    "Toshirō Mifune"@fr ;
+    solid-memo:backNote "Also in *Rashomon* and *Yojimbo*"@en ,
+                        "Även i *Demonernas port* och *Yojimbo – Livvakten*"@sv ,
+                        "*라쇼몽*, *요짐보*에도 출연"@ko ,
+                        "Auch in *Rashomon – Das Lustwäldchen* und *Yojimbo – Der Leibwächter*"@de ,
+                        "También en *Rashōmon* y *Yojimbo*"@es ,
+                        "Aussi dans *Rashōmon* et *Le Garde du corps*"@fr .
+
+<#audrey-hepburn>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q42786> ,
+                    <http://www.wikidata.org/entity/Q193066> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Holly Golightly, the New York socialite who window-shops at a jeweler’s in a black dress in *Breakfast at Tiffany's* (1961)"@en ,
+                     "Holly Golightly, societetsflickan i New York som fönstershoppar hos en juvelerare i svart klänning i *Frukost på Tiffany’s* (1961)"@sv ,
+                     "*티파니에서 아침을* (1961)에서 검은 드레스를 입고 보석상 진열창을 들여다보는 뉴욕 사교계 여성 홀리 골라이틀리"@ko ,
+                     "Holly Golightly, das New Yorker Partygirl, das im schwarzen Kleid vor dem Schaufenster eines Juweliers steht, in *Frühstück bei Tiffany* (1961)"@de ,
+                     "Holly Golightly, la joven de la alta sociedad neoyorquina que, vestida de negro, mira el escaparate de una joyería en *Breakfast at Tiffany's* (1961)"@es ,
+                     "Holly Golightly, la mondaine new-yorkaise en robe noire devant la vitrine d’un joaillier dans *Diamants sur canapé* (1961)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Audrey Hepburn"@en ,
+                    "Audrey Hepburn"@sv ,
+                    "오드리 헵번"@ko ,
+                    "Audrey Hepburn"@de ,
+                    "Audrey Hepburn"@es ,
+                    "Audrey Hepburn"@fr ;
+    solid-memo:backNote "Won an Oscar for *Roman Holiday*; also in *My Fair Lady*"@en ,
+                        "Vann en Oscar för *Prinsessa på vift*; även i *My Fair Lady*"@sv ,
+                        "*로마의 휴일*(으)로 아카데미상 수상; *마이 페어 레이디*에도 출연"@ko ,
+                        "Oscar für *Ein Herz und eine Krone*; auch in *My Fair Lady*"@de ,
+                        "Ganó un Óscar por *Vacaciones en Roma*; también en *My Fair Lady*"@es ,
+                        "Oscar pour *Vacances romaines* ; aussi dans *My Fair Lady*"@fr .
+
+<#elizabeth-taylor>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q34851> ,
+                    <http://www.wikidata.org/entity/Q4430> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Cleopatra, the queen of Egypt, in *Cleopatra* (1963)"@en ,
+                     "Kleopatra, Egyptens drottning, i *Cleopatra* (1963)"@sv ,
+                     "*클레오파트라* (1963)의 이집트 여왕 클레오파트라"@ko ,
+                     "Kleopatra, die Königin von Ägypten, in *Cleopatra* (1963)"@de ,
+                     "Cleopatra, la reina de Egipto, en *Cleopatra* (1963)"@es ,
+                     "Cléopâtre, la reine d’Égypte, dans *Cléopâtre* (1963)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Elizabeth Taylor"@en ,
+                    "Elizabeth Taylor"@sv ,
+                    "엘리자베스 테일러"@ko ,
+                    "Elizabeth Taylor"@de ,
+                    "Elizabeth Taylor"@es ,
+                    "Elizabeth Taylor"@fr ;
+    solid-memo:backNote "Won Oscars for *Who's Afraid of Virginia Woolf?* and *BUtterfield 8*"@en ,
+                        "Vann Oscars för *Vem är rädd för Virginia Woolf?* och *Inte för pengar...*"@sv ,
+                        "*누가 버지니아 울프를 두려워하랴*, *버터필드 8*(으)로 아카데미상 수상"@ko ,
+                        "Oscars für *Wer hat Angst vor Virginia Woolf?* und *Telefon Butterfield 8*"@de ,
+                        "Ganó sendos Óscar por *Who's Afraid of Virginia Woolf?* y *BUtterfield 8*"@es ,
+                        "Oscars pour *Qui a peur de Virginia Woolf ?* et *La Vénus au vison*"@fr .
+
+<#tom-hanks>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q2263> ,
+                    <http://www.wikidata.org/entity/Q134773> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Forrest Gump, the kind, simple man who stumbles through great events of American history in *Forrest Gump* (1994)"@en ,
+                     "Forrest Gump, den snälle, enkle mannen som råkar vara med om stora händelser i USA:s historia i *Forrest Gump* (1994)"@sv ,
+                     "*포레스트 검프* (1994)에서 미국 역사의 큰 사건들을 우연히 겪는 착하고 순박한 남자 포레스트 검프"@ko ,
+                     "Forrest Gump, der gutherzige, einfache Mann, der durch große Ereignisse der US-Geschichte stolpert, in *Forrest Gump* (1994)"@de ,
+                     "Forrest Gump, el hombre bueno y sencillo que se cruza con grandes momentos de la historia de Estados Unidos en *Forrest Gump* (1994)"@es ,
+                     "Forrest Gump, l’homme simple et bon qui traverse par hasard les grands moments de l’histoire américaine dans *Forrest Gump* (1994)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Tom Hanks"@en ,
+                    "Tom Hanks"@sv ,
+                    "톰 행크스"@ko ,
+                    "Tom Hanks"@de ,
+                    "Tom Hanks"@es ,
+                    "Tom Hanks"@fr ;
+    solid-memo:backNote "Won Oscars for this role and for *Philadelphia*; also the voice of Woody in *Toy Story*"@en ,
+                        "Vann Oscars för rollen och för *Philadelphia*; även originalrösten till Woody i *Toy Story*"@sv ,
+                        "이 역할과 *필라델피아*(으)로 아카데미상 수상; *토이 스토리*의 우디 원어 목소리도 연기"@ko ,
+                        "Oscars für diese Rolle und für *Philadelphia*; im Original auch die Stimme von Woody in *Toy Story*"@de ,
+                        "Ganó sendos Óscar por este papel y por *Philadelphia*; también la voz original de Woody en *Toy Story*"@es ,
+                        "Oscars pour ce rôle et pour *Philadelphia* ; aussi la voix originale de Woody dans *Toy Story*"@fr .
+
+<#emma-watson>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q39476> ,
+                    <http://www.wikidata.org/entity/Q102438> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Hermione Granger, the clever young witch, in *Harry Potter and the Philosopher's Stone* (2001)"@en ,
+                     "Hermione Granger, den smarta unga häxan, i *Harry Potter och de vises sten* (2001)"@sv ,
+                     "*해리 포터와 마법사의 돌* (2001)에 나오는 똑똑한 어린 마녀 헤르미온느 그레인저"@ko ,
+                     "Hermine Granger, die kluge junge Hexe, in *Harry Potter und der Stein der Weisen* (2001)"@de ,
+                     "Hermione Granger, la joven bruja inteligente de *Harry Potter y la piedra filosofal* (2001)"@es ,
+                     "Hermione Granger, la jeune sorcière brillante de *Harry Potter à l’école des sorciers* (2001)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Emma Watson"@en ,
+                    "Emma Watson"@sv ,
+                    "엠마 왓슨"@ko ,
+                    "Emma Watson"@de ,
+                    "Emma Watson"@es ,
+                    "Emma Watson"@fr ;
+    solid-memo:backNote "Played Hermione in all eight films; also in *Beauty and the Beast*"@en ,
+                        "Spelade Hermione i alla åtta filmerna; även i *Skönheten och odjuret*"@sv ,
+                        "여덟 편 모두에서 헤르미온느 역; *미녀와 야수*에도 출연"@ko ,
+                        "Spielte Hermine in allen acht Filmen; auch in *Die Schöne und das Biest*"@de ,
+                        "Interpretó a Hermione en las ocho películas; también en *La bella y la bestia*"@es ,
+                        "A joué Hermione dans les huit films ; aussi dans *La Belle et la Bête*"@fr .
+
+<#robert-de-niro>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q36949> ,
+                    <http://www.wikidata.org/entity/Q47221> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Travis Bickle, the lonely New York cab driver who turns to violence in *Taxi Driver* (1976)"@en ,
+                     "Travis Bickle, den ensamme taxichauffören i New York som tar till våld i *Taxi Driver* (1976)"@sv ,
+                     "*택시 드라이버* (1976)에서 폭력에 빠져드는 뉴욕의 외로운 택시 기사 트래비스 비클"@ko ,
+                     "Travis Bickle, der einsame New Yorker Taxifahrer, der zur Gewalt greift, in *Taxi Driver* (1976)"@de ,
+                     "Travis Bickle, el solitario taxista de Nueva York que recurre a la violencia en *Taxi Driver* (1976)"@es ,
+                     "Travis Bickle, le chauffeur de taxi new-yorkais solitaire qui sombre dans la violence dans *Taxi Driver* (1976)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Robert De Niro"@en ,
+                    "Robert De Niro"@sv ,
+                    "로버트 드니로"@ko ,
+                    "Robert De Niro"@de ,
+                    "Robert De Niro"@es ,
+                    "Robert De Niro"@fr ;
+    solid-memo:backNote "Won Oscars for *Raging Bull* and *The Godfather Part II*"@en ,
+                        "Vann Oscars för *Tjuren från Bronx* och *Gudfadern del II*"@sv ,
+                        "*성난 황소*, *대부 2*(으)로 아카데미상 수상"@ko ,
+                        "Oscars für *Wie ein wilder Stier* und *Der Pate – Teil II*"@de ,
+                        "Ganó sendos Óscar por *Toro salvaje* y *El padrino II*"@es ,
+                        "Oscars pour *Raging Bull* et *Le Parrain 2*"@fr .
+
+<#will-smith>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q40096> ,
+                    <http://www.wikidata.org/entity/Q51416> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Agent J, the wisecracking recruit who polices aliens in a black suit in *Men in Black* (1997)"@en ,
+                     "Agent J, den skämtsamme rekryten som håller koll på utomjordingar i svart kostym i *Men in Black* (1997)"@sv ,
+                     "*맨 인 블랙* (1997)에서 검은 양복을 입고 외계인을 단속하는 익살스러운 신참 요원 J"@ko ,
+                     "Agent J, der schlagfertige Neuling, der im schwarzen Anzug Außerirdische überwacht, in *Men in Black* (1997)"@de ,
+                     "El agente J, el recluta bromista de traje negro que vigila a los extraterrestres en *Men in Black* (1997)"@es ,
+                     "L’agent J, la recrue blagueuse en costume noir qui surveille les extraterrestres dans *Men in Black* (1997)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Will Smith"@en ,
+                    "Will Smith"@sv ,
+                    "윌 스미스"@ko ,
+                    "Will Smith"@de ,
+                    "Will Smith"@es ,
+                    "Will Smith"@fr ;
+    solid-memo:backNote "Won an Oscar for *King Richard*; also in *Independence Day*"@en ,
+                        "Vann en Oscar för *King Richard*; även i *Independence Day*"@sv ,
+                        "*킹 리차드*(으)로 아카데미상 수상; *인디펜던스 데이*에도 출연"@ko ,
+                        "Oscar für *King Richard*; auch in *Independence Day*"@de ,
+                        "Ganó un Óscar por *King Richard*; también en *Independence Day*"@es ,
+                        "Oscar pour *La Méthode Williams* ; aussi dans *Independence Day*"@fr .
+
+<#al-pacino>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q41163> ,
+                    <http://www.wikidata.org/entity/Q47703> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Michael Corleone, the mafia boss’s youngest son, in *The Godfather* (1972)"@en ,
+                     "Michael Corleone, maffialedarens yngste son, i *Gudfadern* (1972)"@sv ,
+                     "*대부* (1972)에 나오는 마피아 두목의 막내아들 마이클 코를레오네"@ko ,
+                     "Michael Corleone, der jüngste Sohn des Mafiabosses, in *Der Pate* (1972)"@de ,
+                     "Michael Corleone, el hijo menor del jefe mafioso en *El padrino* (1972)"@es ,
+                     "Michael Corleone, le plus jeune fils du parrain, dans *Le Parrain* (1972)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Al Pacino"@en ,
+                    "Al Pacino"@sv ,
+                    "알 파치노"@ko ,
+                    "Al Pacino"@de ,
+                    "Al Pacino"@es ,
+                    "Al Pacino"@fr ;
+    solid-memo:backNote "Won an Oscar for *Scent of a Woman*; also in *Scarface*"@en ,
+                        "Vann en Oscar för *En kvinnas doft*; även i *Scarface*"@sv ,
+                        "*여인의 향기*(으)로 아카데미상 수상; *스카페이스*에도 출연"@ko ,
+                        "Oscar für *Der Duft der Frauen*; auch in *Scarface*"@de ,
+                        "Ganó un Óscar por *Scent of a Woman*; también en *Scarface*"@es ,
+                        "Oscar pour *Le Temps d’un week-end* ; aussi dans *Scarface*"@fr .
+
+<#kate-winslet>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q202765> ,
+                    <http://www.wikidata.org/entity/Q44578> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Rose, the upper-class young woman who falls in love aboard the doomed ship in *Titanic* (1997)"@en ,
+                     "Rose, den unga överklasskvinnan som blir kär ombord på det dödsdömda fartyget i *Titanic* (1997)"@sv ,
+                     "*타이타닉* (1997)에서 침몰할 배 위에서 사랑에 빠지는 상류층 아가씨 로즈"@ko ,
+                     "Rose, die junge Frau aus der Oberschicht, die sich auf dem todgeweihten Schiff verliebt, in *Titanic* (1997)"@de ,
+                     "Rose, la joven de clase alta que se enamora a bordo del barco condenado en *Titanic* (1997)"@es ,
+                     "Rose, la jeune femme de la haute société qui tombe amoureuse à bord du paquebot condamné dans *Titanic* (1997)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Kate Winslet"@en ,
+                    "Kate Winslet"@sv ,
+                    "케이트 윈슬렛"@ko ,
+                    "Kate Winslet"@de ,
+                    "Kate Winslet"@es ,
+                    "Kate Winslet"@fr ;
+    solid-memo:backNote "Won an Oscar for *The Reader*"@en ,
+                        "Vann en Oscar för *The Reader*"@sv ,
+                        "*더 리더: 책 읽어주는 남자*(으)로 아카데미상 수상"@ko ,
+                        "Oscar für *Der Vorleser*"@de ,
+                        "Ganó un Óscar por *The Reader*"@es ,
+                        "Oscar pour *The Reader*"@fr .
+
+<#julia-roberts>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q40523> ,
+                    <http://www.wikidata.org/entity/Q207954> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Vivian, the sex worker a rich businessman hires for a week and falls in love with in *Pretty Woman* (1990)"@en ,
+                     "Vivian, den prostituerade som anlitas för en vecka av en rik affärsman som blir kär i henne, i *Pretty Woman* (1990)"@sv ,
+                     "*귀여운 여인* (1990)에서 부유한 사업가가 일주일간 고용했다가 사랑에 빠지는 매춘부 비비언"@ko ,
+                     "Vivian, die Prostituierte, die ein reicher Geschäftsmann für eine Woche engagiert und in die er sich verliebt, in *Pretty Woman* (1990)"@de ,
+                     "Vivian, la prostituta a la que un rico empresario contrata por una semana y de la que se enamora en *Pretty Woman* (1990)"@es ,
+                     "Vivian, la prostituée qu’un riche homme d’affaires engage pour une semaine et dont il tombe amoureux dans *Pretty Woman* (1990)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Julia Roberts"@en ,
+                    "Julia Roberts"@sv ,
+                    "줄리아 로버츠"@ko ,
+                    "Julia Roberts"@de ,
+                    "Julia Roberts"@es ,
+                    "Julia Roberts"@fr ;
+    solid-memo:backNote "Won an Oscar for *Erin Brockovich*; also in *Notting Hill*"@en ,
+                        "Vann en Oscar för *Erin Brockovich*; även i *Notting Hill*"@sv ,
+                        "*에린 브로코비치*(으)로 아카데미상 수상; *노팅힐*에도 출연"@ko ,
+                        "Oscar für *Erin Brockovich*; auch in *Notting Hill*"@de ,
+                        "Ganó un Óscar por *Erin Brockovich*; también en *Notting Hill*"@es ,
+                        "Oscar pour *Erin Brockovich, seule contre tous* ; aussi dans *Coup de foudre à Notting Hill*"@fr .
+
+<#meryl-streep>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q873> ,
+                    <http://www.wikidata.org/entity/Q223316> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Miranda Priestly, the feared fashion magazine editor, in *The Devil Wears Prada* (2006)"@en ,
+                     "Miranda Priestly, den fruktade chefredaktören för en modetidning, i *Djävulen bär Prada* (2006)"@sv ,
+                     "*악마는 프라다를 입는다* (2006)에 나오는 모두가 두려워하는 패션 잡지 편집장 미란다 프리스틀리"@ko ,
+                     "Miranda Priestly, die gefürchtete Chefin eines Modemagazins, in *Der Teufel trägt Prada* (2006)"@de ,
+                     "Miranda Priestly, la temida directora de una revista de moda en *The Devil Wears Prada* (2006)"@es ,
+                     "Miranda Priestly, la redoutée rédactrice en chef d’un magazine de mode dans *Le diable s’habille en Prada* (2006)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Meryl Streep"@en ,
+                    "Meryl Streep"@sv ,
+                    "메릴 스트립"@ko ,
+                    "Meryl Streep"@de ,
+                    "Meryl Streep"@es ,
+                    "Meryl Streep"@fr ;
+    solid-memo:backNote "Has won three Oscars, one of them for *Sophie's Choice*; also in *Mamma Mia!*"@en ,
+                        "Har vunnit tre Oscars, en av dem för *Sophies val*; även i *Mamma Mia!*"@sv ,
+                        "*소피의 선택*을(를) 포함해 아카데미상 3회 수상; *맘마 미아!*에도 출연"@ko ,
+                        "Drei Oscars, einer davon für *Sophies Entscheidung*; auch in *Mamma Mia!*"@de ,
+                        "Ha ganado tres Óscar, uno de ellos por *La decisión de Sophie*; también en *Mamma Mia!*"@es ,
+                        "Trois Oscars, dont un pour *Le Choix de Sophie* ; aussi dans *Mamma Mia!*"@fr .
+
+<#clint-eastwood>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q43203> ,
+                    <http://www.wikidata.org/entity/Q41483> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "“Blondie”, the nameless gunslinger hunting for buried gold in *The Good, the Bad and the Ugly* (1966)"@en ,
+                     "”Blondie”, den namnlöse revolvermannen på jakt efter nedgrävt guld i *Den gode, den onde, den fule* (1966)"@sv ,
+                     "*석양의 무법자* (1966)에서 묻힌 금을 쫓는 이름 없는 총잡이 ‘블론디’"@ko ,
+                     "„Der Blonde“, der namenlose Revolverheld auf der Jagd nach vergrabenem Gold, in *Zwei glorreiche Halunken* (1966)"@de ,
+                     "«Rubio», el pistolero sin nombre que busca oro enterrado en *El bueno, el malo y el feo* (1966)"@es ,
+                     "« Blondin », le tireur sans nom à la recherche d’or enterré dans *Le Bon, la Brute et le Truand* (1966)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Clint Eastwood"@en ,
+                    "Clint Eastwood"@sv ,
+                    "클린트 이스트우드"@ko ,
+                    "Clint Eastwood"@de ,
+                    "Clint Eastwood"@es ,
+                    "Clint Eastwood"@fr ;
+    solid-memo:backNote "Also a director, with Oscars for *Unforgiven* and *Million Dollar Baby*"@en ,
+                        "Även regissör, med Oscars för *De skoningslösa* och *Million Dollar Baby*"@sv ,
+                        "감독으로도 활동하며 *용서받지 못한 자*, *밀리언 달러 베이비*(으)로 아카데미상 수상"@ko ,
+                        "Auch Regisseur, mit Oscars für *Erbarmungslos* und *Million Dollar Baby*"@de ,
+                        "También director, con varios Óscar por *Unforgiven* y *Million Dollar Baby*"@es ,
+                        "Aussi réalisateur, avec des Oscars pour *Impitoyable* et *Million Dollar Baby*"@fr .
+
+<#tom-cruise>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q37079> ,
+                    <http://www.wikidata.org/entity/Q110138> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Maverick, the reckless young fighter pilot in *Top Gun* (1986)"@en ,
+                     "Maverick, den våghalsige unge stridspiloten i *Top Gun* (1986)"@sv ,
+                     "*탑건* (1986)에 나오는 무모한 젊은 전투기 조종사 매버릭"@ko ,
+                     "Maverick, der waghalsige junge Kampfpilot, in *Top Gun – Sie fürchten weder Tod noch Teufel* (1986)"@de ,
+                     "Maverick, el temerario joven piloto de caza de *Top Gun* (1986)"@es ,
+                     "Maverick, le jeune pilote de chasse casse-cou de *Top Gun* (1986)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Tom Cruise"@en ,
+                    "Tom Cruise"@sv ,
+                    "톰 크루즈"@ko ,
+                    "Tom Cruise"@de ,
+                    "Tom Cruise"@es ,
+                    "Tom Cruise"@fr ;
+    solid-memo:backNote "Also in *Mission: Impossible* and *Rain Man*"@en ,
+                        "Även i *Mission: Impossible* och *Rain Man*"@sv ,
+                        "*미션 임파서블*, *레인 맨*에도 출연"@ko ,
+                        "Auch in *Mission: Impossible* und *Rain Man*"@de ,
+                        "También en *Misión imposible* y *Rain Man*"@es ,
+                        "Aussi dans *Mission impossible* et *Rain Man*"@fr .
+
+<#jack-nicholson>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q39792> ,
+                    <http://www.wikidata.org/entity/Q186341> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "The writer who goes mad while looking after an empty hotel over the winter in *The Shining* (1980)"@en ,
+                     "Författaren som blir galen när han vaktar ett tomt hotell över vintern i *The Shining* (1980)"@sv ,
+                     "*샤이닝* (1980)에서 겨울 동안 빈 호텔을 관리하다 미쳐 가는 작가"@ko ,
+                     "Der Schriftsteller, der den Winter über ein leeres Hotel hütet und dabei wahnsinnig wird, in *Shining* (1980)"@de ,
+                     "El escritor que enloquece mientras cuida un hotel vacío durante el invierno en *El resplandor* (1980)"@es ,
+                     "L’écrivain qui sombre dans la folie en gardant un hôtel vide pendant l’hiver dans *Shining* (1980)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Jack Nicholson"@en ,
+                    "Jack Nicholson"@sv ,
+                    "잭 니콜슨"@ko ,
+                    "Jack Nicholson"@de ,
+                    "Jack Nicholson"@es ,
+                    "Jack Nicholson"@fr ;
+    solid-memo:backNote "Won an Oscar for *One Flew Over the Cuckoo's Nest*; also the Joker in *Batman*"@en ,
+                        "Vann en Oscar för *Gökboet*; även Jokern i *Batman*"@sv ,
+                        "*뻐꾸기 둥지 위로 날아간 새*(으)로 아카데미상 수상; *배트맨*의 조커 역"@ko ,
+                        "Oscar für *Einer flog über das Kuckucksnest*; auch der Joker in *Batman*"@de ,
+                        "Ganó un Óscar por *Alguien voló sobre el nido del cuco*; también el Joker en *Batman*"@es ,
+                        "Oscar pour *Vol au-dessus d’un nid de coucou* ; aussi le Joker dans *Batman*"@fr .
+
+<#jennifer-lawrence>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q189490> ,
+                    <http://www.wikidata.org/entity/Q212965> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Katniss Everdeen, the archer who takes her sister’s place in a televised fight to the death in *The Hunger Games* (2012)"@en ,
+                     "Katniss Everdeen, bågskytten som tar sin systers plats i en tv-sänd kamp på liv och död i *The Hunger Games* (2012)"@sv ,
+                     "*헝거 게임: 판엠의 불꽃* (2012)에서 동생을 대신해 텔레비전으로 중계되는 죽음의 경기에 나가는 궁수 캣니스 에버딘"@ko ,
+                     "Katniss Everdeen, die Bogenschützin, die anstelle ihrer Schwester in einem Kampf auf Leben und Tod im Fernsehen antritt, in *Die Tribute von Panem – The Hunger Games* (2012)"@de ,
+                     "Katniss Everdeen, la arquera que ocupa el lugar de su hermana en una lucha a muerte televisada en *Los juegos del hambre* (2012)"@es ,
+                     "Katniss Everdeen, l’archère qui prend la place de sa sœur dans un combat à mort télévisé dans *Hunger Games* (2012)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Jennifer Lawrence"@en ,
+                    "Jennifer Lawrence"@sv ,
+                    "제니퍼 로렌스"@ko ,
+                    "Jennifer Lawrence"@de ,
+                    "Jennifer Lawrence"@es ,
+                    "Jennifer Lawrence"@fr ;
+    solid-memo:backNote "Won an Oscar for *Silver Linings Playbook*"@en ,
+                        "Vann en Oscar för *Du gör mig galen!*"@sv ,
+                        "*실버라이닝 플레이북*(으)로 아카데미상 수상"@ko ,
+                        "Oscar für *Silver Linings*"@de ,
+                        "Ganó un Óscar por *El lado bueno de las cosas*"@es ,
+                        "Oscar pour *Happiness Therapy*"@fr .
+
+<#sylvester-stallone>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q40026> ,
+                    <http://www.wikidata.org/entity/Q188652> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Rocky Balboa, the unknown boxer who gets a shot at the world title in *Rocky* (1976)"@en ,
+                     "Rocky Balboa, den okände boxaren som får chansen att möta världsmästaren i *Rocky* (1976)"@sv ,
+                     "*록키* (1976)에서 세계 챔피언에게 도전할 기회를 얻는 무명 권투 선수 록키 발보아"@ko ,
+                     "Rocky Balboa, der unbekannte Boxer, der um den Weltmeistertitel kämpfen darf, in *Rocky* (1976)"@de ,
+                     "Rocky Balboa, el boxeador desconocido que recibe la oportunidad de luchar por el título mundial en *Rocky* (1976)"@es ,
+                     "Rocky Balboa, le boxeur inconnu à qui l’on offre un combat pour le titre mondial dans *Rocky* (1976)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Sylvester Stallone"@en ,
+                    "Sylvester Stallone"@sv ,
+                    "실베스터 스탤론"@ko ,
+                    "Sylvester Stallone"@de ,
+                    "Sylvester Stallone"@es ,
+                    "Sylvester Stallone"@fr ;
+    solid-memo:backNote "Also wrote the film; played Rambo, first in *First Blood*"@en ,
+                        "Skrev även filmen; spelade Rambo, först i *First Blood*"@sv ,
+                        "이 영화의 각본도 씀; *람보*에서 처음 람보 역을 맡음"@ko ,
+                        "Schrieb auch das Drehbuch; spielte Rambo, zuerst in *Rambo*"@de ,
+                        "También escribió la película; fue Rambo, por primera vez en *First Blood*"@es ,
+                        "A aussi écrit le film ; a joué Rambo, d’abord dans *Rambo*"@fr .
+
+<#morgan-freeman>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q48337> ,
+                    <http://www.wikidata.org/entity/Q172241> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Red, the prisoner who can get hold of anything and tells the story in *The Shawshank Redemption* (1994)"@en ,
+                     "Red, fången som kan skaffa fram vad som helst och som berättar historien i *Nyckeln till frihet* (1994)"@sv ,
+                     "*쇼생크 탈출* (1994)에서 무엇이든 구해 주는 죄수이자 이야기의 화자인 레드"@ko ,
+                     "Red, der Häftling, der alles besorgen kann und die Geschichte erzählt, in *Die Verurteilten* (1994)"@de ,
+                     "Red, el preso que puede conseguir cualquier cosa y narra la historia en *The Shawshank Redemption* (1994)"@es ,
+                     "Red, le prisonnier qui peut tout se procurer et raconte l’histoire dans *Les Évadés* (1994)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Morgan Freeman"@en ,
+                    "Morgan Freeman"@sv ,
+                    "모건 프리먼"@ko ,
+                    "Morgan Freeman"@de ,
+                    "Morgan Freeman"@es ,
+                    "Morgan Freeman"@fr ;
+    solid-memo:backNote "Won an Oscar for *Million Dollar Baby*; also in *Driving Miss Daisy*"@en ,
+                        "Vann en Oscar för *Million Dollar Baby*; även i *På väg med miss Daisy*"@sv ,
+                        "*밀리언 달러 베이비*(으)로 아카데미상 수상; *드라이빙 미스 데이지*에도 출연"@ko ,
+                        "Oscar für *Million Dollar Baby*; auch in *Miss Daisy und ihr Chauffeur*"@de ,
+                        "Ganó un Óscar por *Million Dollar Baby*; también en *Driving Miss Daisy*"@es ,
+                        "Oscar pour *Million Dollar Baby* ; aussi dans *Miss Daisy et son chauffeur*"@fr .
+
+<#sigourney-weaver>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q102124> ,
+                    <http://www.wikidata.org/entity/Q103569> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Ellen Ripley, the spaceship officer who fights a deadly creature on board in *Alien* (1979)"@en ,
+                     "Ellen Ripley, rymdskeppsofficeren som slåss mot en dödlig varelse ombord i *Alien* (1979)"@sv ,
+                     "*에이리언* (1979)에서 우주선 안의 치명적인 괴물과 싸우는 항해사 엘런 리플리"@ko ,
+                     "Ellen Ripley, die Raumschiffoffizierin, die an Bord gegen eine tödliche Kreatur kämpft, in *Alien – Das unheimliche Wesen aus einer fremden Welt* (1979)"@de ,
+                     "Ellen Ripley, la oficial de una nave espacial que lucha contra una criatura mortal en *Alien, el octavo pasajero* (1979)"@es ,
+                     "Ellen Ripley, l’officière d’un vaisseau spatial qui affronte une créature mortelle dans *Alien* (1979)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Sigourney Weaver"@en ,
+                    "Sigourney Weaver"@sv ,
+                    "시고니 위버"@ko ,
+                    "Sigourney Weaver"@de ,
+                    "Sigourney Weaver"@es ,
+                    "Sigourney Weaver"@fr ;
+    solid-memo:backNote "Also in *Ghostbusters* and *Avatar*"@en ,
+                        "Även i *Ghostbusters – Spökligan* och *Avatar*"@sv ,
+                        "*고스트버스터즈*, *아바타*에도 출연"@ko ,
+                        "Auch in *Ghostbusters – Die Geisterjäger* und *Avatar – Aufbruch nach Pandora*"@de ,
+                        "También en *Los cazafantasmas* y *Avatar*"@es ,
+                        "Aussi dans *SOS Fantômes* et *Avatar*"@fr .
+
+<#keanu-reeves>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q43416> ,
+                    <http://www.wikidata.org/entity/Q83495> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Neo, the hacker who learns that the world is a computer simulation in *The Matrix* (1999)"@en ,
+                     "Neo, hackaren som får veta att världen är en datorsimulering i *Matrix* (1999)"@sv ,
+                     "*매트릭스* (1999)에서 세상이 컴퓨터 시뮬레이션임을 알게 되는 해커 네오"@ko ,
+                     "Neo, der Hacker, der erfährt, dass die Welt eine Computersimulation ist, in *Matrix* (1999)"@de ,
+                     "Neo, el hacker que descubre que el mundo es una simulación informática en *The Matrix* (1999)"@es ,
+                     "Neo, le pirate informatique qui découvre que le monde est une simulation dans *Matrix* (1999)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Keanu Reeves"@en ,
+                    "Keanu Reeves"@sv ,
+                    "키아누 리브스"@ko ,
+                    "Keanu Reeves"@de ,
+                    "Keanu Reeves"@es ,
+                    "Keanu Reeves"@fr ;
+    solid-memo:backNote "Also in *Speed* and *John Wick*"@en ,
+                        "Även i *Speed* och *John Wick*"@sv ,
+                        "*스피드*, *존 윅*에도 출연"@ko ,
+                        "Auch in *Speed* und *John Wick*"@de ,
+                        "También en *Speed* y *John Wick*"@es ,
+                        "Aussi dans *Speed* et *John Wick*"@fr .
+
+<#bruce-willis>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q2680> ,
+                    <http://www.wikidata.org/entity/Q105598> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "John McClane, the police officer who takes on the robbers in a skyscraper at Christmas in *Die Hard* (1988)"@en ,
+                     "John McClane, polisen som tar upp kampen mot rånarna i en skyskrapa på julafton i *Die Hard* (1988)"@sv ,
+                     "*다이하드* (1988)에서 크리스마스이브에 고층 빌딩의 강도들과 맞서는 경찰 존 매클레인"@ko ,
+                     "John McClane, der Polizist, der es an Heiligabend in einem Hochhaus mit Räubern aufnimmt, in *Stirb langsam* (1988)"@de ,
+                     "John McClane, el policía que se enfrenta a unos ladrones en un rascacielos en Nochebuena en *Die Hard* (1988)"@es ,
+                     "John McClane, le policier qui affronte des braqueurs dans un gratte-ciel la veille de Noël dans *Piège de cristal* (1988)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Bruce Willis"@en ,
+                    "Bruce Willis"@sv ,
+                    "브루스 윌리스"@ko ,
+                    "Bruce Willis"@de ,
+                    "Bruce Willis"@es ,
+                    "Bruce Willis"@fr ;
+    solid-memo:backNote "Also in *The Sixth Sense* and *Pulp Fiction*"@en ,
+                        "Även i *Sjätte sinnet* och *Pulp Fiction*"@sv ,
+                        "*식스 센스*, *펄프 픽션*에도 출연"@ko ,
+                        "Auch in *The Sixth Sense* und *Pulp Fiction*"@de ,
+                        "También en *The Sixth Sense* y *Pulp Fiction*"@es ,
+                        "Aussi dans *Sixième Sens* et *Pulp Fiction*"@fr .
+
+<#anthony-hopkins>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q65932> ,
+                    <http://www.wikidata.org/entity/Q133654> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Hannibal Lecter, the imprisoned cannibal who helps the FBI catch a killer in *The Silence of the Lambs* (1991)"@en ,
+                     "Hannibal Lecter, den fängslade kannibalen som hjälper FBI att hitta en mördare i *När lammen tystnar* (1991)"@sv ,
+                     "*양들의 침묵* (1991)에서 FBI의 살인범 추적을 돕는 수감된 식인 살인마 한니발 렉터"@ko ,
+                     "Hannibal Lecter, der inhaftierte Kannibale, der dem FBI bei der Jagd nach einem Mörder hilft, in *Das Schweigen der Lämmer* (1991)"@de ,
+                     "Hannibal Lecter, el caníbal encarcelado que ayuda al FBI a atrapar a un asesino en *The Silence of the Lambs* (1991)"@es ,
+                     "Hannibal Lecter, le cannibale emprisonné qui aide le FBI à traquer un tueur dans *Le Silence des agneaux* (1991)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Anthony Hopkins"@en ,
+                    "Anthony Hopkins"@sv ,
+                    "앤서니 홉킨스"@ko ,
+                    "Anthony Hopkins"@de ,
+                    "Anthony Hopkins"@es ,
+                    "Anthony Hopkins"@fr ;
+    solid-memo:backNote "Won Oscars for this role and for *The Father*"@en ,
+                        "Vann Oscars för rollen och för *The Father*"@sv ,
+                        "이 역할과 *더 파더*(으)로 아카데미상 수상"@ko ,
+                        "Oscars für diese Rolle und für *The Father*"@de ,
+                        "Ganó sendos Óscar por este papel y por *The Father*"@es ,
+                        "Oscars pour ce rôle et pour *The Father*"@fr .
+
+<#john-travolta>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q80938> ,
+                    <http://www.wikidata.org/entity/Q267721> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Danny Zuko, the leather-jacketed gang leader at an American high school in *Grease* (1978)"@en ,
+                     "Danny Zuko, gängledaren i skinnjacka på en amerikansk high school i *Grease* (1978)"@sv ,
+                     "*그리스* (1978)에서 가죽 재킷을 입은 미국 고등학교 패거리의 리더 대니 주코"@ko ,
+                     "Danny Zuko, der Anführer einer Clique in Lederjacken an einer amerikanischen Highschool, in *Grease* (1978)"@de ,
+                     "Danny Zuko, el líder de una pandilla de chaqueta de cuero en un instituto estadounidense en *Grease* (1978)"@es ,
+                     "Danny Zuko, le chef de bande en blouson de cuir d’un lycée américain dans *Grease* (1978)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "John Travolta"@en ,
+                    "John Travolta"@sv ,
+                    "존 트라볼타"@ko ,
+                    "John Travolta"@de ,
+                    "John Travolta"@es ,
+                    "John Travolta"@fr ;
+    solid-memo:backNote "Also in *Saturday Night Fever* and *Pulp Fiction*"@en ,
+                        "Även i *Saturday Night Fever* och *Pulp Fiction*"@sv ,
+                        "*토요일 밤의 열기*, *펄프 픽션*에도 출연"@ko ,
+                        "Auch in *Saturday Night Fever* und *Pulp Fiction*"@de ,
+                        "También en *Saturday Night Fever* y *Pulp Fiction*"@es ,
+                        "Aussi dans *La Fièvre du samedi soir* et *Pulp Fiction*"@fr .
+
+<#humphrey-bogart>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q16390> ,
+                    <http://www.wikidata.org/entity/Q132689> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Rick Blaine, the bitter nightclub owner who meets his lost love again in *Casablanca* (1942)"@en ,
+                     "Rick Blaine, den bittre nattklubbsägaren som återser sin förlorade kärlek i *Casablanca* (1942)"@sv ,
+                     "*카사블랑카* (1942)에서 옛 연인을 다시 만나는 냉소적인 술집 주인 릭 블레인"@ko ,
+                     "Rick Blaine, der verbitterte Nachtclubbesitzer, der seine verlorene Liebe wiedertrifft, in *Casablanca* (1942)"@de ,
+                     "Rick Blaine, el amargado dueño de un club nocturno que se reencuentra con su amor perdido en *Casablanca* (1942)"@es ,
+                     "Rick Blaine, le patron de club désabusé qui retrouve son amour perdu dans *Casablanca* (1942)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Humphrey Bogart"@en ,
+                    "Humphrey Bogart"@sv ,
+                    "험프리 보가트"@ko ,
+                    "Humphrey Bogart"@de ,
+                    "Humphrey Bogart"@es ,
+                    "Humphrey Bogart"@fr ;
+    solid-memo:backNote "Won an Oscar for *The African Queen*; also in *The Maltese Falcon*"@en ,
+                        "Vann en Oscar för *Afrikas drottning*; även i *Riddarfalken från Malta*"@sv ,
+                        "*아프리카의 여왕*(으)로 아카데미상 수상; *말타의 매*에도 출연"@ko ,
+                        "Oscar für *African Queen*; auch in *Die Spur des Falken*"@de ,
+                        "Ganó un Óscar por *The African Queen*; también en *El halcón maltés*"@es ,
+                        "Oscar pour *L’Odyssée de l’African Queen* ; aussi dans *Le Faucon maltais*"@fr .
+
+<#harrison-ford>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q81328> ,
+                    <http://www.wikidata.org/entity/Q174284> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Indiana Jones, the adventurous archaeologist with a hat and a whip, in *Raiders of the Lost Ark* (1981)"@en ,
+                     "Indiana Jones, den äventyrlige arkeologen med hatt och piska, i *Jakten på den försvunna skatten* (1981)"@sv ,
+                     "*레이더스* (1981)에서 모자를 쓰고 채찍을 든 모험가 고고학자 인디아나 존스"@ko ,
+                     "Indiana Jones, der abenteuerlustige Archäologe mit Hut und Peitsche, in *Jäger des verlorenen Schatzes* (1981)"@de ,
+                     "Indiana Jones, el arqueólogo aventurero con sombrero y látigo, en *Raiders of the Lost Ark* (1981)"@es ,
+                     "Indiana Jones, l’archéologue aventurier au chapeau et au fouet, dans *Les Aventuriers de l’arche perdue* (1981)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Harrison Ford"@en ,
+                    "Harrison Ford"@sv ,
+                    "해리슨 포드"@ko ,
+                    "Harrison Ford"@de ,
+                    "Harrison Ford"@es ,
+                    "Harrison Ford"@fr ;
+    solid-memo:backNote "Also Han Solo in *Star Wars*"@en ,
+                        "Även Han Solo i *Stjärnornas krig*"@sv ,
+                        "*스타워즈*의 한 솔로 역"@ko ,
+                        "Auch Han Solo in *Krieg der Sterne*"@de ,
+                        "También Han Solo en *La guerra de las galaxias*"@es ,
+                        "Aussi Han Solo dans *La Guerre des étoiles*"@fr .
+
+<#daniel-radcliffe>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q38119> ,
+                    <http://www.wikidata.org/entity/Q102438> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Harry Potter, the boy who learns he is a wizard, in *Harry Potter and the Philosopher's Stone* (2001)"@en ,
+                     "Harry Potter, pojken som får veta att han är trollkarl, i *Harry Potter och de vises sten* (2001)"@sv ,
+                     "*해리 포터와 마법사의 돌* (2001)에서 자신이 마법사임을 알게 되는 소년 해리 포터"@ko ,
+                     "Harry Potter, der Junge, der erfährt, dass er ein Zauberer ist, in *Harry Potter und der Stein der Weisen* (2001)"@de ,
+                     "Harry Potter, el niño que descubre que es mago, en *Harry Potter y la piedra filosofal* (2001)"@es ,
+                     "Harry Potter, le garçon qui apprend qu’il est un sorcier, dans *Harry Potter à l’école des sorciers* (2001)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Daniel Radcliffe"@en ,
+                    "Daniel Radcliffe"@sv ,
+                    "다니엘 래드클리프"@ko ,
+                    "Daniel Radcliffe"@de ,
+                    "Daniel Radcliffe"@es ,
+                    "Daniel Radcliffe"@fr ;
+    solid-memo:backNote "Played Harry in all eight films"@en ,
+                        "Spelade Harry i alla åtta filmerna"@sv ,
+                        "여덟 편 모두에서 해리 역"@ko ,
+                        "Spielte Harry in allen acht Filmen"@de ,
+                        "Interpretó a Harry en las ocho películas"@es ,
+                        "A joué Harry dans les huit films"@fr .
+
+<#ingrid-bergman>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q43247> ,
+                    <http://www.wikidata.org/entity/Q132689> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Ilsa Lund, the woman who walks back into an old love’s nightclub in *Casablanca* (1942)"@en ,
+                     "Ilsa Lund, kvinnan som kliver in på en gammal kärleks nattklubb i *Casablanca* (1942)"@sv ,
+                     "*카사블랑카* (1942)에서 옛 연인의 술집에 다시 나타나는 여자 일자 룬드"@ko ,
+                     "Ilsa Lund, die Frau, die im Nachtclub ihrer alten Liebe auftaucht, in *Casablanca* (1942)"@de ,
+                     "Ilsa Lund, la mujer que aparece en el club nocturno de un antiguo amor en *Casablanca* (1942)"@es ,
+                     "Ilsa Lund, la femme qui réapparaît dans le club d’un ancien amour dans *Casablanca* (1942)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Ingrid Bergman"@en ,
+                    "Ingrid Bergman"@sv ,
+                    "잉그리드 버그먼"@ko ,
+                    "Ingrid Bergman"@de ,
+                    "Ingrid Bergman"@es ,
+                    "Ingrid Bergman"@fr ;
+    solid-memo:backNote "Won an Oscar for *Gaslight*; also in *Notorious*"@en ,
+                        "Vann en Oscar för *Gasljus*; även i *Notorious!*"@sv ,
+                        "*가스등*(으)로 아카데미상 수상; *오명*에도 출연"@ko ,
+                        "Oscar für *Das Haus der Lady Alquist*; auch in *Berüchtigt*"@de ,
+                        "Ganó un Óscar por *Gaslight*; también en *Notorious*"@es ,
+                        "Oscar pour *Hantise* ; aussi dans *Les Enchaînés*"@fr .
+
+<#carrie-fisher>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q108941> ,
+                    <http://www.wikidata.org/entity/Q17738> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Princess Leia, the rebel leader in space with her hair in side buns, in *Star Wars* (1977)"@en ,
+                     "Prinsessan Leia, rebelledaren i rymden med håret i bullar vid öronen, i *Stjärnornas krig* (1977)"@sv ,
+                     "*스타워즈* (1977)에서 머리를 양옆으로 동그랗게 만 우주 반란군 지도자 레이아 공주"@ko ,
+                     "Prinzessin Leia, die Rebellenführerin im Weltraum mit den Haarschnecken, in *Krieg der Sterne* (1977)"@de ,
+                     "La princesa Leia, la líder rebelde del espacio con moños a los lados, en *La guerra de las galaxias* (1977)"@es ,
+                     "La princesse Leia, la cheffe rebelle de l’espace aux macarons sur les oreilles, dans *La Guerre des étoiles* (1977)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Carrie Fisher"@en ,
+                    "Carrie Fisher"@sv ,
+                    "캐리 피셔"@ko ,
+                    "Carrie Fisher"@de ,
+                    "Carrie Fisher"@es ,
+                    "Carrie Fisher"@fr ;
+    solid-memo:backNote "Wrote novels too; also in *When Harry Met Sally...*"@en ,
+                        "Skrev dessutom romaner; även i *När Harry träffade Sally...*"@sv ,
+                        "소설가로도 활동; *해리가 샐리를 만났을 때*에도 출연"@ko ,
+                        "Schrieb außerdem Romane; auch in *Harry und Sally*"@de ,
+                        "Escribió además novelas; también en *When Harry Met Sally...*"@es ,
+                        "A également écrit des romans ; aussi dans *Quand Harry rencontre Sally*"@fr .
+
+<#robert-downey-jr>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q165219> ,
+                    <http://www.wikidata.org/entity/Q192724> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Tony Stark, the rich inventor who builds himself a flying suit of armor in *Iron Man* (2008)"@en ,
+                     "Tony Stark, den rike uppfinnaren som bygger sig en flygande rustning i *Iron Man* (2008)"@sv ,
+                     "*아이언맨* (2008)에서 하늘을 나는 갑옷을 만드는 부유한 발명가 토니 스타크"@ko ,
+                     "Tony Stark, der reiche Erfinder, der sich eine fliegende Rüstung baut, in *Iron Man* (2008)"@de ,
+                     "Tony Stark, el inventor rico que se construye una armadura voladora en *Iron Man* (2008)"@es ,
+                     "Tony Stark, le riche inventeur qui se fabrique une armure volante dans *Iron Man* (2008)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Robert Downey Jr."@en ,
+                    "Robert Downey Jr."@sv ,
+                    "로버트 다우니 주니어"@ko ,
+                    "Robert Downey Jr."@de ,
+                    "Robert Downey Jr."@es ,
+                    "Robert Downey Jr."@fr ;
+    solid-memo:backNote "Won an Oscar for *Oppenheimer*; also in *Sherlock Holmes*"@en ,
+                        "Vann en Oscar för *Oppenheimer*; även i *Sherlock Holmes*"@sv ,
+                        "*오펜하이머*(으)로 아카데미상 수상; *셜록 홈즈*에도 출연"@ko ,
+                        "Oscar für *Oppenheimer*; auch in *Sherlock Holmes*"@de ,
+                        "Ganó un Óscar por *Oppenheimer*; también en *Sherlock Holmes*"@es ,
+                        "Oscar pour *Oppenheimer* ; aussi dans *Sherlock Holmes*"@fr .
+
+<#vivien-leigh>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q129429> ,
+                    <http://www.wikidata.org/entity/Q2875> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Scarlett O’Hara, the headstrong Southern belle during the American Civil War in *Gone with the Wind* (1939)"@en ,
+                     "Scarlett O’Hara, den viljestarka sydstatsskönheten under amerikanska inbördeskriget i *Borta med vinden* (1939)"@sv ,
+                     "*바람과 함께 사라지다* (1939)에 나오는 미국 남북 전쟁 시기 남부의 고집 센 아가씨 스칼렛 오하라"@ko ,
+                     "Scarlett O’Hara, die eigensinnige Südstaatenschönheit im Amerikanischen Bürgerkrieg, in *Vom Winde verweht* (1939)"@de ,
+                     "Scarlett O’Hara, la obstinada belleza sureña durante la guerra de Secesión en *Lo que el viento se llevó* (1939)"@es ,
+                     "Scarlett O’Hara, la belle obstinée du Sud pendant la guerre de Sécession dans *Autant en emporte le vent* (1939)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Vivien Leigh"@en ,
+                    "Vivien Leigh"@sv ,
+                    "비비언 리"@ko ,
+                    "Vivien Leigh"@de ,
+                    "Vivien Leigh"@es ,
+                    "Vivien Leigh"@fr ;
+    solid-memo:backNote "Won Oscars for this role and for *A Streetcar Named Desire*"@en ,
+                        "Vann Oscars för rollen och för *Linje Lusta*"@sv ,
+                        "이 역할과 *욕망이라는 이름의 전차*(으)로 아카데미상 수상"@ko ,
+                        "Oscars für diese Rolle und für *Endstation Sehnsucht*"@de ,
+                        "Ganó sendos Óscar por este papel y por *Un tranvía llamado Deseo*"@es ,
+                        "Oscars pour ce rôle et pour *Un tramway nommé Désir*"@fr .
+
+<#heath-ledger>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q40572> ,
+                    <http://www.wikidata.org/entity/Q163872> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "The Joker, the criminal in smeared clown makeup who terrorizes Batman’s city in *The Dark Knight* (2008)"@en ,
+                     "Jokern, brottslingen i utsmetat clownsmink som terroriserar Batmans stad i *The Dark Knight* (2008)"@sv ,
+                     "*다크 나이트* (2008)에서 번진 광대 분장을 하고 배트맨의 도시를 공포에 빠뜨리는 범죄자 조커"@ko ,
+                     "Der Joker, der Verbrecher mit verschmierter Clownsschminke, der Batmans Stadt terrorisiert, in *The Dark Knight* (2008)"@de ,
+                     "El Joker, el criminal de maquillaje de payaso corrido que aterroriza la ciudad de Batman en *The Dark Knight* (2008)"@es ,
+                     "Le Joker, le criminel au maquillage de clown étalé qui terrorise la ville de Batman dans *The Dark Knight : Le Chevalier noir* (2008)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Heath Ledger"@en ,
+                    "Heath Ledger"@sv ,
+                    "히스 레저"@ko ,
+                    "Heath Ledger"@de ,
+                    "Heath Ledger"@es ,
+                    "Heath Ledger"@fr ;
+    solid-memo:backNote "Won an Oscar for this role after his death; also in *Brokeback Mountain*"@en ,
+                        "Fick en Oscar för rollen efter sin död; även i *Brokeback Mountain*"@sv ,
+                        "사후 이 역할로 아카데미상 수상; *브로크백 마운틴*에도 출연"@ko ,
+                        "Bekam für diese Rolle nach seinem Tod einen Oscar; auch in *Brokeback Mountain*"@de ,
+                        "Recibió un Óscar póstumo por este papel; también en *Brokeback Mountain*"@es ,
+                        "Oscar à titre posthume pour ce rôle ; aussi dans *Le Secret de Brokeback Mountain*"@fr .
+
+<#james-dean>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q83359> ,
+                    <http://www.wikidata.org/entity/Q426346> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Jim Stark, the troubled teenager in a red jacket in *Rebel Without a Cause* (1955)"@en ,
+                     "Jim Stark, den problemtyngde tonåringen i röd jacka i *Ung rebell* (1955)"@sv ,
+                     "*이유 없는 반항* (1955)에 나오는 빨간 재킷을 입은 방황하는 십 대 짐 스타크"@ko ,
+                     "Jim Stark, der aufgewühlte Teenager in roter Jacke, in *… denn sie wissen nicht, was sie tun* (1955)"@de ,
+                     "Jim Stark, el adolescente conflictivo de cazadora roja en *Rebelde sin causa* (1955)"@es ,
+                     "Jim Stark, l’adolescent tourmenté au blouson rouge dans *La Fureur de vivre* (1955)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "James Dean"@en ,
+                    "James Dean"@sv ,
+                    "제임스 딘"@ko ,
+                    "James Dean"@de ,
+                    "James Dean"@es ,
+                    "James Dean"@fr ;
+    solid-memo:backNote "Starred in only three films; the others are *East of Eden* and *Giant*"@en ,
+                        "Hade huvudroller i bara tre filmer; de andra är *Öster om Eden* och *Jätten*"@sv ,
+                        "주요 출연작은 세 편뿐; 나머지는 *에덴의 동쪽*, *자이언트*"@ko ,
+                        "Spielte nur drei große Rollen; die anderen in *Jenseits von Eden* und *Giganten*"@de ,
+                        "Solo protagonizó tres películas; las otras son *East of Eden* y *Gigante*"@es ,
+                        "N’a eu que trois grands rôles ; les autres dans *À l’est d’Éden* et *Géant*"@fr .
+
+<#clark-gable>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q71243> ,
+                    <http://www.wikidata.org/entity/Q2875> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Rhett Butler, the charming rogue who courts Scarlett O’Hara in *Gone with the Wind* (1939)"@en ,
+                     "Rhett Butler, den charmige äventyraren som uppvaktar Scarlett O’Hara i *Borta med vinden* (1939)"@sv ,
+                     "*바람과 함께 사라지다* (1939)에서 스칼렛 오하라에게 구애하는 매력적인 한량 레트 버틀러"@ko ,
+                     "Rhett Butler, der charmante Abenteurer, der um Scarlett O’Hara wirbt, in *Vom Winde verweht* (1939)"@de ,
+                     "Rhett Butler, el encantador granuja que corteja a Scarlett O’Hara en *Lo que el viento se llevó* (1939)"@es ,
+                     "Rhett Butler, le charmant aventurier qui courtise Scarlett O’Hara dans *Autant en emporte le vent* (1939)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Clark Gable"@en ,
+                    "Clark Gable"@sv ,
+                    "클라크 게이블"@ko ,
+                    "Clark Gable"@de ,
+                    "Clark Gable"@es ,
+                    "Clark Gable"@fr ;
+    solid-memo:backNote "Won an Oscar for *It Happened One Night*"@en ,
+                        "Vann en Oscar för *Det hände en natt*"@sv ,
+                        "*어느 날 밤에 생긴 일*(으)로 아카데미상 수상"@ko ,
+                        "Oscar für *Es geschah in einer Nacht*"@de ,
+                        "Ganó un Óscar por *Sucedió una noche*"@es ,
+                        "Oscar pour *New York-Miami*"@fr .
+
+<#julie-andrews>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q161819> ,
+                    <http://www.wikidata.org/entity/Q209170> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Mary Poppins, the magical nanny who flies with an umbrella, in *Mary Poppins* (1964)"@en ,
+                     "Mary Poppins, den magiska barnflickan som flyger med ett paraply, i *Mary Poppins* (1964)"@sv ,
+                     "*메리 포핀스* (1964)에서 우산을 타고 날아다니는 마법 유모 메리 포핀스"@ko ,
+                     "Mary Poppins, das zauberhafte Kindermädchen, das mit einem Regenschirm fliegt, in *Mary Poppins* (1964)"@de ,
+                     "Mary Poppins, la niñera mágica que vuela con un paraguas, en *Mary Poppins* (1964)"@es ,
+                     "Mary Poppins, la nounou magique qui vole avec un parapluie, dans *Mary Poppins* (1964)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Julie Andrews"@en ,
+                    "Julie Andrews"@sv ,
+                    "줄리 앤드루스"@ko ,
+                    "Julie Andrews"@de ,
+                    "Julie Andrews"@es ,
+                    "Julie Andrews"@fr ;
+    solid-memo:backNote "Won an Oscar for this role; also in *The Sound of Music*"@en ,
+                        "Vann en Oscar för rollen; även i *Sound of Music*"@sv ,
+                        "이 역할로 아카데미상 수상; *사운드 오브 뮤직*에도 출연"@ko ,
+                        "Oscar für diese Rolle; auch in *Meine Lieder – meine Träume*"@de ,
+                        "Ganó un Óscar por este papel; también en *Sonrisas y Lágrimas*"@es ,
+                        "Oscar pour ce rôle ; aussi dans *La Mélodie du bonheur*"@fr .
+
+<#margot-robbie>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q1924847> ,
+                    <http://www.wikidata.org/entity/Q55436290> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Barbie, the doll who leaves her perfect world for the real one in *Barbie* (2023)"@en ,
+                     "Barbie, dockan som lämnar sin perfekta värld för den verkliga i *Barbie* (2023)"@sv ,
+                     "*바비* (2023)에서 완벽한 세계를 떠나 현실 세계로 가는 인형 바비"@ko ,
+                     "Barbie, die Puppe, die ihre perfekte Welt verlässt und in die echte reist, in *Barbie* (2023)"@de ,
+                     "Barbie, la muñeca que deja su mundo perfecto por el real en *Barbie* (2023)"@es ,
+                     "Barbie, la poupée qui quitte son monde parfait pour le monde réel dans *Barbie* (2023)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Margot Robbie"@en ,
+                    "Margot Robbie"@sv ,
+                    "마고 로비"@ko ,
+                    "Margot Robbie"@de ,
+                    "Margot Robbie"@es ,
+                    "Margot Robbie"@fr ;
+    solid-memo:backNote "Harley Quinn in *Suicide Squad*; also in *I, Tonya*"@en ,
+                        "Harley Quinn i *Suicide Squad*; även i *I, Tonya*"@sv ,
+                        "*수어사이드 스쿼드*의 할리 퀸 역; *아이, 토냐*에도 출연"@ko ,
+                        "Harley Quinn in *Suicide Squad*; auch in *Ich, Tonya*"@de ,
+                        "Harley Quinn en *Escuadrón suicida*; también en *Yo, Tonya*"@es ,
+                        "Harley Quinn dans *Suicide Squad* ; aussi dans *Moi, Tonya*"@fr .
+
+<#marcello-mastroianni>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q55469> ,
+                    <http://www.wikidata.org/entity/Q18407> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "The gossip reporter drifting through the nightlife of Rome in *La Dolce Vita* (1960)"@en ,
+                     "Skvallerreportern som driver runt i Roms nattliv i *Det ljuva livet* (1960)"@sv ,
+                     "*달콤한 인생* (1960)에서 로마의 밤을 떠도는 가십 기자"@ko ,
+                     "Der Klatschreporter, der sich durch das römische Nachtleben treiben lässt, in *Das süße Leben* (1960)"@de ,
+                     "El periodista de sociedad que deambula por la vida nocturna de Roma en *La dolce vita* (1960)"@es ,
+                     "Le journaliste mondain qui erre dans la vie nocturne de Rome dans *La dolce vita* (1960)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Marcello Mastroianni"@en ,
+                    "Marcello Mastroianni"@sv ,
+                    "마르첼로 마스트로이안니"@ko ,
+                    "Marcello Mastroianni"@de ,
+                    "Marcello Mastroianni"@es ,
+                    "Marcello Mastroianni"@fr ;
+    solid-memo:backNote "Also in *8½*"@en ,
+                        "Även i *8½*"@sv ,
+                        "*8과 1/2*에도 출연"@ko ,
+                        "Auch in *Achteinhalb*"@de ,
+                        "También en *8½*"@es ,
+                        "Aussi dans *Huit et demi*"@fr .
+
+<#omar-sharif>
+    a solid-memo:Card ;
+    solid-memo:formatVersion 7 ;
+    solid-memo:textFormat solid-memo:markdown ;
+    dcterms:created "2026-12-22T12:00:00.000Z"^^xsd:dateTime ;
+    dcterms:subject <http://www.wikidata.org/entity/Q170515> ,
+                    <http://www.wikidata.org/entity/Q323827> ;
+    solid-memo:frontLabel "Famous role"@en ,
+                          "Känd roll"@sv ,
+                          "대표 배역"@ko ,
+                          "Bekannte Rolle"@de ,
+                          "Papel famoso"@es ,
+                          "Rôle célèbre"@fr ;
+    solid-memo:front "Yuri Zhivago, the doctor and poet caught up in the Russian Revolution in *Doctor Zhivago* (1965)"@en ,
+                     "Jurij Zjivago, läkaren och poeten som dras in i ryska revolutionen i *Doktor Zjivago* (1965)"@sv ,
+                     "*닥터 지바고* (1965)에서 러시아 혁명에 휘말리는 의사이자 시인 유리 지바고"@ko ,
+                     "Juri Schiwago, der Arzt und Dichter in den Wirren der Russischen Revolution, in *Doktor Schiwago* (1965)"@de ,
+                     "Yuri Zhivago, el médico y poeta atrapado en la Revolución rusa en *Doctor Zhivago* (1965)"@es ,
+                     "Youri Jivago, le médecin et poète pris dans la révolution russe dans *Le Docteur Jivago* (1965)"@fr ;
+    solid-memo:backLabel "Played by"@en ,
+                         "Spelas av"@sv ,
+                         "배우"@ko ,
+                         "Gespielt von"@de ,
+                         "Intérprete"@es ,
+                         "Interprète"@fr ;
+    solid-memo:back "Omar Sharif"@en ,
+                    "Omar Sharif"@sv ,
+                    "오마 샤리프"@ko ,
+                    "Omar Sharif"@de ,
+                    "Omar Sharif"@es ,
+                    "Omar Sharif"@fr ;
+    solid-memo:backNote "Also in *Lawrence of Arabia*"@en ,
+                        "Även i *Lawrence av Arabien*"@sv ,
+                        "*아라비아의 로렌스*에도 출연"@ko ,
+                        "Auch in *Lawrence von Arabien*"@de ,
+                        "También en *Lawrence de Arabia*"@es ,
+                        "Aussi dans *Lawrence d’Arabie*"@fr .

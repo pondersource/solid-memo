@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useState } from "preact/hooks";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import {
   studyDirections,
@@ -24,7 +24,8 @@ import {
   type FsrsSchedule,
   type ScheduleEditMade,
 } from "./CardScheduleScreen";
-import { queryKeys } from "./queryKeys";
+import { changes, useWrite } from "@solid-memo/ui/writeEffects";
+import { queries } from "./queries";
 
 const BOTH: readonly StudyDirection[] = ["front-to-back", "back-to-front"];
 
@@ -109,29 +110,18 @@ export function CardScheduleContainer({
   card: Card;
 }) {
   const { t, errorText } = useI18n();
-  const queryClient = useQueryClient();
   const [done, setDone] = useState<ScheduleEditMade | null>(null);
-  const reviewsQuery = useQuery({
-    queryKey: queryKeys.reviews(deck.reviewsDocumentUrl),
-    queryFn: () => useCases.listDeckReviewStates(deck),
-  });
+  const reviewsQuery = useQuery(queries.reviews(useCases, deck));
   const instanceUrl = instanceUrlOfDeck(deck.url);
-  const preferencesQuery = useQuery({
-    queryKey: queryKeys.preferences(instanceUrl),
-    queryFn: () => useCases.getPreferences(instanceUrl),
-  });
-  const editMutation = useMutation({
+  const preferencesQuery = useQuery(queries.preferences(useCases, instanceUrl));
+  const editMutation = useWrite({
     mutationFn: (edit: ScheduleEditMade) =>
       edit.kind === "reset"
         ? useCases.resetCards(instanceUrl, deck, [card.id], edit.direction)
         : useCases.rescheduleCards(instanceUrl, deck, [card.id], edit.due, edit.direction),
     onMutate: () => setDone(null),
     onSuccess: (_count, edit) => setDone(edit),
-    onSettled: async () => {
-      // The study counts go at once: a screen opened while the states are read again counts afresh.
-      queryClient.removeQueries({ queryKey: queryKeys.studyQueue(deck.url) });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.reviews(deck.reviewsDocumentUrl) });
-    },
+    changes: () => [changes.reviews(deck)],
   });
 
   const failure = reviewsQuery.error ?? preferencesQuery.error;

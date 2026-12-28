@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useMemo } from "preact/hooks";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import { distractorPicksOf } from "@solid-memo/domain/cardHistory";
 import type { Card, CardTextPart, Deck, Distractor } from "@solid-memo/domain/deck";
@@ -17,6 +17,7 @@ import { cardName } from "@solid-memo/ui/DataText";
 import { useDataCheck } from "@solid-memo/ui/dataCheck";
 import { publishedDistractorIds, useDeckRelease } from "@solid-memo/ui/deckRelease";
 import { DistractorFields } from "@solid-memo/ui/DistractorFields";
+import { textLanguages } from "@solid-memo/ui/LanguagePicker";
 import { ErrorMessage } from "@solid-memo/ui/ErrorMessage";
 import { useI18n } from "@solid-memo/ui/i18n";
 import { Loading } from "@solid-memo/ui/Loading";
@@ -26,7 +27,8 @@ import { CardScheduleContainer } from "./CardScheduleContainer";
 import { ReadOnlyScope } from "./ReadOnly";
 import type { CardTab } from "./router";
 import { useActivityLog } from "./shell/activity";
-import { queryKeys } from "./queryKeys";
+import { changes, useWrite } from "@solid-memo/ui/writeEffects";
+import { queries } from "./queries";
 
 /** How the card stands to the release (`release`, as useDeckRelease reads it): unknown while it is read, or when it cannot be. */
 export function releaseLinkOf(
@@ -88,7 +90,7 @@ export function CardInspectorContainer({
   tabHref: (tab: CardTab) => string;
   onTab: (tab: CardTab) => void;
   appHref: string;
-  /** The deck's health, where data set aside is repaired. */
+  /** The deck's health, which names what does not conform. */
   healthHref: string;
   /** The card is gone; leave its page. */
   onRemoved: () => void;
@@ -101,12 +103,10 @@ export function CardInspectorContainer({
   const { cardText } = useCardText();
   const log = useActivityLog();
   const logSaved = () => log(t("studio.card.saved", { card: cardName(card, cardText) }));
-  const queryClient = useQueryClient();
   const release = useDeckRelease(useCases, deck);
-  const readOnly = useDataCheck(useCases, instanceUrlOfDeck(deck.url)).readOnly(deck);
+  const readOnly = useDataCheck(useCases, instanceUrlOfDeck(deck.url)).hold({ kind: "deck", deck });
   const answersQuery = useQuery({
-    queryKey: queryKeys.cardAnswers(deck.url, card.id),
-    queryFn: () => useCases.cardAnswers(instanceUrlOfDeck(deck.url), deck, card.id),
+    ...queries.cardAnswers(useCases, instanceUrlOfDeck(deck.url), deck, card.id),
     enabled: tab === "history" || tab === "distractors",
   });
   const answers = answersQuery.data;
@@ -114,14 +114,14 @@ export function CardInspectorContainer({
     () => (answers === undefined ? undefined : distractorPicksOf(answers)),
     [answers],
   );
-  const saveMutation = useMutation({
+  // The wrong options' languages to suggest: the back's, at most
+  // LANGUAGE_CHOICE_LIMIT of them (textLanguages), untagged text aside.
+  const backLanguages = useMemo(() => textLanguages(card.back), [card.back]);
+  const saveMutation = useWrite({
     mutationFn: (distractors: Distractor[]) =>
       useCases.updateCard(deck, card, { ...card, distractors }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.cards(deck.cardsDocumentUrl) });
-      queryClient.removeQueries({ queryKey: queryKeys.studyQueue(deck.url) });
-      logSaved();
-    },
+    changes: () => [changes.cards(deck)],
+    onSuccess: () => logSaved(),
   });
 
   return (
@@ -168,7 +168,7 @@ export function CardInspectorContainer({
               back={card.back}
               textFormat={card.textFormat}
               busy={saveMutation.isPending}
-              suggestions={Object.keys(card.back).filter((tag) => tag !== "")}
+              suggestions={backLanguages}
               picks={picks}
               arrival={field}
               onChange={(distractors) =>

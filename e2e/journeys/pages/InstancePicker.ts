@@ -53,7 +53,7 @@ export class InstancePicker extends Screen {
     });
   }
 
-  /** Opens the instance named `name`: its decks, its name in the instance bar. */
+  /** Opens the instance named `name`: its decks, its name in the masthead's menu. */
   async open(name: string): Promise<void> {
     await this.intent(`Open the instance ${name}`, async () => {
       await this.openButton(name).click();

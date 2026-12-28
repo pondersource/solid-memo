@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useMemo } from "preact/hooks";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import { activeCards, type Deck } from "@solid-memo/domain/deck";
 import { deckLanguageIssues, deckLanguages } from "@solid-memo/domain/deckLanguages";
@@ -17,7 +17,8 @@ import { Loading } from "./Loading";
 import { routeToHash, studioHref } from "./router";
 import { useI18n } from "./i18n";
 import { useDeckReleaseQuery } from "./deckRelease";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
+import { changes, useWrite } from "./writeEffects";
 
 /**
  * Owns the card count, today's study queue and the day reset for one deck.
@@ -43,10 +44,7 @@ export function DeckDetailContainer({
   onStudy: () => void;
 }) {
   const { t, errorText } = useI18n();
-  const cardsQuery = useQuery({
-    queryKey: queryKeys.cards(deck.cardsDocumentUrl),
-    queryFn: () => useCases.listCards(deck),
-  });
+  const cardsQuery = useQuery(queries.cards(useCases, deck));
 
   const { release, error: releaseError } = useDeckReleaseQuery(useCases, deck);
   const unchecked = release === undefined && releaseError !== null;
@@ -58,27 +56,12 @@ export function DeckDetailContainer({
     [cardsQuery.data, release, unchecked],
   );
 
-  const queueQuery = useQuery({
-    queryKey: queryKeys.studyQueue(deck.url),
-    queryFn: () => useCases.getStudyQueue(instance.url, deck, new Date()),
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnMount: "always",
-  });
-
-  const queryClient = useQueryClient();
-  const resetDayMutation = useMutation({
+  const queueQuery = useQuery(queries.studyQueue(useCases, instance.url, deck, () => new Date()));
+  // A failed reset may still have removed the day's answers from the log, so what was read
+  // before it is refreshed either way; the queue this screen shows is read again.
+  const resetDayMutation = useWrite({
     mutationFn: () => useCases.resetStudyDay(instance.url, deck, new Date()),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.reviews(deck.reviewsDocumentUrl),
-      });
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.studyQueue(deck.url),
-      });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.statistics(instance.url) });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.cardProgress(instance.url) });
-    },
+    changes: () => [changes.reviews(deck)],
   });
 
   const error = cardsQuery.error ?? queueQuery.error;

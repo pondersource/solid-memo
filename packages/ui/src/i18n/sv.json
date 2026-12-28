@@ -32,6 +32,10 @@
     "translationUnstated": "Översättning, språket inte valt",
     "remove": "Ta bort texten på {language}",
     "removeUnstated": "Ta bort den här översättningen",
+    "moreTranslations": {
+      "one": "Och {count} språk till, som inte visas här och sparas som det är.",
+      "other": "Och {count} språk till, som inte visas här och sparas som de är."
+    },
     "field": {
       "deckName": "kortlekens namn",
       "description": "beskrivningen",
@@ -101,7 +105,11 @@
     "advisory": "Läs mer i {link}.",
     "advisoryLink": "säkerhetsmeddelandet {id} (på engelska)",
     "opensInNewTab": "(öppnas i en ny flik)",
-    "reportMistake": "Rapportera ett fel"
+    "reportMistake": "Rapportera ett fel",
+    "moreDecks": {
+      "one": "Och {count} kortlek till, som inte listas här.",
+      "other": "Och {count} kortlekar till, som inte listas här."
+    }
   },
   "footer": {
     "createdBy": "Skapad av {author}",
@@ -304,6 +312,18 @@
     "picks": {
       "one": "Valt {count} gång",
       "other": "Valt {count} gånger"
+    },
+    "earlier": {
+      "one": "{count} tidigare felaktigt alternativ, som inte listas här.",
+      "other": "{count} tidigare felaktiga alternativ, som inte listas här."
+    },
+    "more": {
+      "one": "Och {count} felaktigt alternativ till, som inte listas här.",
+      "other": "Och {count} felaktiga alternativ till, som inte listas här."
+    },
+    "moreIssues": {
+      "one": "Och {count} sak till som är värd att se över, som inte listas här.",
+      "other": "Och {count} saker till som är värda att se över, som inte listas här."
     }
   },
   "cardCreator": {
@@ -334,6 +354,7 @@
     "continue": "Fortsätt",
     "finished": "Du har gått klart kursen. Dess kort finns i din kortlek, att studera som alla andra. Hitta vad du vill lära dig härnäst i kortleksbiblioteket.",
     "backToDecks": "Tillbaka till kortlekarna",
+    "paused": "Den här kursen är pausad tillsammans med sin kortlek. Återuppta kortleken i din lista över kortlekar för att fortsätta där du slutade.",
     "chapterCompleted": "Bra jobbat! Du är klar med {chapter}.",
     "courseCompleted": "Grattis! Det var sista kapitlet: du har gått klart hela kursen.",
     "continueOrStop": "Fortsätt med nästa kapitel när du är redo, eller sluta här så länge: det du har gjort sparas. Under tiden kan du lägga till kortlekar från kortleksbiblioteket och studera dem också.",
@@ -417,6 +438,10 @@
     "characterReference": "{source} visas som tecknet den namnger. Skriv \\{source} för att visa den som den skrivits.",
     "notOneParagraph": "Kortets baksida är ett av svarsalternativen i en fråga: håll den till ett stycke, som de andra.",
     "dashHeading": "En rad med --- direkt under sig visas som en rubrik. Lämna en tom rad före --- för ett streck i stället; börja raden med ## för en rubrik.",
+    "more": {
+      "one": "Och {count} problem till, som inte visas här.",
+      "other": "Och {count} problem till, som inte visas här."
+    },
     "noText": "Det här visar ingen text som Markdown."
   },
   "multipleChoice": {
@@ -429,17 +454,40 @@
   "dataCheckNotice": {
     "region": "Datakontroll",
     "heading": "Vissa data i {name} har inte det format Solid Memo förväntar sig.",
-    "blockInstance": "Solid Memo använder inte den här instansen förrän den är reparerad.",
+    "blockInstance": "Solid Memo använder inte den här instansen förrän datan är rättad.",
     "restKeepsWorking": "Resten fungerar som vanligt.",
     "setAside": {
-      "one": "{names} läggs åt sidan tills den är reparerad; resten fungerar som vanligt.",
-      "other": "{names} läggs åt sidan tills de är reparerade; resten fungerar som vanligt."
+      "one": "{names} läggs åt sidan tills dess data är rättad; resten fungerar som vanligt.",
+      "other": "{names} läggs åt sidan tills deras data är rättad; resten fungerar som vanligt."
+    },
+    "setAsideMore": {
+      "one": "och {count} till",
+      "other": "och {count} till"
     },
     "keepsWorking": "Solid Memo fortsätter att använda dem.",
-    "arrangementSetAside": "Kortlekslistan kan inte ordnas om förrän dess ordning är reparerad.",
+    "arrangementSetAside": "Kortlekslistan kan inte ordnas om förrän dess ordning är rättad.",
     "policyHint": "Vad som händer med ogiltiga data ställer du in under {preferences}.",
     "preferences": "Inställningar",
-    "repair": "Reparera"
+    "leftAsItIs": "Solid Memo lämnar den här datan som den är: den måste rättas utanför appen, med ett annat verktyg."
+  },
+  "dataCheckLists": {
+    "problems": "Problemen, dokument för dokument",
+    "moreDocuments": {
+      "one": "Och {count} dokument till, som inte listas här.",
+      "other": "Och {count} dokument till, som inte listas här."
+    },
+    "moreEntries": {
+      "one": "Och {count} subjekt eller dokument till, som inte listas här.",
+      "other": "Och {count} subjekt eller dokument till, som inte listas här."
+    },
+    "moreResults": {
+      "one": "Och {count} resultat till, som inte listas här.",
+      "other": "Och {count} resultat till, som inte listas här."
+    },
+    "showMore": {
+      "one": "Visa {count} till",
+      "other": "Visa {count} till"
+    }
   },
   "unclaimedDecks": {
     "region": "Kortlekar att bekräfta",
@@ -513,18 +561,19 @@
     "startCourseNamed": "Börja kursen {course}",
     "courseProgress": "Avklarade kapitel",
     "loading": "Läser in kortlekar…",
-    "setAside": "Lagd åt sidan: dess data behöver repareras",
+    "setAside": "Lagd åt sidan: dess data behöver rättas",
     "heading": "Kortlekar",
     "deckCount": {
       "one": "{count} kortlek",
       "other": "{count} kortlekar"
     },
-    "empty": "Inga kortlekar än. Skapa din första kortlek nedan, eller importera en från kortleksbiblioteket.",
+    "empty": "Inga kortlekar än. Lägg till en från kortleksbiblioteket ovan, eller skapa en egen.",
     "createButton": "Skapa kortlek",
     "libraryLink": "Kortleksbiblioteket",
+    "addDeck": "Lägg till kortlek",
     "emptyGroup": "Inget i den här gruppen än.",
-    "readOnly": "En nyare version av Solid Memo har ordnat kortlekarna, så de kan inte ordnas om här. Läs in sidan igen för att få den senaste versionen.",
-    "arrangementSetAside": "Ordningen av kortlekarna har ogiltig data, så de kan inte ordnas om förrän den är reparerad.",
+    "readOnly": "En nyare version av Solid Memo har ordnat kortlekarna, så de kan inte ordnas om här. Använd en nyare version av Solid Memo i stället.",
+    "arrangementSetAside": "Ordningen av kortlekarna har ogiltig data, så de kan inte ordnas om förrän den är rättad.",
     "newGroupName": "Ny grupp",
     "groupName": "Gruppens namn",
     "saveName": "Spara namnet",
@@ -560,7 +609,41 @@
     "continueCourse": "Fortsätt kursen",
     "fromHost": "från {host}",
     "newerRelease": "Ny utgåva",
-    "fromLink": "Lägg till från en länk"
+    "fromLink": "Lägg till från en länk",
+    "pause": "Pausa",
+    "resume": "Återuppta",
+    "paused": "Pausad",
+    "pausedUntil": "Pausad till {day}",
+    "courseCompleted": "Kursen klar"
+  },
+  "dialog": {
+    "close": "Stäng"
+  },
+  "pauseDeck": {
+    "heading": "Pausa {deck}",
+    "intro": "Kortleken hålls utanför dina dagliga studier och dina antal tills den återupptas. Dina framsteg sparas, och inget av korten ändras.",
+    "until": "Pausa den",
+    "untilResumed": "Tills jag återupptar den",
+    "resumeOn": "Till en dag:",
+    "day": "Dag att återuppta",
+    "dayInvalid": "Välj en dag efter i dag.",
+    "outlookOn": "Om du återupptar den {day} kommer du troligen fortfarande att minnas ungefär {percent} av kortleken.",
+    "outlookAfter": "Efter {days} dagar kommer du troligen fortfarande att minnas ungefär {percent} av kortleken.",
+    "nothingStudied": "Inget i den här kortleken har studerats än, så det finns inget att glömma.",
+    "pause": "Pausa"
+  },
+  "comeback": {
+    "label": "Välkommen tillbaka",
+    "left": "Välkommen tillbaka till {deck}. Ungefär {percent} av den finns troligen kvar.",
+    "waiting": {
+      "one": "{count} repetition väntar.",
+      "other": "{count} repetitioner väntar."
+    },
+    "days": {
+      "one": "Med dess dagliga gräns är det en dags arbete.",
+      "other": "Med dess dagliga gräns fördelas de över {count} dagar."
+    },
+    "feelNew": "Kort som du lärde dig strax före pausen kan kännas nya igen: det är väntat."
   },
   "studyPace": {
     "startSmall": "Varje nytt kort kommer tillbaka för repetition de följande dagarna, så ett högt antal nu ger en hög med repetitioner senare. Börja hellre smått och var regelbunden: du kan alltid öka sen."
@@ -652,6 +735,40 @@
     "close": "Stäng",
     "highlight": {}
   },
+  "dailyMessage": {
+    "label": "Dagens meddelande",
+    "dismiss": "Dölj i dag",
+    "link": {
+      "donate": "Hur donationerna används (på engelska)",
+      "discussions": "Diskussioner",
+      "repository": "Källkod"
+    },
+    "message": {
+      "donate": "Om du tycker att Solid Memo är värdefullt får du gärna donera till den som underhåller det.",
+      "discussions": "Har du en idé för Solid Memo? Dela den i gemenskapens diskussioner.",
+      "star": "Gillar du Solid Memo? En stjärna på källkoden hjälper andra att hitta det.",
+      "noServers": "Visste du? Solid Memo har inga egna servrar: det du studerar stannar i din pod, eller i den här webbläsaren medan du är gäst.",
+      "undo": "Visste du? Tryckte du på fel knapp när du studerade? U tar tillbaka ditt senaste svar.",
+      "pause": "Visste du? Pausa, i en kortleks meny, lägger kortleken åt sidan under en resa eller en tenta, och dina framsteg finns kvar.",
+      "reportMistake": "Visste du? Rapportera ett fel, under ett kort från biblioteket, öppnar en rapport med kortleken och kortet ifyllda.",
+      "courses": "Visste du? Kortleksbiblioteket har kurser, inte bara kortlekar.",
+      "statistics": "Visste du? Statistik visar hur dina studier går, kortlek för kortlek."
+    }
+  },
+  "cramSuggestion": {
+    "label": "Blodiglar att nöta",
+    "dismiss": "Dölj i dag",
+    "text": {
+      "one": "Du har {count} blodigel: ett kort du glömmer om och om igen.",
+      "other": "Du har {count} blodiglar: kort du glömmer om och om igen."
+    },
+    "hint": "Öva nu, så ofta du vill. Att nöta påverkar inte när dina kort ska repeteras härnäst.",
+    "link": "Nöt blodiglarna",
+    "doneLabel": "Blodiglar nötta",
+    "done": "Nötningen är klar!",
+    "doneText": "Du har gått igenom alla blodiglar. Bra jobbat! Dina repetitionsdagar är oförändrade.",
+    "again": "Nöt igen"
+  },
   "deckPreferences": {
     "loading": "Läser in inställningar…",
     "heading": "Inställningar: {deck}",
@@ -725,6 +842,12 @@
       "stopped": "Bilder från {host} är dolda igen."
     }
   },
+  "authorNames": {
+    "more": {
+      "one": "och {count} till",
+      "other": "och {count} till"
+    }
+  },
   "deckProvenance": {
     "by": "Av {authors}",
     "updated": "Uppdaterad {date}"
@@ -735,13 +858,14 @@
     "studyLabel": "Studera {deck}",
     "studyButton": "Studera"
   },
-  "instanceBar": {
+  "masthead": {
+    "label": "Instans",
     "statistics": "Statistik",
+    "studio": "Studio",
+    "menu": "Meny",
     "preferences": "Inställningar",
-    "switch": "Byt instans",
-    "inBrowser": "Sparas i den här webbläsaren",
     "openInPod": "Öppna i din Pod",
-    "label": "Instans"
+    "switch": "Byt instans"
   },
   "instanceCreator": {
     "heading": "Ny instans av Solid Memo",
@@ -773,7 +897,9 @@
     "deleted": "Tog bort instansen ”{name}”.",
     "removed": "Tog bort instansen ”{name}” från din lista.",
     "outsidePod": "Utanför din Pod, så Solid Memo kan inte ta bort den.",
-    "listFull": "Solid Memo visar högst {limit} instanser, så alla dina kanske inte finns här."
+    "listFull": "Solid Memo visar högst {limit} instanser, så alla dina kanske inte finns här.",
+    "inBrowser": "Sparas i den här webbläsaren",
+    "openInPod": "Öppna i din Pod"
   },
   "keptFolder": {
     "text": "Solid Memo tog bort sina egna data och behöll {link}: en annan app har lagt filer där.",
@@ -945,6 +1071,10 @@
       "one": "{count} källa",
       "other": "{count} källor"
     },
+    "sourcesMore": {
+      "one": "Och {count} källa till, som inte listas här.",
+      "other": "Och {count} källor till, som inte listas här."
+    },
     "import": "Importera kortleken",
     "importing": "Importerar…",
     "preview": "Förhandsvisa",
@@ -1060,6 +1190,14 @@
     },
     "removedCards": "Kort som uppdateringen tar bort",
     "retiredCards": "Kort som uppdateringen tar ur bruk",
+    "moreCards": {
+      "one": "Och {count} kort till, som inte listas här.",
+      "other": "Och {count} kort till, som inte listas här."
+    },
+    "moreNotes": {
+      "one": "Och anteckningarna för {count} utgåva till, som inte listas här.",
+      "other": "Och anteckningarna för {count} utgåvor till, som inte listas här."
+    },
     "releaseNote": "Utgåva {version}: {notes}",
     "update": "Uppdatera till utgåva {version}",
     "updating": "Uppdaterar…"
@@ -1067,42 +1205,25 @@
   "migrationNotice": {
     "region": "Formatuppdatering",
     "heading": "Dina data behöver en formatuppdatering.",
-    "stored": {
-      "one": "{outdated} sparas i ett äldre format.",
-      "other": "{outdated} sparas i ett äldre format."
-    },
-    "writes": "Solid Memo skriver nu {formats}.",
-    "howItWorks": "Uppdateringen gör varje dokument aktuellt för sig, där det ligger, ett i taget, vart och ett i en enda skrivning som din Pod gör helt eller inte alls. Varje dokument går att läsa hela tiden, uppdaterat eller inte; ett som inte kan uppdateras nu lämnas som det är, och du kan försöka igen. Alla adresser förblir desamma; kortleksnamn, korttext, riktningar, din repetitionshistorik och dina inställningar förblir som de är.",
+    "body": "Solid Memo sparar nu en del av dina data på ett nyare sätt. Dina kort, din repetitionshistorik och dina inställningar förblir som de är, och inget ändras förrän du startar uppdateringen.",
+    "whatsNew": "Vad de nya formaten tillför",
     "newDescriptions": "En kortlek utan beskrivning får en kort beskrivning som du kan ändra.",
     "listAnd": "{rest} och {last}",
-    "instanceRecord": "instansposten",
-    "instanceCatalogue": "instansens katalog",
-    "yourPreferences": "dina inställningar",
-    "deckEntries": {
-      "one": "{count} kortlekspost",
-      "other": "{count} kortleksposter"
-    },
     "reviewStates": {
       "one": "{count} repetitionstillstånd",
       "other": "{count} repetitionstillstånd"
     },
-    "inDecks": {
-      "one": "en kortlek",
-      "other": "{count} kortlekar"
-    },
-    "countIn": "{what} i {decks}",
-    "instanceFormat": "instansformat {version}",
-    "catalogueFormat": "en katalog över varje instans kortlekar, som andra appar läser som en DCAT-katalog",
-    "preferencesFormat": "inställningsformat {version}, som sparar {added}",
-    "deckFormat": "kortleksformat {version}, som {added}",
-    "cardFormat": "kortformat {version}, som {added}",
-    "reviewFormat": "repetitionstillståndsformat {version}, som {added}",
+    "catalogueFormat": "Solid Memo för nu en katalog över varje instans kortlekar, som andra appar läser som en DCAT-katalog.",
+    "preferencesFormat": "Inställningsformatet sparar nu {added}.",
+    "deckFormat": "Kortleksformatet {added}.",
+    "cardFormat": "Kortformatet {added}.",
+    "reviewFormat": "Repetitionstillståndsformatet {added}.",
     "deckAdded": {
       "direction": "anger åt vilket håll en kortlek studeras",
       "dcat": "beskriver kortlekar med standarderna DCAT och SKOS",
       "description": "ger varje kortlek en beskrivning",
       "titleLanguages": "låter en kortleks titel och beskrivning finnas på flera språk",
-      "titleWithoutEnglish": "inte längre kräver engelska i en kortleks titel och beskrivning",
+      "titleWithoutEnglish": "kräver inte längre engelska i en kortleks titel och beskrivning",
       "keywordLanguages": "låter en kortleks nyckelord vara på valfritt språk som du anger"
     },
     "cardAdded": {
@@ -1110,7 +1231,7 @@
       "notes": "lägger till en anteckning under varje sida och en etikett ovanför baksidan",
       "retired": "låter en bibliotekskortlek ta ur bruk ett kort den inte längre använder",
       "textLanguages": "låter ett korts text vara på valfritt språk som du anger",
-      "notesWithoutEnglish": "inte längre kräver engelska i ett korts anteckningar och etikett",
+      "notesWithoutEnglish": "kräver inte längre engelska i ett korts anteckningar och etikett",
       "frontLabel": "lägger till en etikett ovanför ett korts framsida",
       "subjects": "behåller vad ett kort handlar om"
     },
@@ -1462,30 +1583,19 @@
     "private": "Privat typindex",
     "privateCreated": "Privat typindex (skapas)",
     "public": "Publikt typindex",
-    "publicCreated": "Publikt typindex (skapas)"
-  },
-  "repair": {
-    "removeConfirm": "Ta bort <{url}> från din Pod? Det går inte att ångra.",
-    "canRepair": "Solid Memo kan reparera de här:",
-    "repairing": "Reparerar…",
-    "repairButton": {
-      "one": "Reparera {count} problem",
-      "other": "Reparera {count} problem"
-    },
-    "needDecision": "De här behöver ditt beslut: rätta dem i dokumentet eller ta bort dem.",
-    "problem": "{subject} i {document}: {messages}",
-    "removeButton": "Ta bort",
-    "fullReport": "Hela rapporten",
-    "action": {
-      "describeDeck": "Ge kortleken standardbeskrivningen",
-      "directDeck": "Studera kortleken från framsida till baksida",
-      "dropSnapshot": "Ta bort repetitionens halvskrivna ångra-ögonblicksbild",
-      "recomputeDue": "Räkna om när kortet ska repeteras nästa gång",
-      "nameAgent": "Namnge personen eller organisationen efter dess adress",
-      "dropDanglingMembers": "Ta bort länkarna till kortlekar och grupper som inte finns kvar",
-      "dropUnreadableDate": "Ta bort datum som Solid Memo inte kan läsa",
-      "removeSubject": "Ta bort det"
-    }
+    "publicCreated": "Publikt typindex (skapas)",
+    "both": "Privat och publikt typindex",
+    "recommended": "Rekommenderas",
+    "holdsInstances": "Listar redan instanser av Solid Memo.",
+    "linkedAsBoth": "Din profil länkar det både som ditt privata och ditt publika typindex, så det är oklart vem som får läsa det.",
+    "typedPublic": "Det anger att det är ett publikt typindex.",
+    "typedPrivate": "Det anger att det är ett privat typindex.",
+    "hiddenPublic": "Bara du kan läsa det, så andra appar hittar inte det som registreras där.",
+    "exposedPrivate": "Vem som helst kan läsa det, så allt som registreras där syns för alla.",
+    "another": "Ett annat typindex i din Pod",
+    "anotherUrl": "Typindexets adress",
+    "anotherHint": "Det måste finnas i din Pod och ange att det är ett typindex. Solid Memo länkar det från din profil om det inte redan är länkat.",
+    "publicMeans": "Publikt: vem som helst kan se att instansen finns, vad den heter och var den ligger. Vem som får öppna den avgörs fortfarande av dess åtkomstinställningar."
   },
   "retiredCards": {
     "showToggle": "Visa kort ur bruk",
@@ -1615,7 +1725,7 @@
       "DeckPlace": "Kortlekens post finns inte i instansens katalog, eller så anger den ett dokument på en adress som ingen kortleks dokument får ha, till exempel en annan resurs åtkomstkontroll eller ett av instansens egna dokument. Solid Memo använder den inte.",
       "DateTimeRange": "Solid Memo kan inte läsa det här datumet: det ligger för långt fram eller tillbaka i tiden, eller är längre än en tidpunkt är, så det läses som inget datum.",
       "FormatVersionRange": "Inget format i Solid Memo har den här versionen: den är lägre än 1, så Solid Memo kan inte läsa subjektet.",
-      "ResultLimit": "Det här subjektet har fler resultat i en kontroll än Solid Memo listar: det visar de 1 000 allvarligaste. Reparera dem, så hittar kontrollen resten."
+      "ResultLimit": "Det här subjektet har fler resultat i en kontroll än Solid Memo listar: det visar de 1 000 allvarligaste. Rätta dem, så hittar kontrollen resten."
     }
   },
   "webIdDocument": {
@@ -1638,14 +1748,23 @@
     "developerModeOff": "Utvecklarläget är av. Slå på det i {preferences} för att kontrollera den här instansen mot Solid Memos former.",
     "preferencesLink": "Inställningar",
     "checkingData": "Kontrollerar instansens data…",
-    "deckSetAside": "Kortleken är lagd åt sidan: dess data uppfyller inte formerna. Reparera den ovan för att använda den igen.",
+    "deckSetAside": "Kortleken är lagd åt sidan: dess data uppfyller inte formerna. Den måste rättas utanför Solid Memo innan kortleken kan användas igen.",
     "checkFailed": "Det gick inte att kontrollera instansens data: {error}",
     "checkFailedHeld": "Tills kontrollen kan göras håller Solid Memo tillbaka det som hålls tillbaka medan den pågår. Välj ”Varna bara” i {preferences} för att använda datan okontrollerad.",
     "developerTools": "Utvecklarverktyg",
     "validateInstance": "Kontrollera den här instansen",
     "loadingCourse": "Läser in kursen…",
     "tryChooseInstance": "Vilken instans ska {deck} öppnas i?",
+    "tryReleaseChooseInstance": "Vilken instans ska kortleken som är publicerad på {host} öppnas i?",
     "triedUnknown": "Kortleken som länken leder till finns inte i biblioteket. Här är vad biblioteket har."
+  },
+  "podWait": {
+    "asked": "Servern {host} bad Solid Memo att sakta ner. Försöker igen om {seconds} s.",
+    "unanswered": "Servern {host} svarar inte just nu. Försöker igen om {seconds} s.",
+    "others": {
+      "one": "{count} server till bad Solid Memo att sakta ner eller svarar inte just nu.",
+      "other": "{count} servrar till bad Solid Memo att sakta ner eller svarar inte just nu."
+    }
   },
   "errors": {
     "cardFrontImageNotWebUrl": "Bilden på framsidan måste vara en http(s)-adress.",
@@ -1662,6 +1781,8 @@
     "distractorIdRepeated": "Två felaktiga alternativ på ett kort har samma id, så det ena skulle ersätta det andra. Inget sparades. Ta bort ett av dem från kortet eller ge vart och ett sitt eget id i kortleksfilen.",
     "dailyLimitInvalid": "En daglig gräns är ett heltal, 0 eller mer.",
     "dueDayInvalid": "”{day}” är ingen dag. Välj dagen då kortet ska repeteras.",
+    "deckPaused": "Kortleken ”{deck}” är pausad. Återuppta den i din lista över kortlekar för att fortsätta.",
+    "resumeDayInvalid": "”{day}” är ingen dag efter i dag. Välj en senare dag att fortsätta på.",
     "cardTransferSameDeck": "Korten finns redan i den här kortleken. Välj en annan kortlek.",
     "licenseUnknown": "Välj en av licenserna som erbjuds.",
     "authorEmpty": "En upphovsperson behöver ett namn.",
@@ -1670,17 +1791,19 @@
     "paletteNameEmpty": "En palett behöver ett namn.",
     "paletteUnreadable": "Texten är för blek för att läsas mot bakgrunden (mindre än 3:1). Välj färger som skiljer sig mer.",
     "paletteContrastLow": "Några färger har mindre kontrast än de behöver. Välj andra, eller använd dem ändå.",
+    "paletteLimit": "Den här instansen har redan så många paletter som Solid Memo läser ({limit}), så den kan inte ha fler. Redigera en av dem i stället.",
     "catalogNeedsDescription": "Katalogen behöver en beskrivning.",
     "noCatalogToUpdate": "Den här instansen har ingen katalog än. Uppdatera instansen i Solid Memo först.",
     "preferencesMisfit": "Dina sparade inställningar passar inte formen som Solid Memo läser, så de ändrades inte. För att spara de här i stället, kryssa i ”Ersätt de sparade inställningarna” och spara igen.",
     "catalogMisfit": "Den här instansens katalog passar inte formen som Solid Memo läser, så Solid Memo lämnar den som den är. Instansens datakontroll visar vad som är fel med den.",
-    "catalogTooManyLinks": "Den här instansens katalog listar fler kortlekar, utkast eller utgåvor än Solid Memo läser (högst {limit} av varje). Ta bort instansen om du inte vet vem som sköter den.",
-    "catalogFull": "Den här instansens katalog listar redan så många kortlekar, utkast eller utgåvor som Solid Memo läser ({limit} av varje), så den kan inte lista fler.",
+    "catalogTooManyLinks": "Den här instansens katalog listar fler kortlekar, grupper, utkast eller utgåvor än Solid Memo läser (högst {limit} av varje). Ta bort instansen om du inte vet vem som sköter den.",
+    "catalogFull": "Den här instansens katalog listar redan så många kortlekar, grupper, utkast eller utgåvor som Solid Memo läser ({limit} av varje), så den kan inte lista fler.",
     "draftTooManyDocuments": "Det här utkastet eller den här filen har för många kapitel, eller så har instansens utkast tillsammans för många dokument för att Solid Memo ska läsa dem (högst {limit} dokument), så det gjordes inte. Använd färre kapitel, eller radera utkast du inte längre behöver i Studio. Ta bort instansen bara om utkasten inte är dina och du inte vet vem som sköter den.",
+    "reviewsReadTooManyWays": "För många kortlekar i instansens katalog läser den här kortlekens repetitionsdokument på olika sätt (högst {limit}), så Solid Memo läser det inte för den här kortleken. Ta bort kortleken om du inte vet vem som sköter instansen.",
     "noMetaToUpdate": "Den här instansen har ingen beskrivning att uppdatera. Läs in sidan igen och försök på nytt.",
     "webIdEmpty": "Ange ditt WebID.",
     "webIdInvalidUrl": "Det är ingen giltig URL. Ett WebID ser ut som https://du.example/profile/card#me.",
-    "webIdNotHttps": "Ett WebID måste börja med https://.",
+    "webIdNotHttps": "Ett WebID måste börja med https://, eller med http:// för en Pod på den här enheten (localhost).",
     "webIdWithCredentials": "Ett WebID får inte innehålla användarnamn eller lösenord.",
     "providerNotHttps": "En identitetsleverantör måste ha en https://-adress.",
     "webIdNoSubject": "Din WebID-profil beskriver inte dig. Kontrollera att du skrev ditt WebID exakt, med delen efter #, eller välj din leverantör i stället.",
@@ -1692,6 +1815,7 @@
     "loginProviderRefused": "Din leverantörs inställningar anger en adress som Solid Memo inte kan använda säkert, så den stoppade inloggningen. Välj en annan leverantör.",
     "restoreTimedOut": "Din leverantör svarade inte i tid, så Solid Memo slutade återställa din session. Logga in igen, eller välj en annan leverantör.",
     "restoreNotReturned": "Din leverantör skickade inte tillbaka dig, så Solid Memo slutade återställa din session. Gå tillbaka till din leverantör, logga in igen eller välj en annan leverantör.",
+    "sessionNotRecovered": "Din session gick ut, och din leverantör loggade inte in dig igen. Logga in igen.",
     "webIdIssuerNotListed": "Din WebID-profil anger inte leverantören du loggade in hos, så Solid Memo avslutade sessionen för säkerhets skull. Lägg till leverantören i din profil, eller logga in hos en som profilen anger.",
     "webIdTooLong": "Din leverantör anger ett WebID som är längre än Solid Memo godtar (högst {limit} tecken), så Solid Memo avslutade sessionen för säkerhets skull. Logga in hos en annan leverantör.",
     "webIdUnusable": "Din leverantör anger ett WebID som Solid Memo inte kan kontrollera, eftersom det inte är en säker https://-adress till en Pod, så Solid Memo avslutade sessionen för säkerhets skull. Logga in hos en annan leverantör.",
@@ -1699,6 +1823,8 @@
     "privateTypeIndexNotLinked": "Solid Memo kunde inte länka sin privata lista över dina data från din profil. Kontrollera att Solid Memo får ändra din profil och försök sedan igen.",
     "publicTypeIndexNotLinked": "Solid Memo kunde inte länka sin publika lista över dina data från din profil. Kontrollera att Solid Memo får ändra din profil och försök sedan igen.",
     "typeIndexNoStorage": "Din profil anger ingen lagring som är din, så Solid Memo har ingenstans att spara sin lista över dina data. Be din Pod-leverantör att lägga till din Pods lagring i din profil och försök sedan igen.",
+    "typeIndexOutsidePod": "Det typindexet finns inte i din Pod, så Solid Memo registrerar inte din instans där. Ange adressen till ett typindex i din egen Pod.",
+    "notATypeIndex": "Solid Memo kan inte använda den adressen som typindex: den går inte att läsa, eller så anger den inte att den är ett typindex. Kontrollera adressen och försök sedan igen.",
     "storageInaccessible": "Solid Memo kommer inte åt den lagringen. Kontrollera adressen och att du är inloggad med kontot som äger den.",
     "notAnInstanceNoMeta": "Den adressen är ingen instans av Solid Memo. Kontrollera att du klistrade in adressen till en instans mapp, som slutar med /.",
     "notAnInstanceNoSubject": "Den mappen är ingen instans av Solid Memo: dess beskrivning går inte att läsa. Kontrollera att du klistrade in rätt adress.",
@@ -1709,6 +1835,9 @@
     "guestUrlsLeft": "Kopian {url} i din Pod pekar fortfarande på gästens studier, så dina studier lämnas som de var. Försök igen.",
     "guestDeckCopyUrlsLeft": "Kopian av kortleken ”{deck}” i din Pod pekar fortfarande på gästens studier, så dina studier lämnas som de var. Ta bort den kortleken från gästens studier och försök igen.",
     "guestDeckUrlsLeft": "Kortleken ”{deck}” pekar fortfarande på gästens studier, så den lades inte till i din Pod. Lämna den utanför och försök igen.",
+    "guestDeckTooLong": "Kortleken ”{deck}” innehåller en adress eller ett författarnamn som är för långt för din Pods adress, så den lades inte till i din Pod. Ta bort den från gästens studier och försök igen.",
+    "draftCopyTooLong": "Utkastet ”{draft}” innehåller en adress som är för lång för din Pods adress, så det kopierades inte till din Pod. Ta bort utkastet i gästens Studio och försök igen.",
+    "draftCopyUnwritable": "Utkastet ”{draft}” innehåller en adress som inte kan skrivas till en Pod som den är, så det kopierades inte till din Pod. Ta bort utkastet i gästens Studio och försök igen.",
     "guestStudyInvalid": {
       "one": "En del av dina studier i den här webbläsaren har inte det format Solid Memo förväntar sig ({count} problem), så inget av dem lades till i din Pod. De finns kvar här.",
       "other": "En del av dina studier i den här webbläsaren har inte det format Solid Memo förväntar sig ({count} problem), så inget av dem lades till i din Pod. De finns kvar här."
@@ -1730,13 +1859,15 @@
     "deckChangedDuringUpgrade": "Kortleken ändrades medan den uppdaterades, kanske i en annan flik eller app. Försök igen.",
     "changedElsewhere": "Det här ändrades någon annanstans, kanske i en annan flik eller app, efter att Solid Memo läste det, så inget sparades. Läs in sidan igen och försök på nytt.",
     "deckTreeChanged": "Dina kortlekar ordnades om någon annanstans, kanske i en annan flik eller app, så ändringen gjordes inte. Listan visar dem nu som de är.",
-    "writtenByNewerApp": "En nyare version av Solid Memo har uppdaterat de här data, så den här versionen sparar inte över dem. Läs in sidan igen för att få den senaste versionen.",
+    "writtenByNewerApp": "En nyare version av Solid Memo har uppdaterat de här data, så den här versionen sparar inte över dem. Använd en nyare version av Solid Memo i stället.",
     "idTakenInDeck": "Solid Memo sparade inte det här: det skulle ha blandat ihop korten och de felaktiga alternativen i kortleken. Ingenting ändrades.",
-    "deckTreeTooNew": "En nyare version av Solid Memo ordnade de här kortlekarna, så den här versionen kan inte ordna om dem. Läs in sidan igen för att få den senaste versionen.",
+    "deckTreeTooNew": "En nyare version av Solid Memo ordnade de här kortlekarna, så den här versionen kan inte ordna om dem. Använd en nyare version av Solid Memo i stället.",
     "createdElsewhere": "Det här skapades någon annanstans, kanske i en annan flik eller app, just när Solid Memo skulle skapa det, så inget sparades. Läs in sidan igen och försök på nytt.",
     "alreadyExists": "Något finns redan på den platsen i din Pod. Välj en annan plats.",
     "cannotCheck": "Solid Memo kunde inte kontrollera din Pod. Kontrollera anslutningen och försök igen.",
     "podNoAnswer": "Servern svarade inte i tid. Kontrollera anslutningen och försök igen.",
+    "podBusy": "Servern är upptagen och bad Solid Memo att sakta ner, så det här gjordes inte. Vänta några minuter och försök sedan igen.",
+    "documentCheckTooLong": "Solid Memo slutade läsa och kontrollera dokumentet efter {seconds} sekunders arbete. Försök igen senare, eller kontrollera det med ett annat verktyg.",
     "dataNotConforming": "Solid Memo sparade inte det här: det har inte det format Solid Memo förväntar sig. Inget ändrades. Läs in sidan igen och försök på nytt.",
     "deckGone": "Kortleken ”{deck}” finns inte längre. Kanske togs den bort i en annan flik eller app.",
     "cardsDocumentGone": "Korten i ”{deck}” går inte längre att hitta. Läs in sidan igen och försök på nytt.",
@@ -1746,13 +1877,14 @@
     "notADeck": "Det är ingen kortlek från Solid Memo, så den kan inte läggas till. Välj en annan kortlek.",
     "libraryIdsRepeat": "Den här kortleken ger två av sina kort eller felaktiga alternativ samma id, så Solid Memo kan inte läsa den. Be den som skapade den att kontrollera den.",
     "releaseLinksGuestPod": "Den här utgåvan länkar till gästens studier i den här webbläsaren, vilket ingen utgåva får göra, så Solid Memo läser den inte. Be den som skapade den att kontrollera den.",
-    "libraryDeckTooNew": "Kortleken har ett nyare format än den här versionen av Solid Memo kan läsa. Läs in sidan igen för att få den senaste versionen.",
-    "libraryCardTooNew": "Ett kort i kortleken har ett nyare format än den här versionen av Solid Memo kan läsa. Läs in sidan igen för att få den senaste versionen.",
+    "libraryDeckTooNew": "Kortleken har ett nyare format än den här versionen av Solid Memo kan läsa. Använd en nyare version av Solid Memo i stället.",
+    "libraryCardTooNew": "Ett kort i kortleken har ett nyare format än den här versionen av Solid Memo kan läsa. Använd en nyare version av Solid Memo i stället.",
     "deckFileUnreadable": "Solid Memo kan inte läsa den filen. Välj en Turtle- eller JSON-LD-fil som exporterats från Solid Memo.",
     "notADeckFile": "Den filen innehåller inte en kortlek från Solid Memo. Välj en fil som exporterats från Solid Memo.",
     "deckFileLinksGuestPod": "Den filen länkar till gästens studier i den här webbläsaren, vilket ingen kortlek får göra, så den importerades inte. Välj en annan fil.",
-    "deckFileTooNew": "Den filen skrevs av en nyare version av Solid Memo, så den här versionen kan inte importera den. Läs in sidan igen för att få den senaste versionen.",
+    "deckFileTooNew": "Den filen skrevs av en nyare version av Solid Memo, så den här versionen kan inte importera den. Använd en nyare version av Solid Memo i stället.",
     "deckFileTooLarge": "Den filen är större än någon kortlek Solid Memo läser, så den lästes inte. Välj en mindre fil.",
+    "cardIdTooLong": "Ett kort eller felaktigt alternativ i den här kortleken har ett id som är längre än {limit} tecken, mer än Solid Memo godtar i en kortlek som läggs till eller uppgraderas, så inget ändrades. Fråga den som skapade kortleken om det.",
     "noGuestPod": "Det finns inga gäststudier på den här enheten.",
     "guestPodStartFailed": "Gäststudierna på den här enheten gick inte att öppna. Läs in sidan igen och försök på nytt.",
     "guestStorageAborted": "Webbläsaren vägrade spara en ändring i gäststudierna. Kontrollera att den har plats att spara data och försök sedan igen.",
@@ -2035,8 +2167,8 @@
     "whatIsHard": "Det som är svårt",
     "hardest": "Svåraste korten",
     "hardestHint": {
-      "one": "Korten du glömt oftast i sina repetitioner de senaste 12 månaderna, åt båda hållen. Ett kort som glömts {count} gång eller fler är en blodigel: det kostar repetition efter repetition, så öppna det och gör det tydligare eller lägg till en anteckning.",
-      "other": "Korten du glömt oftast i sina repetitioner de senaste 12 månaderna, åt båda hållen. Ett kort som glömts {count} gånger eller fler är en blodigel: det kostar repetition efter repetition, så öppna det och gör det tydligare eller lägg till en anteckning."
+      "one": "Korten du glömt oftast i sina repetitioner de senaste 12 månaderna, åt båda hållen. Ett kort som glömts {count} gång eller fler är en blodigel: det kostar repetition efter repetition, så öppna det och gör det tydligare eller lägg till en anteckning. Ett kort slutar vara en blodigel när du har kommit ihåg det {recalls} gånger i rad sedan du senast glömde det, åt varje håll.",
+      "other": "Korten du glömt oftast i sina repetitioner de senaste 12 månaderna, åt båda hållen. Ett kort som glömts {count} gånger eller fler är en blodigel: det kostar repetition efter repetition, så öppna det och gör det tydligare eller lägg till en anteckning. Ett kort slutar vara en blodigel när du har kommit ihåg det {recalls} gånger i rad sedan du senast glömde det, åt varje håll."
     },
     "noHardest": "Inget kort har glömts i en repetition de senaste 12 månaderna.",
     "forgottenTimes": {
@@ -2053,10 +2185,18 @@
     },
     "leeches": "Blodiglar i alla dina kortlekar",
     "leechesHint": {
-      "one": "Kort som glömts {count} gång eller fler i sina repetitioner de senaste 12 månaderna, i vilken kortlek som helst. De kostar repetition efter repetition: öppna ett och gör det tydligare eller lägg till en anteckning.",
-      "other": "Kort som glömts {count} gånger eller fler i sina repetitioner de senaste 12 månaderna, i vilken kortlek som helst. De kostar repetition efter repetition: öppna ett och gör det tydligare eller lägg till en anteckning."
+      "one": "Kort som glömts {count} gång eller fler i sina repetitioner de senaste 12 månaderna, i vilken kortlek som helst. De kostar repetition efter repetition: öppna ett och gör det tydligare eller lägg till en anteckning. Ett kort slutar vara en blodigel när du har kommit ihåg det {recalls} gånger i rad sedan du senast glömde det, åt varje håll.",
+      "other": "Kort som glömts {count} gånger eller fler i sina repetitioner de senaste 12 månaderna, i vilken kortlek som helst. De kostar repetition efter repetition: öppna ett och gör det tydligare eller lägg till en anteckning. Ett kort slutar vara en blodigel när du har kommit ihåg det {recalls} gånger i rad sedan du senast glömde det, åt varje håll."
     },
     "noLeeches": "Inga blodiglar: inget kort har glömts så ofta.",
+    "moreLeeches": {
+      "one": "Och {count} blodigel till, som inte listas här.",
+      "other": "Och {count} blodiglar till, som inte listas här."
+    },
+    "showMoreLeeches": {
+      "one": "Visa {count} till",
+      "other": "Visa {count} till"
+    },
     "leechIn": "{forgotten}, i {deck}",
     "cramLeeches": "Nöt blodiglarna",
     "cramLeechesHint": "Öva på dem nu, så ofta du vill. Inget sparas: de ska repeteras samma dag som förut.",
@@ -2196,5 +2336,15 @@
     "reading": "Läser och kontrollerar utgåvan…",
     "notLibrary": "Den här finns inte i Solid Memos bibliotek: den är publicerad på {host}. Solid Memo har kontrollerat att den går att läsa, inte vad den säger. Din kopia minns var den kom ifrån, och inget skrivs där.",
     "picturesHidden": "Bilderna på korten förblir dolda tills du väljer att visa dem, eftersom varje bild är en begäran till servern den ligger på."
+  },
+  "courseChapters": {
+    "earlier": {
+      "one": "{count} tidigare kapitel, som inte listas här.",
+      "other": "{count} tidigare kapitel, som inte listas här."
+    },
+    "more": {
+      "one": "Och {count} kapitel till, som inte listas här.",
+      "other": "Och {count} kapitel till, som inte listas här."
+    }
   }
 }

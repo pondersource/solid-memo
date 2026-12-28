@@ -12,12 +12,15 @@
         "$TURBO_ROOT$/CNAME",
         "$TURBO_ROOT$/ns/**",
         "$TURBO_ROOT$/decks/**",
+        "!$TURBO_ROOT$/decks/index.ttl",
         "$TURBO_ROOT$/docs/**",
         "$TURBO_ROOT$/publiccode.yml",
         "$TURBO_ROOT$/*.md",
         "$TURBO_ROOT$/LICENSE",
-        "$TURBO_ROOT$/packages/solid-memo-client/src/**",
-        "$TURBO_ROOT$/packages/solid-memo-client/package.json"
+        "$TURBO_ROOT$/packages/adapters/inrupt-client/src/**",
+        "$TURBO_ROOT$/packages/adapters/inrupt-client/package.json",
+        "$TURBO_ROOT$/packages/adapters/solid-memo-client/src/**",
+        "$TURBO_ROOT$/packages/adapters/solid-memo-client/package.json"
       ],
       "env": [
         "$TURBO_EXTENDS$",
@@ -38,9 +41,12 @@
         "$TURBO_ROOT$/CNAME",
         "$TURBO_ROOT$/ns/**",
         "$TURBO_ROOT$/decks/**",
+        "!$TURBO_ROOT$/decks/index.ttl",
         "$TURBO_ROOT$/docs/**",
-        "$TURBO_ROOT$/packages/solid-memo-client/src/**",
-        "$TURBO_ROOT$/packages/solid-memo-client/package.json"
+        "$TURBO_ROOT$/packages/adapters/inrupt-client/src/**",
+        "$TURBO_ROOT$/packages/adapters/inrupt-client/package.json",
+        "$TURBO_ROOT$/packages/adapters/solid-memo-client/src/**",
+        "$TURBO_ROOT$/packages/adapters/solid-memo-client/package.json"
       ],
       "env": [
         "$TURBO_EXTENDS$",
@@ -51,6 +57,10 @@
       "passThroughEnv": [
         "PLAYWRIGHT_*",
         "XDG_CACHE_HOME"
+      ],
+      "dependsOn": [
+        "$TURBO_EXTENDS$",
+        "@solid-memo/shacl#library:index"
       ]
     }
   }

@@ -83,8 +83,7 @@ import {
   type CardRoute,
   type StudioRoute,
 } from "./router";
-import { queryKeys } from "./queryKeys";
-import { releaseDraftQuery } from "./draftEditor";
+import { queries } from "./queries";
 
 // The Studio's messages, which the page adds to its own when it fetches this chunk (apps/web/src/App.tsx).
 export { STUDIO_CATALOGS } from "./catalogs";
@@ -155,8 +154,8 @@ export function StudioWorkspace({ useCases, session, banner, children }: Workspa
     draftSubject,
   } = useRouteReads(useCases, session, route);
   const mine = useInstancePrefs(activeInstance?.url ?? null);
-  // The deck or the draft the route is about, as the sidebar lists those opened last.
-  const opened = openedOf(deckUrl, draftUrl);
+  // The deck or the draft the route is about, once the instance is read to have it, as the sidebar lists those opened last.
+  const opened = openedOf(activeDeck, activeDraft);
   const open: Open = {
     instanceUrl,
     instance: activeInstance,
@@ -258,7 +257,6 @@ export function StudioWorkspace({ useCases, session, banner, children }: Workspa
         key={route.deckUrl}
         useCases={useCases}
         instance={activeInstance!}
-        webId={session.webId}
         deck={activeDeck!}
         decks={decksQuery.data!}
         query={route.query ?? DEFAULT_CARD_QUERY}
@@ -435,7 +433,6 @@ export function StudioWorkspace({ useCases, session, banner, children }: Workspa
           <ReleaseMetadataContainer
             key={route.draftUrl}
             useCases={useCases}
-            webId={session.webId}
             draftUrl={route.draftUrl}
             links={draftLinks(route.draftUrl)}
             publishLinks={{
@@ -589,7 +586,6 @@ export function StudioWorkspace({ useCases, session, banner, children }: Workspa
             key={route.instanceUrl}
             useCases={useCases}
             instance={activeInstance!}
-            webId={session.webId}
             healthHref={studioRouteToHash({ screen: "health", instanceUrl: route.instanceUrl })}
             releasesHref={studioRouteToHash({ screen: "releases", instanceUrl: route.instanceUrl })}
             draftHref={(draft) => studioRouteToHash({ screen: "draft", draftUrl: draft.url })}
@@ -602,7 +598,6 @@ export function StudioWorkspace({ useCases, session, banner, children }: Workspa
             key={route.instanceUrl}
             useCases={useCases}
             instance={activeInstance!}
-            webId={session.webId}
             healthHref={studioRouteToHash({ screen: "health", instanceUrl: route.instanceUrl })}
             draftsHref={studioRouteToHash({ screen: "drafts", instanceUrl: route.instanceUrl })}
             draftHref={hrefOfDraft}
@@ -665,7 +660,6 @@ export function StudioWorkspace({ useCases, session, banner, children }: Workspa
             key={route.instanceUrl}
             useCases={useCases}
             instance={activeInstance!}
-            webId={session.webId}
             chosen={route.deckUrls ?? []}
             // Like Home's view, which decks are checked is no Back stop.
             onChoose={(urls) =>
@@ -740,96 +734,97 @@ export function StudioWorkspace({ useCases, session, banner, children }: Workspa
 
   return (
     <AskFirst.Provider value={asked.ask}>
-      <StudioShell
-        banner={banner}
-        backHref={instanceUrl === null ? "#/" : decksHref(instanceUrl)}
-        route={route}
-        instances={instances ?? []}
-        instance={activeInstance}
-        switcher={
-          activeInstance !== null && (
-            <InstanceSwitcher instances={instances!} instance={activeInstance} />
-          )
-        }
-        sidebar={
-          activeInstance === null ? null : (
-            <StudioSidebar
-              useCases={useCases}
-              instance={activeInstance}
-              route={route!}
-              pinned={mine.prefs.pinned}
-              recent={mine.prefs.recent}
-              onPin={(item) =>
-                mine.change((prefs) => ({ ...prefs, pinned: togglePin(prefs.pinned, item) }))
-              }
+      {/* One gate for the screen, the card beside it and the rest of the shell: a host chosen in one is chosen in all. */}
+      <ScreenPictures useCases={useCases} deck={activeDeck} draftUrl={draftUrl}>
+        <StudioShell
+          banner={banner()}
+          backHref={instanceUrl === null ? "#/" : decksHref(instanceUrl)}
+          route={route}
+          instances={instances ?? []}
+          instance={activeInstance}
+          switcher={
+            activeInstance !== null && (
+              <InstanceSwitcher instances={instances!} instance={activeInstance} />
+            )
+          }
+          sidebar={
+            activeInstance === null ? null : (
+              <StudioSidebar
+                useCases={useCases}
+                instance={activeInstance}
+                route={route!}
+                pinned={mine.prefs.pinned}
+                recent={mine.prefs.recent}
+                onPin={(item) =>
+                  mine.change((prefs) => ({ ...prefs, pinned: togglePin(prefs.pinned, item) }))
+                }
+              />
+            )
+          }
+          tabs={tabs?.tabs ?? []}
+          draftUrl={draftUrl}
+          aside={
+            split && waiting === null
+              ? {
+                  label: t("studio.card.detail"),
+                  content: (
+                    <div ref={detailRef} class="screen">
+                      {inspector(route as CardRoute)}
+                    </div>
+                  ),
+                  detail: {
+                    closeLabel: t("studio.card.close"),
+                    onClose: () => unsaved.guard(() => navigate(workbenchOf(route as CardRoute))),
+                  },
+                }
+              : aside === null
+                ? null
+                : { label: t(ASIDE_LABELS[aside]), content: asideFor(aside, route!) }
+          }
+          problems={found.problems}
+          pinned={mine.prefs.pinned}
+          status={
+            found.publish !== null && (
+              <PublishState
+                readiness={found.publish}
+                releaseHref={studioRouteToHash({ screen: "release", draftUrl: draftUrl! })}
+              />
+            )
+          }
+          onGo={(to) => unsaved.guard(() => navigate(to))}
+        >
+          {children}
+          {unsaved.dialog}
+          {asked.dialog}
+          {waiting === null && <Breadcrumbs crumbs={crumbs} toHash={studioRouteToHash} />}
+          {tabs !== null && (
+            <ContextTabs
+              label={t(`studio.tabs.${tabs.of}`)}
+              tabs={tabs.tabs.map((tab) => ({
+                key: tab.key,
+                href: studioRouteToHash(tab.route),
+                label:
+                  tab.key === "check" && checkCount > 0 ? (
+                    <>
+                      {t("studio.tabs.check")} <ProblemCount count={checkCount} />
+                    </>
+                  ) : (
+                    t(`studio.tabs.${tab.key}`)
+                  ),
+                current: tab.current,
+              }))}
             />
-          )
-        }
-        tabs={tabs?.tabs ?? []}
-        draftUrl={draftUrl}
-        aside={
-          split && waiting === null
-            ? {
-                label: t("studio.card.detail"),
-                content: (
-                  <div ref={detailRef} class="screen">
-                    {inspector(route as CardRoute)}
-                  </div>
-                ),
-                detail: {
-                  closeLabel: t("studio.card.close"),
-                  onClose: () => unsaved.guard(() => navigate(workbenchOf(route as CardRoute))),
-                },
-              }
-            : aside === null
-              ? null
-              : { label: t(ASIDE_LABELS[aside]), content: asideFor(aside, route!) }
-        }
-        problems={found.problems}
-        pinned={mine.prefs.pinned}
-        status={
-          found.publish !== null && (
-            <PublishState
-              readiness={found.publish}
-              releaseHref={studioRouteToHash({ screen: "release", draftUrl: draftUrl! })}
-            />
-          )
-        }
-        onGo={(to) => unsaved.guard(() => navigate(to))}
-      >
-        {children}
-        {unsaved.dialog}
-        {asked.dialog}
-        {waiting === null && <Breadcrumbs crumbs={crumbs} toHash={studioRouteToHash} />}
-        {tabs !== null && (
-          <ContextTabs
-            label={t(`studio.tabs.${tabs.of}`)}
-            tabs={tabs.tabs.map((tab) => ({
-              key: tab.key,
-              href: studioRouteToHash(tab.route),
-              label:
-                tab.key === "check" && checkCount > 0 ? (
-                  <>
-                    {t("studio.tabs.check")} <ProblemCount count={checkCount} />
-                  </>
-                ) : (
-                  t(`studio.tabs.${tab.key}`)
-                ),
-              current: tab.current,
-            }))}
-          />
-        )}
-        <div ref={screenRef} class="screen">
-          <UnsavedEdits.Provider value={unsaved.report}>
-            {/* A deck's screens show its cards in its card language first; no deck's, as usual. */}
-            <CardLanguage language={activeDeck?.cardLanguage}>
-              <ScreenPictures useCases={useCases} deck={activeDeck} draftUrl={draftUrl}>
+          )}
+          <div ref={screenRef} class="screen">
+            <UnsavedEdits.Provider value={unsaved.report}>
+              {/* A deck's screens show its cards in its card language first; no deck's, as usual. */}
+              <CardLanguage language={activeDeck?.cardLanguage}>
                 {waiting ?? screenFor(route!)}
-              </ScreenPictures>
-            </CardLanguage>
-          </UnsavedEdits.Provider>
-        </div>
-      </StudioShell>
+              </CardLanguage>
+            </UnsavedEdits.Provider>
+          </div>
+        </StudioShell>
+      </ScreenPictures>
     </AskFirst.Provider>
   );
 }
@@ -845,18 +840,14 @@ function useRouteReads(
   session: WorkspaceProps["session"],
   route: StudioRoute | null,
 ) {
-  const instancesQuery = useQuery({
-    queryKey: queryKeys.instances(session.webId),
-    queryFn: () => useCases.listInstances(session),
-  });
+  const instancesQuery = useQuery(queries.instances(useCases, session));
   const instances = instancesQuery.data;
   const instanceUrl = route === null ? null : instanceOfRoute(route);
   const activeInstance =
     instanceUrl === null ? null : (instances?.find((i) => i.url === instanceUrl) ?? null);
   const deckUrl = deckUrlOf(route);
   const decksQuery = useQuery({
-    queryKey: queryKeys.decks(instanceUrl),
-    queryFn: () => useCases.listDecks(instanceUrl!),
+    ...queries.decks(useCases, instanceUrl),
     enabled: deckUrl !== null && activeInstance !== null,
   });
   const activeDeck =
@@ -864,8 +855,7 @@ function useRouteReads(
   const cardUrl = route?.screen === "card" ? route.cardUrl : null;
   // The same query as the workbench's and Solid Memo's, so an edit anywhere shows here.
   const cardsQuery = useQuery({
-    queryKey: queryKeys.cards(activeDeck?.cardsDocumentUrl),
-    queryFn: () => useCases.listCards(activeDeck!),
+    ...queries.cards(useCases, activeDeck),
     enabled: cardUrl !== null && activeDeck !== null,
   });
   const activeCard =
@@ -880,8 +870,8 @@ function useRouteReads(
   const draftUrl = route !== null && isDraftRoute(route) ? route.draftUrl : null;
   // The draft's editors share this query (useDraftEditor): it is read once, and changed as they edit it.
   const draftQuery = useQuery({
-    ...releaseDraftQuery(useCases, draftUrl ?? ""),
-    enabled: draftUrl !== null && activeInstance !== null,
+    ...queries.releaseDraft(useCases, draftUrl),
+    enabled: activeInstance !== null,
   });
   const activeDraft = draftUrl === null ? null : (draftQuery.data ?? null);
   const draftSubject = activeDraft === null ? null : subjectOf(activeDraft, route!);
@@ -929,7 +919,11 @@ interface Open {
   subject: boolean | null;
 }
 
-/** The screens below it, whose pictures are held as their draft's, or as their deck's (docs/privacy.md). */
+/**
+ * The shell below it, whose pictures are held as their draft's, or as
+ * their deck's (docs/privacy.md): its screen's and the card's beside it
+ * alike.
+ */
 function ScreenPictures({
   useCases,
   deck,
@@ -941,12 +935,11 @@ function ScreenPictures({
   draftUrl: string | null;
   children: ComponentChildren;
 }) {
-  return draftUrl === null ? (
-    <DeckPictures useCases={useCases} deck={deck ?? undefined}>
-      {children}
+  // Both, always, so a route from a deck's screens to a draft's keeps the shell below as it is.
+  return (
+    <DeckPictures useCases={useCases} deck={draftUrl === null ? (deck ?? undefined) : undefined}>
+      <DraftPictures draftUrl={draftUrl}>{children}</DraftPictures>
     </DeckPictures>
-  ) : (
-    <DraftPictures draftUrl={draftUrl}>{children}</DraftPictures>
   );
 }
 
@@ -970,10 +963,14 @@ function deckUrlOf(route: StudioRoute | null): string | null {
   }
 }
 
-/** The deck or the draft the route is about, as the sidebar lists those opened last. */
-function openedOf(deckUrl: string | null, draftUrl: string | null): WorkItem | null {
-  if (deckUrl !== null) return { kind: "deck", url: deckUrl };
-  if (draftUrl !== null) return { kind: "draft", url: draftUrl };
+/**
+ * The deck or the draft the route is about, as the sidebar lists those
+ * opened last: only one the instance is read to have, never a URL the
+ * route names alone.
+ */
+function openedOf(deck: Deck | null, draft: { url: string } | null): WorkItem | null {
+  if (deck !== null) return { kind: "deck", url: deck.url };
+  if (draft !== null) return { kind: "draft", url: draft.url };
   return null;
 }
 

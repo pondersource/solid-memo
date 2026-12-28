@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { releaseUrlOf } from "@solid-memo/domain/library";
 import type { StorageSource } from "@solid-memo/domain/storage";
 import { hashParams as params, parsePage, useHashRouter } from "./routerCore";
 
@@ -73,8 +74,10 @@ export type RouteRef =
   /** The deck's leeches crammed, as often as the learner likes: nothing
       is recorded, so no due date, statistic or leech changes. */
   | { screen: "cram"; instanceUrl: string; deckUrl: string }
-  /** The leeches of every deck of the instance crammed, as the deck's are. */
-  | { screen: "cramAll"; instanceUrl: string }
+  /** The leeches of every deck of the instance crammed, as the deck's are;
+      `from` "home" when the deck list suggested it (CramSuggestion), which
+      it returns to, celebrating a cram completed; else the statistics. */
+  | { screen: "cramAll"; instanceUrl: string; from?: "home" }
   /** The course a deck is the learner's copy of: its chapters and progress. */
   | { screen: "course"; instanceUrl: string; deckUrl: string }
   /** One chapter of the deck's course, its steps taken in turn. `chapterUrl`
@@ -105,7 +108,12 @@ export type RouteRef =
   /** A library deck from a link anyone can open (docs/routing.md, A link
       to a library deck): it names no instance, and goes on to the deck's
       page in one of the learner's, as a guest if need be. */
-  | { screen: "try"; libraryDeckUrl: string };
+  | { screen: "try"; libraryDeckUrl: string }
+  /** A release from a link (docs/deck-library.md, From a link) that anyone
+      can open (docs/routing.md, A link to a release): it names no
+      instance, and goes on to adding it in one of the learner's, as a
+      guest if need be. */
+  | { screen: "tryRelease"; url: string };
 
 /**
  * The cards the Browser narrows its list down to: those with a side that
@@ -251,7 +259,10 @@ export function routeToHash(ref: RouteRef): string {
     case "cram":
       return `#/cram${params({ instance: ref.instanceUrl, deck: ref.deckUrl })}`;
     case "cramAll":
-      return `#/cram${params({ instance: ref.instanceUrl })}`;
+      return `#/cram${params({
+        instance: ref.instanceUrl,
+        ...(ref.from === undefined ? {} : { from: ref.from }),
+      })}`;
     case "course":
       return `#/course${params({ instance: ref.instanceUrl, deck: ref.deckUrl })}`;
     case "courseChapter":
@@ -285,6 +296,8 @@ export function routeToHash(ref: RouteRef): string {
       return `#/validate${params({ instance: ref.instanceUrl })}`;
     case "try":
       return `#/try${params({ deck: ref.libraryDeckUrl })}`;
+    case "tryRelease":
+      return `#/try${params({ url: ref.url })}`;
   }
 }
 
@@ -335,6 +348,14 @@ export function libraryDeckHref(instanceUrl: string, libraryDeckUrl: string): st
  */
 export function tryHref(libraryDeckUrl: string): string {
   return routeToHash({ screen: "try", libraryDeckUrl });
+}
+
+/**
+ * Hash URL of a release from a link for anyone: what its page's "Copy
+ * link" copies. It names no instance, so it opens in any browser.
+ */
+export function tryReleaseHref(url: string): string {
+  return routeToHash({ screen: "tryRelease", url });
 }
 
 /** Hash URL of a library deck's preview: what its Preview button opens. */
@@ -399,6 +420,18 @@ function paletteRoute(instanceUrl: string, paletteUrl: string | null): RouteRef 
     : { screen: "palette", instanceUrl, paletteUrl };
 }
 
+/**
+ * A link for anyone (#/try): to a library deck by its `deck`, or else to
+ * a release from a link by its `url`, which must be one a learner can add
+ * (releaseUrlOf) and is kept as the URL standard writes it, as
+ * #/import-url keeps it; null for neither.
+ */
+function tryRoute(deckUrl: string | null, url: string | null): RouteRef | null {
+  if (deckUrl !== null) return { screen: "try", libraryDeckUrl: deckUrl };
+  const releaseUrl = url === null ? null : releaseUrlOf(url);
+  return releaseUrl === null ? null : { screen: "tryRelease", url: releaseUrl };
+}
+
 /** Parse a location hash; null for anything that isn't a valid route. */
 export function parseHash(hash: string): RouteRef | null {
   const [path, search] = hash.replace(/^#/, "").split("?");
@@ -419,7 +452,7 @@ export function parseHash(hash: string): RouteRef | null {
       return { screen: "instanceCreator", storageUrl, source };
     }
     case "/try":
-      return deckUrl === null ? null : { screen: "try", libraryDeckUrl: deckUrl };
+      return tryRoute(deckUrl, query.get("url"));
     default:
       return instanceUrl === null ? null : parseInstanceRoute(path, query, instanceUrl, deckUrl);
   }
@@ -455,9 +488,10 @@ function parseInstanceRoute(
     case "/statistics":
       return { screen: "statistics", instanceUrl, ...parseStatisticsParams(query) };
     case "/cram":
-      return deckUrl === null
-        ? { screen: "cramAll", instanceUrl }
-        : { screen: "cram", instanceUrl, deckUrl };
+      if (deckUrl !== null) return { screen: "cram", instanceUrl, deckUrl };
+      return query.get("from") === "home"
+        ? { screen: "cramAll", instanceUrl, from: "home" }
+        : { screen: "cramAll", instanceUrl };
     case "/validate":
       return { screen: "validation", instanceUrl };
     default:

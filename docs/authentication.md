@@ -6,10 +6,10 @@ Login, session restore and logout against a Solid identity provider use
 and [DPoP](https://www.rfc-editor.org/rfc/rfc9449);
 [standards.md](standards.md) lists their status. The authentication
 code is in
-[packages/solid/src/solidSessionGateway.ts](../packages/solid/src/solidSessionGateway.ts),
+[packages/adapters/solid/src/solidSessionGateway.ts](../packages/adapters/solid/src/solidSessionGateway.ts),
 behind the `SessionGateway` port. It signs in through the sign-in client
 the composition root passes it, the one in
-[client/session.ts](../packages/solid/src/client/session.ts), the only
+[client/session.ts](../packages/adapters/inrupt-client/src/session.ts), the only
 file that calls the authentication library. A build with
 `SOLID_CLIENT=solid-memo-client` passes another sign-in client in its
 place, on `oauth4webapi` and no Inrupt library
@@ -20,10 +20,12 @@ describes the default, Inrupt's, and says where the other differs.
 
 The learner enters only a [WebID](https://www.w3.org/2005/Incubator/webid/spec/identity/)
 ([its profile in Solid](https://solid.github.io/webid-profile/)); the
-[onboarding flow](onboarding.md) validates it as an `https:` URL. The
+[onboarding flow](onboarding.md) validates it as an `https:` URL, or
+an `http:` one on a [loopback host](onboarding.md#webid-validation). The
 app reads the WebID document unauthenticated, under `PROFILE_LIMITS`
 ([the credential gate](boundaries.md#the-credential-gate)), takes the
-issuer (`https:` too) from its `solid:oidcIssuer` triple, and starts
+issuer (`https:` too, or `http:` on a loopback host for a WebID on one)
+from its `solid:oidcIssuer` triple, and starts
 the OIDC redirect flow. The issuer is never inferred from the WebID's
 origin: a WebID on `alice.datapod.igrant.io` has the issuer
 `datapod.igrant.io`.
@@ -49,7 +51,7 @@ provider with it. A tab holds its refresh token in memory, and at each
 refresh reads the provider to send it to from `localStorage`, by the ID
 alone. Every tab that restores a session shares that session's ID, and
 a logout leaves the ID on the page. So
-[client/session.ts](../packages/solid/src/client/session.ts) passes a
+[client/session.ts](../packages/adapters/inrupt-client/src/session.ts) passes a
 new ID to every login the user starts. The library clears what it kept
 of earlier sessions on that login, so another tab still under the old
 ID has no provider to refresh at, and sends nothing. That tab's session
@@ -66,9 +68,19 @@ refresh reads the metadata anew and calls the global `fetch` itself,
 with no option to replace it, so the sign-in client wraps the global
 `fetch`. Every request of the page passes through that wrapper, and it
 reads only an answer from an address ending in the metadata's path,
-under the limits of a profile
-([client/readLimits.ts](../packages/solid/src/client/readLimits.ts)).
-Past them, the read fails as too large and the request is canceled.
+under `PROVIDER_METADATA_LIMITS` (64 KiB)
+([client/readLimits.ts](../packages/adapters/solid-client/src/readLimits.ts)).
+The library keeps each provider's metadata in `localStorage` and never
+removes it, so the limits are far below a profile's. Past them, the
+read fails as too large and the request is canceled.
+
+At a provider that doesn't list the `webid` scope, the library
+registers the app at the `registration_endpoint` the metadata names,
+whatever form the value takes, and keeps the provider's answer in `localStorage`. The wrapper reads
+that answer whole, under `REGISTRATION_LIMITS` (8 KiB), before the
+library sees it, and refuses a larger one as `loginProviderRefused`.
+When a login fails before the browser leaves, the sign-in client
+removes what the library kept under that login's session ID.
 
 `solid-memo-client` needs neither: it refreshes only a stored session
 from the tab's own provider, and its library builds a proof's address
@@ -135,7 +147,7 @@ A provider that doesn't send `iss` can't be used to log in.
 The fix that brought in these three errors has a
 [security advisory](https://github.com/solid-memo/website/security/advisories/GHSA-vrcx-39mp-3746),
 and each error names it as its `advisory`
-([appError.ts](../packages/domain/src/appError.ts)).
+([appError.ts](../packages/core/domain/src/appError.ts)).
 The app links to the advisory after the error's text, in the
 learner's language, and the error's `message` ends with its address.
 That address is upstream's repository, never `VITE_REPO_URL`
@@ -176,7 +188,7 @@ Solid-OIDC lets an app name itself by the address of a JSON-LD
 document describing it and its redirect URLs
 ([Solid-OIDC, section 5](https://solidproject.org/TR/oidc#clientids)).
 Solid Memo's is at <https://solid-memo.com/clientid.jsonld>.
-[clientId.ts](../packages/site/src/clientId.ts) writes it at build time
+[clientId.ts](../packages/build-tools/src/clientId.ts) writes it at build time
 for the domain in [CNAME](../CNAME), like the sitemap
 ([deployment.md](deployment.md#what-the-artifact-contains)):
 
@@ -204,7 +216,7 @@ dynamically: on `npm run dev` and `npm start`, in the user journeys,
 on a fork's address or in a subfolder.
 
 Of the suggested providers ([onboarding.md](onboarding.md)),
-solidcommunity.net and solidweb.me (Community Solid Server) and Inrupt
+solidcommunity.net (Community Solid Server) and Inrupt
 PodSpaces (`login.inrupt.com`) list `webid` in their
 `/.well-known/openid-configuration`. `login.inrupt.com` lacks `none` in its
 `token_endpoint_auth_methods_supported`, though Inrupt's guide
@@ -214,7 +226,7 @@ before the document restores with the client it was registered as. The
 next login moves it to the document.
 
 - **The address is part of the public API**
-  ([api/self-hosting.txt](../api/self-hosting.txt)): providers record
+  ([semver-public-api-declaration/self-hosting.txt](../semver-public-api-declaration/self-hosting.txt)): providers record
   consent per client ID, so a new address asks every learner again.
 - **The provider reads it, not the app.** A provider that lists `webid`
   but can't fetch the document refuses the login on its own page and
@@ -225,9 +237,9 @@ next login moves it to the document.
   release before the app uses it.
 - **The tests check it, but no journey logs in with it.** Journeys
   serve the site at `http://127.0.0.1:4173` and register dynamically.
-  [clientId.test.ts](../packages/site/src/clientId.test.ts) checks the
+  [clientId.test.ts](../packages/build-tools/src/clientId.test.ts) checks the
   document,
-  [solidSessionGateway.test.ts](../packages/solid/src/solidSessionGateway.test.ts)
+  [solidSessionGateway.test.ts](../packages/adapters/solid/src/solidSessionGateway.test.ts)
   when the gateway names it, and the build test that the build writes
   it with the address its page logs in with.
 
@@ -362,10 +374,10 @@ every restore, with either sign-in client, in one place in the gateway.
   Solid Memo accepts as a document's base; the storage lookup derives
   addresses from its path.
 - A WebID that no pod could serve ends the session before anything is
-  read too, and shows `webIdUnusable`. Such a WebID isn't an https URL,
-  has a user name or password in it, or can't be written in Turtle
-  (`isSecureUrl`), or lies in the guest's or a trial's pod, which only
-  this browser holds.
+  read too, and shows `webIdUnusable`. Such a WebID fails `isSecureUrl`:
+  it isn't https (or http on a loopback host), has a user name or
+  password in it, or can't be written in Turtle. Or it lies in the
+  guest's or a trial's pod, which only this browser holds.
 - The gateway reads the WebID document as no one, under
   `PROFILE_LIMITS`, asking the pod rather than the browser's cache.
 - It looks for the session's issuer among the `solid:oidcIssuer`
@@ -395,10 +407,10 @@ profile lists that provider passes it.
 ## Authenticated requests
 
 The composition root injects repositories' `fetch`:
-[authFetch](../packages/solid/src/authFetch.ts), a wrapper around the
+[authFetch](../packages/adapters/solid/src/authFetch.ts), a wrapper around the
 sign-in client's fetch, which calls the current session's, never one
 captured before login.
-[solidSession.ts](../packages/solid/src/solidSession.ts) makes it and
+[solidSession.ts](../packages/adapters/solid/src/solidSession.ts) makes it and
 the session gateway on one client. A router in front sends the guest's URLs to the browser's pod
 ([guest-mode.md](guest-mode.md)). Every pod read goes through
 authFetch, the WebID document's too. An instance's data is sent with it
@@ -458,9 +470,8 @@ to the login page.
 
 ### An expired session
 
-The app drops the session and shows the login again only when the
-session is gone. authFetch announces it
-(`solid-memo:session-expired`) on a 401 in two cases:
+A session is taken for expired only when it's gone. authFetch announces
+it (`solid-memo:session-expired`) on a 401 in two cases:
 
 - **The sign-in client no longer has the user.** The access token
   expired with no refresh token to renew it, or the provider refused
@@ -481,6 +492,49 @@ in someone else's pod, says nothing of the session. The caller reads
 it as refused access, and the user stays logged in. A logout isn't an
 expired session either.
 
+### Restoring an expired session
+
+Inrupt's library renews the access token on a timer, a few seconds
+before it expires, and never when a request needs a token. A computer's
+sleep holds the timer up, so it fires after the token expired. A
+renewal that fails, because the network isn't back yet, is dropped,
+and the library sets no new timer. The session's provider still has the
+user logged in, so a reload brings the session back
+([Session restore](#session-restore)). The app does that reload itself:
+
+- **When the tab comes back.** The gateway asks the sign-in client
+  whether a renewal is overdue (`renewalOverdue()`) each time the tab is
+  shown, comes back online or comes back from the back/forward cache,
+  while the browser is online and the tab shown. With one overdue, it
+  gives the client 10 seconds to renew, as a late timer may still
+  succeed, and then announces the session expired.
+- **On an expired session.** The app waits for the writes under way to
+  finish, for 10 seconds at most, as a reload would cut one off. Then the
+  gateway reloads the page (`recoverSession()`), and that load's restore
+  brings the session back as any reload's does, on the same screen. A
+  write the pod refused for the expired token isn't sent again.
+- **Once in 5 minutes.** The gateway keeps the time of its last reload
+  in `sessionStorage` (`solid-memo:session-recovered`), and doesn't reload
+  again within 5 minutes, so a provider whose tokens the pod refuses
+  at once can't keep the page reloading. It doesn't reload without a
+  stored session either. The app shows the login then, with
+  "Your session has expired".
+- **A restore that brings no session back.** The gateway marks the
+  reload in `sessionStorage` (`solid-memo:session-recovery`) until the
+  restore it starts settles, kept while the page leaves for the
+  provider. A restore that then brings no session back, as when the
+  provider no longer has the user logged in, shows `sessionNotRecovered`
+  with the login.
+- **A page that stays.** The Studio asks before a reload discards
+  unsaved edits ([studio.md](studio.md#card-inspector)). When the
+  learner stays, the page hasn't left 10 seconds after the reload, and
+  the app shows the login, as before.
+
+`solid-memo-client` renews in the request that needs a token, so a
+renewal is never overdue there; its session expires only when the
+provider refused the refresh token, and a reload's restore would leave
+for the provider then.
+
 ## Logout
 
 `logout()` clears the session through the authn library, and the UI
@@ -491,7 +545,7 @@ client ends the session at the provider.
 
 Each tab holds its token in its own memory, so a logout is announced to
 this browser's other tabs
-([`logoutChannel.ts`](../packages/browser/src/logoutChannel.ts)): on a
+([`logoutChannel.ts`](../packages/adapters/browser/src/logoutChannel.ts)): on a
 `BroadcastChannel`, or through a `localStorage` key where the browser
 has none or refuses one. Each tab with a user then runs the same local
 `logout()`, which discards its token and deletes the session data from

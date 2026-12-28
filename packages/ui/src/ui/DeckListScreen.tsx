@@ -30,6 +30,7 @@ import { useI18n, type ErrorText } from "./i18n";
 import { reducedMotion } from "./motion";
 import { MoveItems } from "./MoveItems";
 import { ReaderText } from "./ReaderText";
+import type { Completion } from "./RowFlair";
 
 type GroupNode = Extract<TreeNode, { kind: "group" }>;
 
@@ -49,6 +50,9 @@ interface FocusRequest {
   part: "menu" | "toggle";
   met: boolean;
 }
+
+/** The open menu's key while the Add deck menu is open: no deck's or group's, which are URLs. */
+const ADD_DECK_MENU = "add-deck";
 
 /**
  * Decks to open or study, as the user arranged them into groups (see
@@ -82,7 +86,7 @@ export function DeckListScreen({
   tree,
   arrangementSetAside = false,
   checking = false,
-  deckHeld = () => false,
+  deckHeld,
   collapsed,
   onToggle,
   onUnfold,
@@ -103,6 +107,8 @@ export function DeckListScreen({
   renderStudyAction,
   createDeckHref,
   offer,
+  pause,
+  completion = () => undefined,
 }: {
   tree: DeckTree;
   /** The catalog or a deck group has invalid data, set aside: the list cannot be rearranged. */
@@ -110,10 +116,13 @@ export function DeckListScreen({
   /** The data is still being checked, and the arrangement may yet be set aside: it cannot be rearranged until the check is done. */
   checking?: boolean;
   /**
-   * A deck that cannot be renamed or deleted now, though its row is
-   * shown (the Studio's, for a deck its data check holds); none in Solid Memo.
+   * A deck that cannot be renamed, paused or deleted now, though its row
+   * is shown: in the Studio, a deck its data check holds; none in Solid
+   * Memo, where a deck set aside keeps its own name, pause and deletion
+   * (docs/validation.md, The invalid data policy). Each list states its
+   * choice.
    */
-  deckHeld?: (deck: Deck) => boolean;
+  deckHeld: (deck: Deck) => boolean;
   /** The groups folded shut, by URL. */
   collapsed: ReadonlySet<string>;
   onToggle: (groupUrl: string) => void;
@@ -162,12 +171,27 @@ export function DeckListScreen({
    * course for newcomers): next after the heading in reading and Tab order.
    */
   offer?: ComponentChildren;
+  /**
+   * Pausing a deck, offered in its menu (Pause, or Resume for a deck
+   * paused today), its row shown inactive while it is; none in the Studio.
+   */
+  pause?: {
+    pausedToday: (deck: Deck) => boolean;
+    onPause: (deck: Deck) => void;
+    onResume: (deck: Deck) => void;
+  };
+  /**
+   * What a deck has completed, if anything: its row turns gold and is
+   * decorated, the rows that completed the same taking the decoration's
+   * layouts in turn, in the list's order; none in the Studio.
+   */
+  completion?: (deck: Deck) => Completion | undefined;
 }) {
   const { t, locale, readerText } = useI18n();
   const readOnly = tree.readOnly || arrangementSetAside || checking;
   /** The deck or group whose name field is open. */
   const [naming, setNaming] = useState<string | null>(null);
-  /** The deck or group whose actions menu is open. */
+  /** The deck or group whose actions menu is open, or the Add deck menu (ADD_DECK_MENU). */
   const [menu, setMenu] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   /** The decks being removed, by URL: until they are gone or stay, nothing more is done with them. */
@@ -451,12 +475,26 @@ export function DeckListScreen({
   const flip = useFlip(listRef, tree);
   const lifted = dragging ? locate(shown, drag.feedback.source!)!.node : null;
   const outline = outlineOf(shown.children);
+  /** Each completed deck's place among those that completed the same, by URL, for its row's decoration. */
+  const completedOrder = new Map<string, number>();
+  const completedCounts = { deck: 0, course: 0 };
+  for (const one of decksOf(shown.children)) {
+    const done = completion(one);
+    if (done !== undefined) completedOrder.set(one.url, completedCounts[done]++);
+  }
 
   function dragOf(key: string): RowDrag | undefined {
     const { phase, source, combine: other, into } = drag.feedback;
     if (source === key) return phase === "pending" ? "pending" : "source";
     if (other === key) return "combine";
     return into === key ? "into" : undefined;
+  }
+
+  function completedOf(one: Deck) {
+    const done = completion(one);
+    return done === undefined
+      ? undefined
+      : { completion: done, variant: completedOrder.get(one.url)! };
   }
 
   /** The menu of what can be done with the node, last in its row. */
@@ -481,6 +519,17 @@ export function DeckListScreen({
         {node.kind === "deck" && studioHref !== undefined && (
           <MenuLink href={studioHref}>{t("studio.open")}</MenuLink>
         )}
+        {node.kind === "deck" &&
+          pause !== undefined &&
+          (pause.pausedToday(node.deck) ? (
+            <MenuItem disabled={busy || held} onSelect={() => pause.onResume(node.deck)}>
+              {t("deckList.resume")}
+            </MenuItem>
+          ) : (
+            <MenuItem disabled={busy || held} onSelect={() => pause.onPause(node.deck)}>
+              {t("deckList.pause")}
+            </MenuItem>
+          ))}
         {/* A group's name is the arrangement's, a deck's its own. */}
         <MenuItem disabled={busy || held} onSelect={() => setNaming(key)}>
           {t("deckList.rename")}
@@ -524,6 +573,8 @@ export function DeckListScreen({
           naming={naming === node.deck.url}
           onNamed={(name, refocus) => renamedDeck(node.deck, name, refocus)}
           menu={actionsMenu(node, parent)}
+          paused={pause?.pausedToday(node.deck) === true}
+          completed={completedOf(node.deck)}
         />
       ) : (
         <DeckGroupItem
@@ -549,9 +600,8 @@ export function DeckListScreen({
               menu={actionsMenu(node, parent)}
             />
           )}
-        >
-          {renderNodes(node.children, node.group, depth + 1)}
-        </DeckGroupItem>
+          members={() => renderNodes(node.children, node.group, depth + 1)}
+        />
       ),
     );
   }
@@ -567,6 +617,31 @@ export function DeckListScreen({
           {t("deckList.deckCount", { count: decksOf(shown.children).length })}
         </span>
       </header>
+      {/* Above the list, so a long one never hides how to add a deck: the library first, as most learners
+          start there, then a deck of one's own, made here or added from a link. */}
+      <div class="actions deck-list-actions">
+        <a class="button primary" href={libraryHref}>
+          <LibraryIcon />
+          {t("deckList.libraryLink")}
+        </a>
+        {importUrlHref === undefined ? (
+          <a class="button" href={createDeckHref}>
+            {t("deckList.createButton")}
+          </a>
+        ) : (
+          <ActionsMenu
+            label={t("deckList.addDeck")}
+            text={t("deckList.addDeck")}
+            buttonClass=""
+            open={menu === ADD_DECK_MENU}
+            onOpen={() => setMenu(ADD_DECK_MENU)}
+            onClose={() => setMenu(null)}
+          >
+            <MenuLink href={createDeckHref}>{t("deckList.createButton")}</MenuLink>
+            <MenuLink href={importUrlHref}>{t("deckList.fromLink")}</MenuLink>
+          </ActionsMenu>
+        )}
+      </div>
       {offer}
       {tree.readOnly ? (
         <p class="hint">{t("deckList.readOnly")}</p>
@@ -606,20 +681,6 @@ export function DeckListScreen({
         {announcement}
       </p>
       <ErrorMessage error={error} />
-      <div class="actions">
-        <a class="button primary" href={createDeckHref}>
-          {t("deckList.createButton")}
-        </a>
-        <a class="button" href={libraryHref}>
-          <LibraryIcon />
-          {t("deckList.libraryLink")}
-        </a>
-        {importUrlHref !== undefined && (
-          <a class="button" href={importUrlHref}>
-            {t("deckList.fromLink")}
-          </a>
-        )}
-      </div>
     </section>
   );
 }
@@ -627,7 +688,9 @@ export function DeckListScreen({
 /**
  * A deck group in the list: its header, and under it what it holds,
  * which folds away (out of the tab order and the accessibility tree too)
- * while the group is shut.
+ * while the group is shut. What a shut group holds is not drawn at all
+ * once it has folded away, so a list of many groups draws only the rows
+ * of those open.
  */
 function DeckGroupItem({
   slot,
@@ -638,7 +701,7 @@ function DeckGroupItem({
   empty,
   depth,
   header,
-  children,
+  members,
 }: {
   /** The key of the row an empty group shows, where a drag can put something. */
   slot: string;
@@ -651,10 +714,22 @@ function DeckGroupItem({
   empty: boolean;
   depth: number;
   header: (bodyId: string, expanded: boolean) => ComponentChildren;
-  children: ComponentChildren;
+  /** The rows of what it holds. */
+  members: () => ComponentChildren;
 }) {
   const { t } = useI18n();
   const bodyId = useId();
+  // Shut by the user, what it holds stays drawn while it folds away; under reduced motion it goes at once.
+  const [folding, setFolding] = useState(false);
+  const [wasCollapsed, setWasCollapsed] = useState(collapsed);
+  if (wasCollapsed !== collapsed) {
+    setWasCollapsed(collapsed);
+    setFolding(collapsed && !reducedMotion());
+  }
+  // Folded away, or the fold cut short; not the end of what a row in it does.
+  const folded = (event: TransitionEvent) => {
+    if (event.target === event.currentTarget) setFolding(false);
+  };
   return (
     <li
       class={`deck-group${lifted ? " drag-source" : ""}${leaving ? " leaving" : ""}`}
@@ -669,15 +744,17 @@ function DeckGroupItem({
         class="deck-group-body"
         data-collapsed={collapsed ? "" : undefined}
         inert={collapsed}
+        onTransitionEnd={folded}
+        onTransitionCancel={folded}
       >
         <div class="deck-group-clip">
-          {empty ? (
+          {collapsed && !folding ? null : empty ? (
             <p class="hint deck-group-empty" data-row-key={slot}>
               {t("deckList.emptyGroup")}
             </p>
           ) : (
             <ul class="deck-list" style={`--depth: ${depth + 1}`}>
-              {children}
+              {members()}
             </ul>
           )}
         </div>

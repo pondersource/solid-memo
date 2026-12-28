@@ -97,8 +97,7 @@ export interface ContextTab<K extends string = string> {
 
 /** The tabs of the deck or the draft a route is about, and which of the two they are. */
 export type ContextTabs =
-  | { of: "deck"; tabs: ContextTab<DeckTab>[] }
-  | { of: "draft"; tabs: ContextTab<DraftTab>[] };
+  { of: "deck"; tabs: ContextTab<DeckTab>[] } | { of: "draft"; tabs: ContextTab<DraftTab>[] };
 
 /**
  * The tabs of a deck's screens: its cards (a card of it under them), its

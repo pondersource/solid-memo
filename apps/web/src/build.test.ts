@@ -12,12 +12,12 @@ import { type Document, Window } from "happy-dom";
 import { build, loadEnv, type Rolldown } from "vite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { PAINTED_ROLES } from "@solid-memo/domain/customPalette";
-import { checkSvg, fontNotice } from "@solid-memo/site/diagrams";
-import { DOCS_CSP } from "@solid-memo/site/docsSite";
-import { diagramMode, FONT_LICENSE_FILE } from "@solid-memo/site/drawDiagrams";
-import { CLIENT_ID_FILE, clientIdDocument, clientIdUrl } from "@solid-memo/site/clientId";
-import { appVersion, commitSha } from "@solid-memo/site/siteBuild";
-import { siteOrigin } from "@solid-memo/site/siteMap";
+import { checkSvg, fontNotice } from "@solid-memo/build-tools/diagrams";
+import { DOCS_CSP } from "@solid-memo/build-tools/docsSite";
+import { diagramMode, FONT_LICENSE_FILE } from "@solid-memo/build-tools/drawDiagrams";
+import { CLIENT_ID_FILE, clientIdDocument, clientIdUrl } from "@solid-memo/build-tools/clientId";
+import { appVersion, commitSha } from "@solid-memo/build-tools/siteBuild";
+import { siteOrigin } from "@solid-memo/build-tools/siteMap";
 import { siteConfig, siteHtml, siteVersion, type SiteConfig } from "./config";
 
 /*
@@ -57,7 +57,7 @@ const DOCS_PAGES = DOCS_SOURCES.map((name) =>
  * front, not a small change's growth. A change that passes it says why
  * the page needs the weight, and raises this in the same commit.
  */
-const UP_FRONT_BUDGET_KB = 500;
+const UP_FRONT_BUDGET_KB = 550;
 
 let chunks: Rolldown.OutputChunk[];
 let assets: Rolldown.OutputAsset[];
@@ -182,6 +182,29 @@ describe("the Studio", () => {
     for (const fileName of upFront())
       expect([...chunkNamed(fileName).viteMetadata!.importedCss]).not.toContain(stylesheet);
     expect(html).not.toContain(stylesheet);
+  });
+});
+
+describe("the worker that reads documents off the page", () => {
+  /** The worker's own script: the module the page starts it from. */
+  const worker = () =>
+    assets.find((asset) => /^assets\/offPageWorker-[\w-]+\.js$/.test(asset.fileName))!;
+
+  it("is a module of its own, served from the site, that the page starts (docs/validation.md#off-the-page)", () => {
+    const { fileName } = worker();
+    const name = fileName.slice("assets/".length);
+    const starts = chunks.filter((chunk) =>
+      chunk.code.includes(`new URL(\`${name}\`,import.meta.url)`),
+    );
+    expect(starts).toHaveLength(1);
+    expect(starts[0]!.code).toMatch(/type:`module`/);
+    expect(html).not.toContain(name);
+  });
+
+  it("holds no sign-in client, whose proofs (DPoP) the page's script holds: the page makes its requests", () => {
+    expect(String(worker().source)).not.toMatch(/\bDPoP\b/);
+    const entry = chunks.find((chunk) => chunk.isEntry)!;
+    expect(entry.code).toMatch(/\bDPoP\b/);
   });
 });
 

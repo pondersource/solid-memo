@@ -32,6 +32,11 @@
     "translationUnstated": "Traduction dont la langue n’est pas choisie",
     "remove": "Supprimer le texte en {language}",
     "removeUnstated": "Supprimer cette traduction",
+    "moreTranslations": {
+      "one": "Et {count} autre langue, qui n’apparaît pas ici et reste telle quelle.",
+      "many": "Et {count} de langues de plus, qui n’apparaissent pas ici et restent telles quelles.",
+      "other": "Et {count} autres langues, qui n’apparaissent pas ici et restent telles quelles."
+    },
     "field": {
       "deckName": "le nom du paquet",
       "description": "la description",
@@ -103,7 +108,12 @@
     "advisory": "Pour en savoir plus, lisez l’{link}.",
     "advisoryLink": "avis de sécurité {id} (en anglais)",
     "opensInNewTab": "(s’ouvre dans un nouvel onglet)",
-    "reportMistake": "Signaler une erreur"
+    "reportMistake": "Signaler une erreur",
+    "moreDecks": {
+      "one": "Et {count} autre paquet, qui n’apparaît pas ici.",
+      "many": "Et {count} de paquets de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres paquets, qui n’apparaissent pas ici."
+    }
   },
   "footer": {
     "createdBy": "Créé par {author}",
@@ -309,6 +319,21 @@
       "one": "Choisie {count} fois",
       "many": "Choisie {count} de fois",
       "other": "Choisie {count} fois"
+    },
+    "earlier": {
+      "one": "{count} mauvaise réponse précédente, qui n’apparaît pas ici.",
+      "many": "{count} de mauvaises réponses précédentes, qui n’apparaissent pas ici.",
+      "other": "{count} mauvaises réponses précédentes, qui n’apparaissent pas ici."
+    },
+    "more": {
+      "one": "Et {count} autre mauvaise réponse, qui n’apparaît pas ici.",
+      "many": "Et {count} de mauvaises réponses de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres mauvaises réponses, qui n’apparaissent pas ici."
+    },
+    "moreIssues": {
+      "one": "Et {count} autre point à vérifier, qui n’apparaît pas ici.",
+      "many": "Et {count} de points de plus à vérifier, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres points à vérifier, qui n’apparaissent pas ici."
     }
   },
   "cardCreator": {
@@ -340,6 +365,7 @@
     "continue": "Continuer",
     "finished": "Vous avez terminé ce cours. Ses cartes sont dans votre paquet, à étudier comme les autres. Trouvez quoi apprendre ensuite dans la bibliothèque de paquets.",
     "backToDecks": "Retour aux paquets",
+    "paused": "Ce cours est en pause avec son paquet. Reprenez le paquet dans votre liste de paquets pour continuer là où vous vous êtes arrêté.",
     "chapterCompleted": "Bravo ! Vous avez terminé {chapter}.",
     "courseCompleted": "Félicitations ! C’était le dernier chapitre : vous avez terminé tout le cours.",
     "continueOrStop": "Passez au chapitre suivant quand vous le souhaitez, ou arrêtez-vous là pour l’instant : votre progression est conservée. En attendant, vous pouvez ajouter des paquets depuis la bibliothèque de paquets et les étudier aussi.",
@@ -425,6 +451,11 @@
     "characterReference": "{source} s’affiche comme le caractère qu’il désigne. Écrivez \\{source} pour l’afficher tel qu’il a été saisi.",
     "notOneParagraph": "Le verso de cette carte est l’une des propositions d’une question : limitez-le à un paragraphe, comme les autres.",
     "dashHeading": "Une ligne suivie directement de --- s’affiche comme un titre. Pour un trait horizontal, laissez une ligne vide avant le --- ; pour un titre, commencez la ligne par ##.",
+    "more": {
+      "one": "Et {count} autre problème, non affiché ici.",
+      "many": "Et {count} autres problèmes, non affichés ici.",
+      "other": "Et {count} autres problèmes, non affichés ici."
+    },
     "noText": "Lu comme du Markdown, ce texte n’affiche rien."
   },
   "multipleChoice": {
@@ -437,18 +468,46 @@
   "dataCheckNotice": {
     "region": "Vérification des données",
     "heading": "Certaines données de {name} ne sont pas au format attendu par Solid Memo.",
-    "blockInstance": "Solid Memo n’utilisera pas cette instance tant qu’elle n’aura pas été réparée.",
+    "blockInstance": "Solid Memo n’utilisera pas cette instance tant que ces données n’auront pas été corrigées.",
     "restKeepsWorking": "Le reste continue de fonctionner.",
     "setAside": {
-      "one": "Mis de côté jusqu’à réparation : {names}. Le reste continue de fonctionner.",
-      "many": "Mis de côté jusqu’à réparation : {names}. Le reste continue de fonctionner.",
-      "other": "Mis de côté jusqu’à réparation : {names}. Le reste continue de fonctionner."
+      "one": "Mis de côté jusqu’à ce que ses données soient corrigées : {names}. Le reste continue de fonctionner.",
+      "many": "Mis de côté jusqu’à ce que leurs données soient corrigées : {names}. Le reste continue de fonctionner.",
+      "other": "Mis de côté jusqu’à ce que leurs données soient corrigées : {names}. Le reste continue de fonctionner."
+    },
+    "setAsideMore": {
+      "one": "et {count} autre",
+      "many": "et {count} de plus",
+      "other": "et {count} autres"
     },
     "keepsWorking": "Solid Memo continue de les utiliser.",
-    "arrangementSetAside": "La liste des paquets ne peut pas être réorganisée tant que son ordre n’a pas été réparé.",
+    "arrangementSetAside": "La liste des paquets ne peut pas être réorganisée tant que son ordre n’a pas été corrigé.",
     "policyHint": "Ce qu’il advient des données non valides se règle dans {preferences}.",
     "preferences": "Préférences",
-    "repair": "Réparer"
+    "leftAsItIs": "Solid Memo laisse ces données telles quelles : elles doivent être corrigées en dehors de l’application, avec un autre outil."
+  },
+  "dataCheckLists": {
+    "problems": "Les problèmes, document par document",
+    "moreDocuments": {
+      "one": "Et {count} autre document, qui n’apparaît pas ici.",
+      "many": "Et {count} de documents de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres documents, qui n’apparaissent pas ici."
+    },
+    "moreEntries": {
+      "one": "Et {count} autre sujet ou document, qui n’apparaît pas ici.",
+      "many": "Et {count} de sujets ou documents de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres sujets ou documents, qui n’apparaissent pas ici."
+    },
+    "moreResults": {
+      "one": "Et {count} autre résultat, qui n’apparaît pas ici.",
+      "many": "Et {count} de résultats de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres résultats, qui n’apparaissent pas ici."
+    },
+    "showMore": {
+      "one": "Afficher {count} de plus",
+      "many": "Afficher {count} de plus",
+      "other": "Afficher {count} de plus"
+    }
   },
   "unclaimedDecks": {
     "region": "Paquets à confirmer",
@@ -525,19 +584,20 @@
     "startCourseNamed": "Commencer le cours {course}",
     "courseProgress": "Chapitres terminés",
     "loading": "Chargement des paquets…",
-    "setAside": "Mis de côté : ses données doivent être réparées",
+    "setAside": "Mis de côté : ses données doivent être corrigées",
     "heading": "Paquets",
     "deckCount": {
       "one": "{count} paquet",
       "many": "{count} de paquets",
       "other": "{count} paquets"
     },
-    "empty": "Aucun paquet pour l’instant. Créez votre premier paquet ci-dessous, ou importez-en un depuis la bibliothèque de paquets.",
+    "empty": "Aucun paquet pour l’instant. Ajoutez-en un depuis la bibliothèque de paquets ci-dessus, ou créez le vôtre.",
     "createButton": "Créer un paquet",
     "libraryLink": "Bibliothèque de paquets",
+    "addDeck": "Ajouter un paquet",
     "emptyGroup": "Ce groupe est encore vide.",
-    "readOnly": "Une version plus récente de Solid Memo a organisé ces paquets : ils ne peuvent donc pas être réorganisés ici. Rechargez la page pour obtenir la dernière version.",
-    "arrangementSetAside": "L’organisation de ces paquets contient des données non valides : ils ne pourront pas être réorganisés tant qu’elle n’aura pas été réparée.",
+    "readOnly": "Une version plus récente de Solid Memo a organisé ces paquets : ils ne peuvent donc pas être réorganisés ici. Utilisez plutôt une version plus récente de Solid Memo.",
+    "arrangementSetAside": "L’organisation de ces paquets contient des données non valides : ils ne pourront pas être réorganisés tant qu’elle n’aura pas été corrigée.",
     "newGroupName": "Nouveau groupe",
     "groupName": "Nom du groupe",
     "saveName": "Enregistrer le nom",
@@ -574,7 +634,43 @@
     "continueCourse": "Continuer le cours",
     "fromHost": "de {host}",
     "newerRelease": "Nouvelle version",
-    "fromLink": "Ajouter depuis un lien"
+    "fromLink": "Ajouter depuis un lien",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "paused": "En pause",
+    "pausedUntil": "En pause jusqu’au {day}",
+    "courseCompleted": "Cours terminé"
+  },
+  "dialog": {
+    "close": "Fermer"
+  },
+  "pauseDeck": {
+    "heading": "Mettre {deck} en pause",
+    "intro": "Ses cartes restent hors de votre étude quotidienne et de vos comptes jusqu’à sa reprise. Votre progression est conservée, et rien ne change dans ses cartes.",
+    "until": "Le mettre en pause",
+    "untilResumed": "Jusqu’à ce que je le reprenne",
+    "resumeOn": "Jusqu’à un jour :",
+    "day": "Jour de reprise",
+    "dayInvalid": "Choisissez un jour postérieur à aujourd’hui.",
+    "outlookOn": "Si vous reprenez le {day}, vous vous souviendrez probablement encore d’environ {percent} de ce paquet.",
+    "outlookAfter": "Après {days} jours, vous vous souviendrez probablement encore d’environ {percent} de ce paquet.",
+    "nothingStudied": "Rien de ce paquet n’a encore été étudié : il n’y a rien à oublier.",
+    "pause": "Mettre en pause"
+  },
+  "comeback": {
+    "label": "Bon retour",
+    "left": "Bon retour dans {deck}. Environ {percent} de ce paquet est probablement encore là.",
+    "waiting": {
+      "one": "{count} révision vous attend.",
+      "many": "{count} de révisions vous attendent.",
+      "other": "{count} révisions vous attendent."
+    },
+    "days": {
+      "one": "À sa limite quotidienne, c’est le travail d’une journée.",
+      "many": "À sa limite quotidienne, elles se répartissent sur {count} de jours.",
+      "other": "À sa limite quotidienne, elles se répartissent sur {count} jours."
+    },
+    "feelNew": "Les cartes apprises juste avant la pause peuvent sembler nouvelles : c’est normal."
   },
   "studyPace": {
     "startSmall": "Chaque nouvelle carte revient en révision les jours suivants : un nombre élevé maintenant fera s’accumuler les révisions plus tard. Mieux vaut commencer petit et étudier régulièrement : vous pourrez toujours augmenter ce nombre."
@@ -677,6 +773,41 @@
     "close": "Fermer",
     "highlight": {}
   },
+  "dailyMessage": {
+    "label": "Message du jour",
+    "dismiss": "Masquer pour aujourd’hui",
+    "link": {
+      "donate": "À quoi servent les dons (en anglais)",
+      "discussions": "Discussions",
+      "repository": "Code source"
+    },
+    "message": {
+      "donate": "Si Solid Memo vous est utile, vous pouvez faire un don à la personne qui le maintient.",
+      "discussions": "Une idée pour Solid Memo ? Partagez-la dans les discussions de la communauté.",
+      "star": "Vous aimez Solid Memo ? Une étoile sur son code source aide d’autres personnes à le trouver.",
+      "noServers": "Le saviez-vous ? Solid Memo n’a pas de serveurs à lui : ce que vous étudiez reste dans votre Pod, ou dans ce navigateur tant que vous êtes invité.",
+      "undo": "Le saviez-vous ? Mauvais bouton pendant l’étude ? La touche U annule votre dernière réponse.",
+      "pause": "Le saviez-vous ? Mettre en pause, dans le menu d’un paquet, le met de côté pendant un voyage ou un examen, sans perdre votre progression.",
+      "reportMistake": "Le saviez-vous ? Signaler une erreur, sous une carte de la bibliothèque, ouvre un signalement où le paquet et la carte sont déjà indiqués.",
+      "courses": "Le saviez-vous ? La bibliothèque de paquets propose aussi des cours.",
+      "statistics": "Le saviez-vous ? Les statistiques montrent où en est votre étude, paquet par paquet."
+    }
+  },
+  "cramSuggestion": {
+    "label": "Sangsues à bachoter",
+    "dismiss": "Masquer pour aujourd’hui",
+    "text": {
+      "one": "Vous avez {count} sangsue : une carte que vous oubliez sans cesse.",
+      "many": "Vous avez {count} de sangsues : des cartes que vous oubliez sans cesse.",
+      "other": "Vous avez {count} sangsues : des cartes que vous oubliez sans cesse."
+    },
+    "hint": "Entraînez-vous maintenant, autant de fois que vous le souhaitez. Le bachotage ne change pas la date de révision de vos cartes.",
+    "link": "Bachoter les sangsues",
+    "doneLabel": "Sangsues bachotées",
+    "done": "Bachotage terminé !",
+    "doneText": "Vous avez revu toutes les sangsues. Bravo ! Vos dates de révision restent les mêmes.",
+    "again": "Bachoter à nouveau"
+  },
   "deckPreferences": {
     "loading": "Chargement des préférences…",
     "heading": "Préférences : {deck}",
@@ -757,6 +888,13 @@
       "stopped": "Les images de {host} sont de nouveau masquées."
     }
   },
+  "authorNames": {
+    "more": {
+      "one": "et {count} autre",
+      "many": "et {count} de plus",
+      "other": "et {count} autres"
+    }
+  },
   "deckProvenance": {
     "by": "Par {authors}",
     "updated": "Mis à jour le {date}"
@@ -767,13 +905,14 @@
     "studyLabel": "Étudier {deck}",
     "studyButton": "Étudier"
   },
-  "instanceBar": {
+  "masthead": {
+    "label": "Instance",
     "statistics": "Statistiques",
+    "studio": "Studio",
+    "menu": "Menu",
     "preferences": "Préférences",
-    "switch": "Changer d’instance",
-    "inBrowser": "Conservée dans ce navigateur",
     "openInPod": "Ouvrir dans votre Pod",
-    "label": "Instance"
+    "switch": "Changer d’instance"
   },
   "instanceCreator": {
     "heading": "Nouvelle instance Solid Memo",
@@ -805,7 +944,9 @@
     "deleted": "L’instance « {name} » a été supprimée.",
     "removed": "L’instance « {name} » a été retirée de votre liste.",
     "outsidePod": "Hors de votre Pod : Solid Memo ne peut donc pas la supprimer.",
-    "listFull": "Solid Memo affiche au plus {limit} instances : les vôtres ne sont peut-être pas toutes ici."
+    "listFull": "Solid Memo affiche au plus {limit} instances : les vôtres ne sont peut-être pas toutes ici.",
+    "inBrowser": "Conservée dans ce navigateur",
+    "openInPod": "Ouvrir dans votre Pod"
   },
   "keptFolder": {
     "text": "Solid Memo a supprimé ses propres données et a conservé {link} : une autre application y a placé des fichiers.",
@@ -995,6 +1136,11 @@
       "many": "{count} de sources",
       "other": "{count} sources"
     },
+    "sourcesMore": {
+      "one": "Et {count} autre source, qui n’apparaît pas ici.",
+      "many": "Et {count} de sources de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres sources, qui n’apparaissent pas ici."
+    },
     "import": "Importer ce paquet",
     "importing": "Importation…",
     "preview": "Aperçu",
@@ -1119,6 +1265,16 @@
     },
     "removedCards": "Cartes que la mise à jour supprime",
     "retiredCards": "Cartes que la mise à jour archive",
+    "moreCards": {
+      "one": "Et {count} autre carte, qui n’apparaît pas ici.",
+      "many": "Et {count} de cartes de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres cartes, qui n’apparaissent pas ici."
+    },
+    "moreNotes": {
+      "one": "Et les notes de {count} autre version, qui n’apparaissent pas ici.",
+      "many": "Et les notes de {count} de versions de plus, qui n’apparaissent pas ici.",
+      "other": "Et les notes de {count} autres versions, qui n’apparaissent pas ici."
+    },
     "releaseNote": "Version {version} : {notes}",
     "update": "Mettre à jour vers la version {version}",
     "updating": "Mise à jour…"
@@ -1126,40 +1282,20 @@
   "migrationNotice": {
     "region": "Mise à jour du format",
     "heading": "Vos données ont besoin d’une mise à jour du format.",
-    "stored": {
-      "one": "Un ancien format est encore utilisé pour {outdated}.",
-      "many": "Un ancien format est encore utilisé pour {outdated}.",
-      "other": "Un ancien format est encore utilisé pour {outdated}."
-    },
-    "writes": "Solid Memo écrit désormais {formats}.",
-    "howItWorks": "La mise à jour actualise chaque document séparément, là où il se trouve, l’un après l’autre, chacun en une seule écriture que votre Pod applique entièrement ou pas du tout. Chaque document reste lisible tout du long, mis à jour ou non ; un document qui ne peut pas être mis à jour maintenant reste tel quel, et vous pouvez réessayer. Toutes les adresses restent les mêmes ; les noms des paquets, le texte des cartes, les sens d’étude, votre historique des révisions et vos préférences restent inchangés.",
+    "body": "Solid Memo enregistre désormais une partie de vos données sous une forme plus récente. Vos cartes, votre historique des révisions et vos préférences restent tels quels, et rien ne change avant que vous ne lanciez la mise à jour.",
+    "whatsNew": "Ce qu’apportent les nouveaux formats",
     "newDescriptions": "Un paquet sans description en reçoit une courte, que vous pouvez modifier.",
     "listAnd": "{rest} et {last}",
-    "instanceRecord": "la fiche de l’instance",
-    "instanceCatalogue": "le catalogue de l’instance",
-    "yourPreferences": "vos préférences",
-    "deckEntries": {
-      "one": "{count} fiche de paquet",
-      "many": "{count} de fiches de paquet",
-      "other": "{count} fiches de paquet"
-    },
     "reviewStates": {
       "one": "{count} état de révision",
       "many": "{count} d’états de révision",
       "other": "{count} états de révision"
     },
-    "inDecks": {
-      "one": "un paquet",
-      "many": "{count} de paquets",
-      "other": "{count} paquets"
-    },
-    "countIn": "{what} dans {decks}",
-    "instanceFormat": "le format d’instance {version}",
-    "catalogueFormat": "un catalogue des paquets de chaque instance, que d’autres applications lisent comme un catalogue DCAT",
-    "preferencesFormat": "le format de préférences {version}, qui enregistre {added}",
-    "deckFormat": "le format de paquet {version}, qui {added}",
-    "cardFormat": "le format de carte {version}, qui {added}",
-    "reviewFormat": "le format d’état de révision {version}, qui {added}",
+    "catalogueFormat": "Solid Memo tient désormais un catalogue des paquets de chaque instance, que d’autres applications lisent comme un catalogue DCAT.",
+    "preferencesFormat": "Désormais, le format de préférences enregistre {added}.",
+    "deckFormat": "Désormais, le format de paquet {added}.",
+    "cardFormat": "Désormais, le format de carte {added}.",
+    "reviewFormat": "Désormais, le format d’état de révision {added}.",
     "deckAdded": {
       "direction": "indique dans quel sens un paquet s’étudie",
       "dcat": "décrit les paquets avec les normes DCAT et SKOS",
@@ -1169,7 +1305,7 @@
       "keywordLanguages": "permet d’écrire les mots-clés d’un paquet dans n’importe quelle langue que vous indiquez"
     },
     "cardAdded": {
-      "pictures": "ajoute les images sur les cartes",
+      "pictures": "permet d’ajouter des images aux cartes",
       "notes": "ajoute une note sous chaque face et une étiquette au-dessus du verso",
       "retired": "permet à un paquet de la bibliothèque d’archiver une carte qu’il n’utilise plus",
       "textLanguages": "permet d’écrire le texte d’une carte dans n’importe quelle langue que vous indiquez",
@@ -1531,31 +1667,19 @@
     "private": "Index de types privé",
     "privateCreated": "Index de types privé (sera créé)",
     "public": "Index de types public",
-    "publicCreated": "Index de types public (sera créé)"
-  },
-  "repair": {
-    "removeConfirm": "Supprimer <{url}> de votre Pod ? Cette action est irréversible.",
-    "canRepair": "Solid Memo peut réparer ces éléments :",
-    "repairing": "Réparation…",
-    "repairButton": {
-      "one": "Réparer {count} problème",
-      "many": "Réparer {count} de problèmes",
-      "other": "Réparer {count} problèmes"
-    },
-    "needDecision": "Ces éléments demandent votre décision : corrigez-les dans le document ou supprimez-les.",
-    "problem": "{subject} dans {document} : {messages}",
-    "removeButton": "Supprimer",
-    "fullReport": "Rapport complet",
-    "action": {
-      "describeDeck": "Donner au paquet la description par défaut",
-      "directDeck": "Étudier le paquet du recto vers le verso",
-      "dropSnapshot": "Supprimer l’instantané d’annulation à moitié écrit de la révision",
-      "recomputeDue": "Recalculer la date de la prochaine révision",
-      "nameAgent": "Nommer la personne ou l’organisation d’après son adresse",
-      "dropDanglingMembers": "Supprimer les liens vers des paquets et des groupes qui n’existent plus",
-      "dropUnreadableDate": "Supprimer les dates que Solid Memo ne peut pas lire",
-      "removeSubject": "Supprimer"
-    }
+    "publicCreated": "Index de types public (sera créé)",
+    "both": "Index de types privé et public",
+    "recommended": "Recommandé",
+    "holdsInstances": "Contient déjà des instances Solid Memo.",
+    "linkedAsBoth": "Votre profil le lie à la fois comme votre index de types privé et comme votre index public : on ne sait donc pas qui peut le lire.",
+    "typedPublic": "Il indique être un index de types public.",
+    "typedPrivate": "Il indique être un index de types privé.",
+    "hiddenPublic": "Vous seul pouvez le lire : les autres applications ne trouveront pas ce qui y est référencé.",
+    "exposedPrivate": "Tout le monde peut le lire : tout ce qui y est référencé est visible par tous.",
+    "another": "Un autre index de types de votre Pod",
+    "anotherUrl": "Adresse de l’index de types",
+    "anotherHint": "Il doit se trouver dans votre Pod et indiquer être un index de types. Solid Memo le lie depuis votre profil s’il ne l’est pas déjà.",
+    "publicMeans": "Public : tout le monde peut voir que cette instance existe, son nom et où elle se trouve. Qui peut l’ouvrir reste décidé par ses réglages d’accès."
   },
   "retiredCards": {
     "showToggle": "Afficher les cartes archivées",
@@ -1690,7 +1814,7 @@
       "DeckPlace": "L’entrée du paquet n’est pas dans le catalogue de son instance, ou elle désigne un document à une adresse qu’aucun document de paquet ne peut avoir, comme le contrôle d’accès d’une autre ressource ou l’un des documents propres de l’instance. Solid Memo ne l’utilise pas.",
       "DateTimeRange": "Solid Memo ne peut pas lire cette date : elle est trop loin dans le futur ou le passé, ou plus longue qu’une date-heure, elle est donc lue comme une absence de date.",
       "FormatVersionRange": "Aucun format de Solid Memo n’a cette version : elle est inférieure à 1, Solid Memo ne peut donc pas lire le sujet.",
-      "ResultLimit": "Ce sujet a, dans une vérification, plus de résultats que Solid Memo n’en liste : il affiche les 1 000 plus graves. Réparez-les, et la vérification trouvera le reste."
+      "ResultLimit": "Ce sujet a, dans une vérification, plus de résultats que Solid Memo n’en liste : il affiche les 1 000 plus graves. Corrigez-les, et la vérification trouvera le reste."
     }
   },
   "webIdDocument": {
@@ -1713,14 +1837,24 @@
     "developerModeOff": "Le mode développeur est désactivé. Activez-le dans {preferences} pour vérifier cette instance par rapport aux formes de Solid Memo.",
     "preferencesLink": "Préférences",
     "checkingData": "Vérification des données de cette instance…",
-    "deckSetAside": "Ce paquet est mis de côté : ses données ne sont pas conformes. Réparez-le ci-dessus pour l’utiliser à nouveau.",
+    "deckSetAside": "Ce paquet est mis de côté : ses données ne sont pas conformes. Elles doivent être corrigées en dehors de Solid Memo avant de pouvoir l’utiliser à nouveau.",
     "checkFailed": "Impossible de vérifier les données de cette instance : {error}",
     "checkFailedHeld": "Tant que la vérification ne peut pas être faite, Solid Memo retient ce qu’il retiendrait pendant la vérification. Pour utiliser les données sans vérification, choisissez « Avertir seulement » dans {preferences}.",
     "developerTools": "Outils de développement",
     "validateInstance": "Valider cette instance",
     "loadingCourse": "Chargement du cours…",
     "tryChooseInstance": "Dans quelle instance ouvrir {deck} ?",
+    "tryReleaseChooseInstance": "Dans quelle instance ouvrir le paquet publié sur {host} ?",
     "triedUnknown": "Le paquet vers lequel mène ce lien n’est pas dans la bibliothèque. Voici ce qu’elle contient."
+  },
+  "podWait": {
+    "asked": "Le serveur {host} a demandé à Solid Memo de ralentir. Nouvel essai dans {seconds} s.",
+    "unanswered": "Le serveur {host} ne répond pas pour le moment. Nouvel essai dans {seconds} s.",
+    "others": {
+      "one": "{count} autre serveur a demandé à Solid Memo de ralentir ou ne répond pas pour le moment.",
+      "many": "{count} de serveurs de plus ont demandé à Solid Memo de ralentir ou ne répondent pas pour le moment.",
+      "other": "{count} autres serveurs ont demandé à Solid Memo de ralentir ou ne répondent pas pour le moment."
+    }
   },
   "errors": {
     "cardFrontImageNotWebUrl": "L’image du recto doit être une URL http(s).",
@@ -1737,6 +1871,8 @@
     "distractorIdRepeated": "Deux mauvaises réponses d’une carte ont le même identifiant : l’une remplacerait l’autre. Rien n’a été enregistré. Supprimez-en une de la carte ou, dans un fichier de paquet, donnez à chacune son propre identifiant.",
     "dailyLimitInvalid": "Une limite quotidienne doit être un nombre entier supérieur ou égal à 0.",
     "dueDayInvalid": "« {day} » n’est pas une date. Choisissez le jour où la carte est à réviser.",
+    "deckPaused": "Le paquet « {deck} » est en pause. Reprenez-le dans votre liste de paquets pour continuer.",
+    "resumeDayInvalid": "« {day} » n’est pas une date postérieure à aujourd’hui. Choisissez un jour plus tard pour reprendre.",
     "cardTransferSameDeck": "Les cartes sont déjà dans ce paquet. Choisissez-en un autre.",
     "licenseUnknown": "Choisissez l’une des licences proposées.",
     "authorEmpty": "Un auteur doit avoir un nom.",
@@ -1745,17 +1881,19 @@
     "paletteNameEmpty": "Une palette doit avoir un nom.",
     "paletteUnreadable": "Le texte est trop pâle pour être lu sur le fond (moins de 3:1). Choisissez des couleurs plus éloignées.",
     "paletteContrastLow": "Certaines couleurs ont moins de contraste qu’il ne leur en faut. Choisissez-en d’autres, ou utilisez-les quand même.",
+    "paletteLimit": "Cette instance a déjà autant de palettes que Solid Memo en lit ({limit}) ; elle ne peut donc pas en avoir une autre. Modifiez plutôt l’une d’elles.",
     "catalogNeedsDescription": "Le catalogue doit avoir une description.",
     "noCatalogToUpdate": "Cette instance n’a pas encore de catalogue. Mettez d’abord l’instance à jour dans Solid Memo.",
     "preferencesMisfit": "Vos préférences enregistrées ne correspondent pas à la forme que lit Solid Memo, elles n’ont donc pas été modifiées. Pour enregistrer celles-ci à la place, cochez « Remplacer les préférences enregistrées » et enregistrez de nouveau.",
     "catalogMisfit": "Le catalogue de cette instance ne correspond pas à la forme que lit Solid Memo, donc Solid Memo le laisse tel quel. La vérification des données de l’instance indique ce qui ne va pas.",
-    "catalogTooManyLinks": "Le catalogue de cette instance liste plus de paquets, de brouillons ou de publications que Solid Memo n’en lit (au plus {limit} de chaque sorte). Retirez l’instance, sauf si vous savez qui la tient à jour.",
-    "catalogFull": "Le catalogue de cette instance liste déjà autant de paquets, de brouillons ou de publications que Solid Memo en lit ({limit} de chaque sorte) ; il ne peut donc pas en lister un autre.",
+    "catalogTooManyLinks": "Le catalogue de cette instance liste plus de paquets, de groupes, de brouillons ou de publications que Solid Memo n’en lit (au plus {limit} de chaque sorte). Retirez l’instance, sauf si vous savez qui la tient à jour.",
+    "catalogFull": "Le catalogue de cette instance liste déjà autant de paquets, de groupes, de brouillons ou de publications que Solid Memo en lit ({limit} de chaque sorte) ; il ne peut donc pas en lister un autre.",
     "draftTooManyDocuments": "Ce brouillon ou ce fichier a trop de chapitres, ou les brouillons de cette instance ont trop de documents au total, pour que Solid Memo les lise (au plus {limit} documents) : cela n’a donc pas été fait. Utilisez moins de chapitres, ou supprimez dans le Studio les brouillons dont vous n’avez plus besoin. Ne retirez l’instance que si les brouillons ne sont pas les vôtres et que vous ne savez pas qui la tient à jour.",
+    "reviewsReadTooManyWays": "Trop de paquets du catalogue de cette instance lisent le document de révisions de ce paquet de façons différentes (au plus {limit}) : Solid Memo ne le lit donc pas pour ce paquet. Retirez le paquet, sauf si vous savez qui tient l’instance à jour.",
     "noMetaToUpdate": "Cette instance n’a aucune description à mettre à jour. Rechargez la page et réessayez.",
     "webIdEmpty": "Saisissez votre WebID.",
     "webIdInvalidUrl": "Ce n’est pas une URL valide. Un WebID ressemble à https://vous.example/profile/card#me.",
-    "webIdNotHttps": "Un WebID doit commencer par https://.",
+    "webIdNotHttps": "Un WebID doit commencer par https://, ou par http:// pour un Pod sur cet appareil (localhost).",
     "webIdWithCredentials": "Un WebID ne doit pas contenir de nom d’utilisateur ni de mot de passe.",
     "providerNotHttps": "Un fournisseur d’identité doit être une URL https://.",
     "webIdNoSubject": "Votre profil WebID ne vous décrit pas. Vérifiez que vous avez saisi votre WebID exactement, avec la partie après #, ou choisissez plutôt votre fournisseur.",
@@ -1767,6 +1905,7 @@
     "loginProviderRefused": "Les réglages de votre fournisseur indiquent une adresse que Solid Memo ne peut pas utiliser en sécurité, donc il a arrêté la connexion. Choisissez un autre fournisseur.",
     "restoreTimedOut": "Votre fournisseur n’a pas répondu à temps, donc Solid Memo a arrêté de restaurer votre session. Reconnectez-vous ou choisissez un autre fournisseur.",
     "restoreNotReturned": "Votre fournisseur ne vous a pas renvoyé ici, donc Solid Memo a arrêté de restaurer votre session. Retournez chez votre fournisseur, reconnectez-vous ou choisissez un autre fournisseur.",
+    "sessionNotRecovered": "Votre session a expiré et votre fournisseur ne vous a pas reconnecté. Reconnectez-vous.",
     "webIdIssuerNotListed": "Votre profil WebID n’indique pas le fournisseur auprès duquel vous vous êtes connecté, donc Solid Memo a fermé la session par sécurité. Ajoutez ce fournisseur à votre profil, ou connectez-vous auprès d’un fournisseur qu’il indique.",
     "webIdTooLong": "Votre fournisseur indique un WebID plus long que ce que Solid Memo accepte ({limit} caractères au plus), donc Solid Memo a fermé la session par sécurité. Connectez-vous auprès d’un autre fournisseur.",
     "webIdUnusable": "Votre fournisseur indique un WebID que Solid Memo ne peut pas vérifier, car ce n’est pas une adresse https:// sécurisée d’un Pod, donc Solid Memo a fermé la session par sécurité. Connectez-vous auprès d’un autre fournisseur.",
@@ -1774,6 +1913,8 @@
     "privateTypeIndexNotLinked": "Solid Memo n’a pas pu relier à votre profil sa liste privée de vos données. Vérifiez que Solid Memo peut modifier votre profil, puis réessayez.",
     "publicTypeIndexNotLinked": "Solid Memo n’a pas pu relier à votre profil sa liste publique de vos données. Vérifiez que Solid Memo peut modifier votre profil, puis réessayez.",
     "typeIndexNoStorage": "Votre profil n’indique aucun espace de stockage à vous, donc Solid Memo n’a nulle part où garder sa liste de vos données. Demandez à votre fournisseur de Pod d’ajouter le stockage de votre Pod à votre profil, puis réessayez.",
+    "typeIndexOutsidePod": "Cet index de types n’est pas dans votre Pod, donc Solid Memo n’y référencera pas votre instance. Saisissez l’adresse d’un index de types de votre propre Pod.",
+    "notATypeIndex": "Solid Memo ne peut pas utiliser cette adresse comme index de types : elle ne peut pas être lue, ou elle n’indique pas être un index de types. Vérifiez l’adresse, puis réessayez.",
     "storageInaccessible": "Solid Memo ne peut pas ouvrir cet espace de stockage. Vérifiez l’adresse, et que vous êtes connecté avec le compte auquel il appartient.",
     "notAnInstanceNoMeta": "Cette adresse n’est pas une instance Solid Memo. Vérifiez que vous avez collé l’adresse du dossier d’une instance, terminée par /.",
     "notAnInstanceNoSubject": "Ce dossier n’est pas une instance Solid Memo : sa description est illisible. Vérifiez que vous avez collé la bonne adresse.",
@@ -1785,6 +1926,9 @@
     "guestUrlsLeft": "La copie {url} dans votre Pod renvoie encore au travail du mode invité, votre travail reste donc tel quel. Réessayez.",
     "guestDeckCopyUrlsLeft": "La copie du paquet « {deck} » dans votre Pod renvoie encore au travail du mode invité, votre travail reste donc tel quel. Retirez ce paquet du travail du mode invité, puis réessayez.",
     "guestDeckUrlsLeft": "Le paquet « {deck} » renvoie encore au travail du mode invité, il n’a donc pas été ajouté à votre Pod. Laissez-le de côté, puis réessayez.",
+    "guestDeckTooLong": "Le paquet « {deck} » contient une adresse ou un nom d’auteur trop long pour l’adresse de votre Pod, il n’a donc pas été ajouté à votre Pod. Retirez-le du travail du mode invité, puis réessayez.",
+    "draftCopyTooLong": "Le brouillon « {draft} » contient une adresse trop longue pour l’adresse de votre Pod, il n’a donc pas été copié dans votre Pod. Supprimez ce brouillon dans le Studio du mode invité, puis réessayez.",
+    "draftCopyUnwritable": "Le brouillon « {draft} » contient une adresse qui ne peut pas être écrite telle quelle dans un Pod, il n’a donc pas été copié dans votre Pod. Supprimez ce brouillon dans le Studio du mode invité, puis réessayez.",
     "guestStudyInvalid": {
       "one": "Une partie de votre travail dans ce navigateur n’est pas au format attendu par Solid Memo ({count} problème), rien n’a donc été ajouté à votre Pod. Tout est toujours ici.",
       "many": "Une partie de votre travail dans ce navigateur n’est pas au format attendu par Solid Memo ({count} de problèmes), rien n’a donc été ajouté à votre Pod. Tout est toujours ici.",
@@ -1807,13 +1951,15 @@
     "deckChangedDuringUpgrade": "Le paquet a changé pendant sa mise à jour, peut-être dans un autre onglet ou une autre application. Réessayez.",
     "changedElsewhere": "Cet élément a été modifié ailleurs depuis que Solid Memo l’a lu, peut-être dans un autre onglet ou une autre application, rien n’a donc été enregistré. Rechargez la page et réessayez.",
     "deckTreeChanged": "Vos paquets ont été réorganisés ailleurs, peut-être dans un autre onglet ou une autre application, cette modification n’a donc pas été faite. La liste les montre maintenant tels qu’ils sont.",
-    "writtenByNewerApp": "Une version plus récente de Solid Memo a mis à jour ces données, cette version ne les écrase donc pas. Rechargez la page pour obtenir la dernière version.",
+    "writtenByNewerApp": "Une version plus récente de Solid Memo a mis à jour ces données, cette version ne les écrase donc pas. Utilisez plutôt une version plus récente de Solid Memo.",
     "idTakenInDeck": "Solid Memo n’a pas enregistré ceci : cela aurait mélangé les cartes et les mauvaises réponses de ce paquet. Rien n’a été modifié.",
-    "deckTreeTooNew": "Une version plus récente de Solid Memo a organisé ces paquets, celle-ci ne peut donc pas les réorganiser. Rechargez la page pour obtenir la dernière version.",
+    "deckTreeTooNew": "Une version plus récente de Solid Memo a organisé ces paquets, celle-ci ne peut donc pas les réorganiser. Utilisez plutôt une version plus récente de Solid Memo.",
     "createdElsewhere": "Cet élément a été créé ailleurs, peut-être dans un autre onglet ou une autre application, au moment où Solid Memo allait le créer, rien n’a donc été enregistré. Rechargez la page et réessayez.",
     "alreadyExists": "Il y a déjà quelque chose à cet emplacement de votre Pod. Choisissez un autre emplacement.",
     "cannotCheck": "Solid Memo n’a pas pu vérifier votre Pod. Vérifiez votre connexion et réessayez.",
     "podNoAnswer": "Le serveur n’a pas répondu à temps. Vérifiez votre connexion et réessayez.",
+    "podBusy": "Le serveur est occupé et a demandé à Solid Memo de ralentir, donc cela n’a pas été fait. Attendez quelques minutes, puis réessayez.",
+    "documentCheckTooLong": "Solid Memo a cessé de lire et de vérifier ce document après {seconds} secondes de travail. Réessayez plus tard, ou vérifiez-le avec un autre outil.",
     "dataNotConforming": "Solid Memo n’a pas enregistré ceci : ce n’est pas au format attendu par Solid Memo. Rien n’a été modifié. Rechargez la page et réessayez.",
     "deckGone": "Le paquet « {deck} » n’existe plus. Il a peut-être été supprimé dans un autre onglet ou une autre application.",
     "cardsDocumentGone": "Les cartes de « {deck} » sont désormais introuvables. Rechargez la page et réessayez.",
@@ -1823,13 +1969,14 @@
     "notADeck": "Ce n’est pas un paquet Solid Memo, il ne peut donc pas être ajouté. Choisissez un autre paquet.",
     "libraryIdsRepeat": "Ce paquet donne le même identifiant à deux de ses cartes ou mauvaises réponses, Solid Memo ne peut donc pas le lire. Demandez à son créateur de le vérifier.",
     "releaseLinksGuestPod": "Cette publication renvoie au travail du mode invité de ce navigateur, ce qu’aucune publication ne peut faire, Solid Memo ne la lit donc pas. Demandez à son créateur de la vérifier.",
-    "libraryDeckTooNew": "Ce paquet est dans un format plus récent que celui que cette version de Solid Memo sait lire. Rechargez la page pour obtenir la dernière version.",
-    "libraryCardTooNew": "Une carte de ce paquet est dans un format plus récent que celui que cette version de Solid Memo sait lire. Rechargez la page pour obtenir la dernière version.",
+    "libraryDeckTooNew": "Ce paquet est dans un format plus récent que celui que cette version de Solid Memo sait lire. Utilisez plutôt une version plus récente de Solid Memo.",
+    "libraryCardTooNew": "Une carte de ce paquet est dans un format plus récent que celui que cette version de Solid Memo sait lire. Utilisez plutôt une version plus récente de Solid Memo.",
     "deckFileUnreadable": "Solid Memo ne peut pas lire ce fichier. Choisissez un fichier Turtle ou JSON-LD exporté depuis Solid Memo.",
     "notADeckFile": "Ce fichier ne contient pas exactement un paquet Solid Memo. Choisissez un fichier exporté depuis Solid Memo.",
     "deckFileLinksGuestPod": "Ce fichier renvoie au travail du mode invité de ce navigateur, ce qu’aucun paquet ne peut faire, il n’a donc pas été importé. Choisissez un autre fichier.",
-    "deckFileTooNew": "Ce fichier a été écrit par une version plus récente de Solid Memo : celle-ci ne peut donc pas l’importer. Rechargez la page pour obtenir la dernière version.",
+    "deckFileTooNew": "Ce fichier a été écrit par une version plus récente de Solid Memo : celle-ci ne peut donc pas l’importer. Utilisez plutôt une version plus récente de Solid Memo.",
     "deckFileTooLarge": "Ce fichier est plus volumineux que tout paquet que Solid Memo lit : il n’a donc pas été lu. Choisissez un fichier plus petit.",
+    "cardIdTooLong": "Une carte ou une mauvaise réponse de ce paquet a un identifiant de plus de {limit} caractères, plus que ce que Solid Memo accepte dans un paquet qu’il ajoute ou met à jour : rien n’a donc été modifié. Demandez à la personne qui a créé le paquet.",
     "noGuestPod": "Il n’y a pas de travail en mode invité sur cet appareil.",
     "guestPodStartFailed": "Le travail en mode invité sur cet appareil n’a pas pu être ouvert. Rechargez la page et réessayez.",
     "guestStorageAborted": "Ce navigateur a refusé d’enregistrer une modification du travail en mode invité. Vérifiez qu’il a assez de place pour conserver des données, puis réessayez.",
@@ -2142,9 +2289,9 @@
     "whatIsHard": "Ce qui est difficile",
     "hardest": "Cartes les plus difficiles",
     "hardestHint": {
-      "one": "Les cartes que vous avez oubliées le plus souvent lors de leurs révisions ces 12 derniers mois, dans un sens ou dans l’autre. Une carte oubliée {count} fois ou plus est une sangsue : elle continue de coûter des révisions, alors ouvrez-la pour la rendre plus claire ou y ajouter une note.",
-      "many": "Les cartes que vous avez oubliées le plus souvent lors de leurs révisions ces 12 derniers mois, dans un sens ou dans l’autre. Une carte oubliée {count} de fois ou plus est une sangsue : elle continue de coûter des révisions, alors ouvrez-la pour la rendre plus claire ou y ajouter une note.",
-      "other": "Les cartes que vous avez oubliées le plus souvent lors de leurs révisions ces 12 derniers mois, dans un sens ou dans l’autre. Une carte oubliée {count} fois ou plus est une sangsue : elle continue de coûter des révisions, alors ouvrez-la pour la rendre plus claire ou y ajouter une note."
+      "one": "Les cartes que vous avez oubliées le plus souvent lors de leurs révisions ces 12 derniers mois, dans un sens ou dans l’autre. Une carte oubliée {count} fois ou plus est une sangsue : elle continue de coûter des révisions, alors ouvrez-la pour la rendre plus claire ou y ajouter une note. Une carte cesse d’être une sangsue dès que vous vous en souvenez {recalls} fois de suite depuis le dernier oubli, dans chaque sens.",
+      "many": "Les cartes que vous avez oubliées le plus souvent lors de leurs révisions ces 12 derniers mois, dans un sens ou dans l’autre. Une carte oubliée {count} de fois ou plus est une sangsue : elle continue de coûter des révisions, alors ouvrez-la pour la rendre plus claire ou y ajouter une note. Une carte cesse d’être une sangsue dès que vous vous en souvenez {recalls} fois de suite depuis le dernier oubli, dans chaque sens.",
+      "other": "Les cartes que vous avez oubliées le plus souvent lors de leurs révisions ces 12 derniers mois, dans un sens ou dans l’autre. Une carte oubliée {count} fois ou plus est une sangsue : elle continue de coûter des révisions, alors ouvrez-la pour la rendre plus claire ou y ajouter une note. Une carte cesse d’être une sangsue dès que vous vous en souvenez {recalls} fois de suite depuis le dernier oubli, dans chaque sens."
     },
     "noHardest": "Aucune carte n’a été oubliée lors d’une révision ces 12 derniers mois.",
     "forgottenTimes": {
@@ -2163,11 +2310,21 @@
     },
     "leeches": "Sangsues de tous vos paquets",
     "leechesHint": {
-      "one": "Les cartes oubliées {count} fois ou plus lors de leurs révisions ces 12 derniers mois, dans n’importe quel paquet. Elles continuent de coûter des révisions : ouvrez-en une pour la rendre plus claire ou y ajouter une note.",
-      "many": "Les cartes oubliées {count} de fois ou plus lors de leurs révisions ces 12 derniers mois, dans n’importe quel paquet. Elles continuent de coûter des révisions : ouvrez-en une pour la rendre plus claire ou y ajouter une note.",
-      "other": "Les cartes oubliées {count} fois ou plus lors de leurs révisions ces 12 derniers mois, dans n’importe quel paquet. Elles continuent de coûter des révisions : ouvrez-en une pour la rendre plus claire ou y ajouter une note."
+      "one": "Les cartes oubliées {count} fois ou plus lors de leurs révisions ces 12 derniers mois, dans n’importe quel paquet. Elles continuent de coûter des révisions : ouvrez-en une pour la rendre plus claire ou y ajouter une note. Une carte cesse d’être une sangsue dès que vous vous en souvenez {recalls} fois de suite depuis le dernier oubli, dans chaque sens.",
+      "many": "Les cartes oubliées {count} de fois ou plus lors de leurs révisions ces 12 derniers mois, dans n’importe quel paquet. Elles continuent de coûter des révisions : ouvrez-en une pour la rendre plus claire ou y ajouter une note. Une carte cesse d’être une sangsue dès que vous vous en souvenez {recalls} fois de suite depuis le dernier oubli, dans chaque sens.",
+      "other": "Les cartes oubliées {count} fois ou plus lors de leurs révisions ces 12 derniers mois, dans n’importe quel paquet. Elles continuent de coûter des révisions : ouvrez-en une pour la rendre plus claire ou y ajouter une note. Une carte cesse d’être une sangsue dès que vous vous en souvenez {recalls} fois de suite depuis le dernier oubli, dans chaque sens."
     },
     "noLeeches": "Aucune sangsue : aucune carte n’a été oubliée aussi souvent.",
+    "moreLeeches": {
+      "one": "Et {count} autre sangsue, qui n’apparaît pas ici.",
+      "many": "Et {count} de sangsues de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres sangsues, qui n’apparaissent pas ici."
+    },
+    "showMoreLeeches": {
+      "one": "Afficher {count} de plus",
+      "many": "Afficher {count} de plus",
+      "other": "Afficher {count} de plus"
+    },
     "leechIn": "{forgotten}, dans {deck}",
     "cramLeeches": "Bachoter les sangsues",
     "cramLeechesHint": "Entraînez-vous dessus maintenant, autant de fois que vous le souhaitez. Rien n’est enregistré : leur date de révision ne change pas.",
@@ -2314,5 +2471,17 @@
     "reading": "Lecture et vérification de la publication…",
     "notLibrary": "Ce contenu ne fait pas partie de la bibliothèque de Solid Memo : il est publié sur {host}. Solid Memo a vérifié qu’il pouvait le lire, pas ce qu’il dit. Votre copie garde en mémoire sa provenance, et rien n’est écrit là-bas.",
     "picturesHidden": "Les images de ses cartes restent masquées jusqu'à ce que vous choisissiez de les afficher, car chaque image est une requête au serveur qui l'héberge."
+  },
+  "courseChapters": {
+    "earlier": {
+      "one": "{count} chapitre précédent, qui n’apparaît pas ici.",
+      "many": "{count} de chapitres précédents, qui n’apparaissent pas ici.",
+      "other": "{count} chapitres précédents, qui n’apparaissent pas ici."
+    },
+    "more": {
+      "one": "Et {count} autre chapitre, qui n’apparaît pas ici.",
+      "many": "Et {count} de chapitres de plus, qui n’apparaissent pas ici.",
+      "other": "Et {count} autres chapitres, qui n’apparaissent pas ici."
+    }
   }
 }

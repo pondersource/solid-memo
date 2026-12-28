@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/preact";
 import { useState } from "preact/hooks";
 import {
   applyDeckTreeEdit,
@@ -75,9 +75,12 @@ function Harness({
   onEdit,
   onToggle,
   onUnfold,
+  shut = [],
   ...overrides
 }: Partial<Props> & {
   initial: DeckTree;
+  /** The groups folded shut from the start. */
+  shut?: readonly string[];
   fails?: (edit: DeckTreeEdit) => boolean;
   /** Edits show a tick later, as the container's do (its write is queued first). */
   slow?: boolean;
@@ -86,10 +89,11 @@ function Harness({
   onUnfold: (urls: readonly string[]) => void;
 }) {
   const [shown, setShown] = useState(initial);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set(shut));
   return (
     <DeckListScreen
       tree={shown}
+      deckHeld={() => false}
       collapsed={collapsed}
       onToggle={(url) => {
         onToggle(url);
@@ -148,6 +152,13 @@ function renderScreen(
     />,
   );
   return { ...view, onEdit, onToggle, onUnfold };
+}
+
+/** The names of the links in the list of decks and groups, in order: not the ways to add a deck above it. */
+function treeLinks(): (string | null)[] {
+  return within(document.querySelector<HTMLElement>(".deck-tree")!)
+    .getAllByRole("link")
+    .map((link) => link.textContent);
 }
 
 /** The row (a deck's `li`, a group's header) of a deck or group. */
@@ -263,6 +274,31 @@ describe("DeckListScreen", () => {
       expect(icon).toHaveAttribute("aria-hidden", "true");
   });
 
+  it("decorates a learned deck and a finished course, the layouts in turn for each, in the list's order", () => {
+    const completed = new Map([
+      [kanji.url, "deck"],
+      [kana.url, "course"],
+      [verbs.url, "deck"],
+      [nouns.url, "deck"],
+    ] as const);
+    renderScreen(tree, { completion: (d) => completed.get(d.url) });
+    const firstStar = (key: string) =>
+      row(key).querySelector(".row-flair .row-star.big")!.getAttribute("style");
+    for (const key of completed.keys()) expect(row(key)).toHaveClass("completed");
+    expect(firstStar(kanji.url)).toMatch(/^--size: 5\.5rem;/);
+    expect(firstStar(verbs.url)).toMatch(/^--size: 6rem;/);
+    expect(firstStar(nouns.url)).toMatch(/^--size: 5\.2rem;/);
+    expect(firstStar(kana.url)).toMatch(/^--size: 7rem;/);
+    // A finished course says so in words, beside its name.
+    expect(within(row(kana.url)).getByText("Course completed")).toHaveClass("deck-completed");
+    expect(within(row(kanji.url)).queryByText("Course completed")).toBeNull();
+  });
+
+  it("decorates no row that completed nothing", () => {
+    const { container } = renderScreen();
+    expect(container.querySelector(".completed, .row-flair")).toBeNull();
+  });
+
   it("gives every deck and group one menu button, always there, last in its row", () => {
     renderScreen();
     for (const key of [kanji.url, japanese, kana.url, grammar, verbs.url, other, nouns.url]) {
@@ -296,6 +332,47 @@ describe("DeckListScreen", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(body).not.toHaveAttribute("inert");
+  });
+
+  describe("folded groups", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("draws what a shut group holds only until it has folded away (GHSA-vx92-3vpf-cq3c)", () => {
+      setReducedMotion(false);
+      renderScreen();
+      const toggle = screen.getByRole("button", { name: "Japanese 2 decks" });
+      const body = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+      fireEvent.click(toggle);
+      // Still there as it folds, and the end of a row's own movement does not end it.
+      expect(row(kana.url)).not.toBeNull();
+      fireEvent.transitionEnd(row(kana.url));
+      expect(row(kana.url)).not.toBeNull();
+      fireEvent.transitionEnd(body);
+      expect(row(kana.url)).toBeNull();
+      expect(row(grammar)).toBeNull();
+      expect(row(verbs.url)).toBeNull();
+      fireEvent.click(toggle);
+      expect(row(kana.url)).not.toBeNull();
+      expect(row(verbs.url)).not.toBeNull();
+      // A fold cut short ends it too.
+      fireEvent.click(toggle);
+      expect(row(kana.url)).not.toBeNull();
+      fireEvent(body, new Event("transitioncancel"));
+      expect(row(kana.url)).toBeNull();
+    });
+
+    it("draws nothing of what a group holds once shut under reduced motion, nor of a group shut from the start", () => {
+      setReducedMotion(true);
+      renderScreen();
+      fireEvent.click(screen.getByRole("button", { name: "Japanese 2 decks" }));
+      expect(row(kana.url)).toBeNull();
+      cleanup();
+      renderScreen(tree, { shut: [japanese, other] });
+      expect(row(kanji.url)).not.toBeNull();
+      expect(row(japanese)).not.toBeNull();
+      expect(row(kana.url)).toBeNull();
+      expect(row(nouns.url)).toBeNull();
+    });
   });
 
   it("offers to continue a deck's course first in its menu, for a deck copied from a course only", () => {
@@ -409,12 +486,7 @@ describe("DeckListScreen", () => {
       node: kanji.url,
       to: { parent: null, after: kana.url },
     });
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Kana",
-      "Kanji N5",
-      "Create deck",
-      "Deck library",
-    ]);
+    expect(treeLinks()).toEqual(["Kana", "Kanji N5"]);
     expect(statusTexts()).toEqual(["Moved Kanji N5: 2 of 2 at the top level."]);
     expect(screen.getByRole("button", { name: "Actions for Kanji N5" })).toHaveFocus();
     expect(screen.queryByRole("menu")).toBeNull();
@@ -562,12 +634,7 @@ describe("DeckListScreen", () => {
       node: japanese,
       to: { parent: null, after: null },
     });
-    expect(
-      screen
-        .getAllByRole("link")
-        .map((link) => link.textContent)
-        .slice(0, 4),
-    ).toEqual(["Kana", "Verbs", "Kanji N5", "Nouns"]);
+    expect(treeLinks()).toEqual(["Kana", "Verbs", "Kanji N5", "Nouns"]);
     expect(screen.getByRole("button", { name: "Actions for Japanese" })).toHaveFocus();
   });
 
@@ -598,12 +665,7 @@ describe("DeckListScreen", () => {
     expect(onEdit).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "combine", dragged: kana.url, target: kanji.url }),
     );
-    expect(
-      screen
-        .getAllByRole("link")
-        .map((link) => link.textContent)
-        .slice(0, 2),
-    ).toEqual(["Kanji N5", "Kana"]);
+    expect(treeLinks()).toEqual(["Kanji N5", "Kana"]);
   });
 
   it("names a new group with Enter, in the page's language, and focuses it", async () => {
@@ -839,6 +901,7 @@ describe("DeckListScreen", () => {
     let settle: (removed: boolean) => void = () => undefined;
     const props = (initial: DeckTree): Props => ({
       tree: initial,
+      deckHeld: () => false,
       collapsed: new Set(),
       onToggle: () => undefined,
       onUnfold: () => undefined,
@@ -1100,6 +1163,7 @@ describe("DeckListScreen", () => {
     let settle: (written: boolean) => void = () => undefined;
     const props: Props = {
       tree: flat,
+      deckHeld: () => false,
       collapsed: new Set(),
       onToggle: () => undefined,
       onUnfold: () => undefined,
@@ -1163,7 +1227,7 @@ describe("DeckListScreen", () => {
     const { onEdit } = renderScreen(tree, { arrangementSetAside: true });
     expect(
       screen.getByText(
-        "The arrangement of these decks has invalid data, so they cannot be rearranged until it is repaired.",
+        "The arrangement of these decks has invalid data, so they cannot be rearranged until it is fixed.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/A newer version of Solid Memo arranged these decks/)).toBeNull();
@@ -1227,15 +1291,48 @@ describe("DeckListScreen", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Your decks were rearranged elsewhere.");
   });
 
-  it("links to the deck library and to the deck creator, styled as the primary button", () => {
+  it("links to the deck library, styled as the primary button, then to the deck creator, above the list", () => {
     renderScreen();
-    expect(screen.getByRole("link", { name: "Deck library" })).toHaveAttribute(
-      "href",
-      "#/library?instance=a",
+    const library = screen.getByRole("link", { name: "Deck library" });
+    expect(library).toHaveClass("button", "primary");
+    expect(library).toHaveAttribute("href", "#/library?instance=a");
+    const create = screen.getByRole("link", { name: "Create deck" });
+    expect(create).toHaveClass("button");
+    expect(create).not.toHaveClass("primary");
+    expect(create).toHaveAttribute("href", "#/new-deck?instance=a");
+    // Under the heading and above the list, the library first.
+    const heading = screen.getByRole("heading", { name: "Decks" });
+    const list = document.querySelector(".deck-tree")!;
+    expect(
+      heading.compareDocumentPosition(library) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(library.compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(create.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add deck" })).toBeNull();
+  });
+
+  it("offers Create deck and Add from a link in one Add deck menu, where adding from a link is offered", () => {
+    renderScreen(tree, { importUrlHref: "#/import-url?instance=a" });
+    expect(screen.queryByRole("link", { name: "Create deck" })).toBeNull();
+    const button = screen.getByRole("button", { name: "Add deck" });
+    expect(button).toHaveTextContent("Add deck");
+    expect(button.compareDocumentPosition(document.querySelector(".deck-tree")!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    const link = screen.getByRole("link", { name: "Create deck" });
-    expect(link).toHaveClass("button", "primary");
-    expect(link).toHaveAttribute("href", "#/new-deck?instance=a");
+    fireEvent.click(button);
+    const menu = screen.getByRole("menu", { name: "Add deck" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => [item.textContent, item.getAttribute("href")]),
+    ).toEqual([
+      ["Create deck", "#/new-deck?instance=a"],
+      ["Add from a link", "#/import-url?instance=a"],
+    ]);
+    // One menu at a time: a deck's menu opening closes it.
+    openMenu("Kana");
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+    expect(screen.queryByRole("menu", { name: "Add deck" })).toBeNull();
   });
 });
 
@@ -1799,6 +1896,7 @@ describe("DeckListScreen dragging while the list changes", () => {
     const onEdit = vi.fn(async () => true);
     const props = (shown: DeckTree): Props => ({
       tree: shown,
+      deckHeld: () => false,
       collapsed: new Set(),
       onToggle: () => undefined,
       onUnfold: () => undefined,
@@ -1821,11 +1919,7 @@ describe("DeckListScreen dragging while the list changes", () => {
     };
   }
 
-  const titles = () =>
-    screen
-      .getAllByRole("link")
-      .map((link) => link.textContent)
-      .slice(0, -2);
+  const titles = treeLinks;
 
   /** Lifts the row at `index` with a long press, and moves to `y`. */
   function liftTo(index: number, y: number) {

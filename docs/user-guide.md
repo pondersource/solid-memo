@@ -57,35 +57,47 @@ The first screen offers three ways in
 
 - **Try it without logging in.** You study as a guest, and what you
   learn stays in this browser only, as a line at the top says, with
-  "Keep my study: log in" and "Discard". When you log in later, move
+  "Keep my study: log in" beside it and "Discard" in the menu. When you log in later, move
   your study into an instance you have or a new one, discard it, or
   decide later ([guest-mode.md](guest-mode.md)): each card is then in
   your Pod where you left it.
 - **Log in with your Pod.** Pick your provider, or type your WebID
-  under "Or use your WebID" and press "Log in with Solid". You log in
+  under "Or use your WebID" and press "Log in with Solid". Check
+  "Remember my WebID on this device" and the form is filled with it
+  next time. You log in
   on the provider's page and come back to Solid Memo, which finds your
   Pod from your profile and says "Your Pod is connected." Press
   Continue ([authentication.md](authentication.md)). To go straight on
   next time, on every device, first check "Don't show this screen after
   logging in"
   ([onboarding.md](onboarding.md#skipping-the-connected-screen)).
-- **No Pod yet?** "Create a Pod" opens a provider's sign-up page in a
-  new tab. Come back when you're done, and log in.
+- **No Pod yet?** Each provider is listed with its own "Create a Pod"
+  button, which opens that provider's sign-up page in a new tab. Come
+  back when you're done, and log in
+  ([onboarding.md](onboarding.md#offered-for-creating-a-pod)).
 
 The first time you log in, Solid Memo asks which storage to use if your
 Pod has more than one, then a name for your instance and where in your
 Pod to keep it. After that, logging in takes you straight to your
-decks. "Log out", at the top, ends the session.
+decks. "Log out", in the menu at the top, ends the session.
+
+Solid Memo also asks which type index lists the instance: a list in
+your profile that tells apps where your data is. It recommends your
+private one, and offers to create one if you have none. When your Pod
+has several, each says what Solid Memo knows of it, such as one that
+anyone can read. You can enter another type index in your Pod by its
+address too.
 
 ## On every screen
 
 - **At the top**: the Solid Memo logo, which takes you home; the
   language list (a globe and the language's name); the light and dark
-  toggle; and who you're logged in as, with "Log out".
-- **The instance bar** names the instance you're in, with "Open in
-  your Pod" (or "Kept in this browser", for a guest), and links to its
-  **Statistics** and **Preferences**, "Open in Studio" and "Switch
-  instance".
+  toggle; and who you're logged in as.
+- **Beside the logo**: **Statistics** and **Studio** for the instance
+  you're in, and **Menu**. The menu names the instance and holds its
+  **Preferences**, "Open in your Pod" (not for a guest, whose study is
+  kept in this browser), "Switch instance" and, last, "Log out" (for a
+  guest, "Discard"). A guest's "Keep my study: log in" stays in sight.
 - **The breadcrumb** under it shows where you are, such as Decks ›
   Spanish › Browser, each part a link back up. Back and Forward work,
   and every screen has its own address to bookmark or open in a new tab
@@ -107,6 +119,11 @@ The deck list is home. From the top:
   **Close** puts it away on this browser until a later version brings
   more. A first visit shows none, and a version that only fixes things
   brings none.
+- **Message of the day**: once you have a deck or a course, a short
+  line on about one day in three. It tells of a feature you may not know
+  of, a way to take part in the project, or donating. Every device shows
+  the same message that day. **Hide for today** (the cross) puts it away
+  on this browser until the next day.
 - **Today**: once you've studied today, your streak (days in a row), a
   word of praise and the day's numbers, with a link to all your
   statistics ([statistics.md](statistics.md#the-today-strip)). Finish
@@ -115,6 +132,14 @@ The deck list is home. From the top:
   streak that studying today keeps, a note on it that changes daily,
   and the cards left for today. After a streak has lapsed, a gentle
   note to start a new one.
+- **Leeches to cram**: on about one day in four, while some of your
+  cards are leeches (cards you keep forgetting), how many there are and
+  **Cram the leeches**, which crams every deck's leeches together.
+  Cramming changes no due date. Go through every leech and you come
+  back to a gold card, with a burst of sparkles, that says the cram is
+  complete. **Cram again** goes through them once more, if you like. It may come the same day as the
+  message of the day. **Hide for today** (the cross) puts it away on
+  this browser until the next day.
 - **Your courses**: each course you've added and not finished, started
   or not, with how many of its chapters are done and a button to start
   it or go on where you left off. Courses run alongside your other
@@ -122,6 +147,10 @@ The deck list is home. From the top:
   While all your decks are courses, the strip points to the **Deck
   library**, since you can add other decks at any time
   ([courses.md](courses.md#the-learners-flow)).
+- **Welcome back**: for a deck you paused that has resumed, while
+  it still has reviews from the pause: about how much of it you
+  probably still remember, how many reviews wait and over how many
+  days. It shows for up to 30 days after the deck resumed.
 - **Try FSRS-6**: while your instance schedules with SM-2, an invitation
   to switch to FSRS-6, the recommended scheduler, whose intervals
   differ more by your answer and adapt to how late you review. **Switch
@@ -129,17 +158,48 @@ The deck list is home. From the top:
   now** puts it away for good on every device, since your Pod's
   preferences keep it
   ([srs.md](srs.md#the-invitation-to-switch)).
+- Under the **Decks** heading, above your decks: **Deck library**,
+  then **Add deck**, a menu of **Create deck** and **Add from a link**.
 - **Decks**: each deck, with a **Study** button when cards are waiting
-  today, or "Done for today". Click a deck's name to open its page. A
+  today, or "Done for today". Once you've learned every card of a
+  deck, so that it has no new cards left, its row turns gold. A large
+  star near its end and smaller ones across it bounce in as the row
+  comes into view, followed by a glimmer of light. It stays gold
+  while you review it, until a new card is added. The stars are laid
+  out a little differently from row to row. A course turns gold only
+  once you've finished every chapter and learned every card of it. It
+  says "Course completed" after its name and gets a
+  larger star and more small ones. Click a deck's name to open its page. A
   library deck says "New release" after its name when the library has a
   newer release, and its page offers the update. A new instance with no
   decks offers the course for newcomers here: "Start the course".
 - Each deck's **menu**, at the end of its row, offers its preferences,
-  Rename, moves up, down and into groups, "Open in Studio", and "Delete
-  deck". Drag a deck onto another to make a group, and in and out of
-  groups. Deleting a group keeps its decks.
-- At the bottom: **Create deck**, **Deck library** and **Add from a
-  link**.
+  "Open in Studio", **Pause** (or **Resume**), Rename, moves up, down
+  and into groups, and "Delete deck". Drag a deck onto another to make a
+  group, and in and out of groups. Deleting a group keeps its decks.
+
+### Pausing a deck
+
+Set a deck aside for a while with **Pause** in its menu: after an exam,
+during a trip, or when a course is too much right now. Choose **Until I
+resume it**, or **Until a day** and pick the day. The dialog says how
+much of the deck you'll likely still remember then (after 30 days
+without a day).
+
+A paused deck stays in its place, dimmed, with "Paused" (and "until"
+its day) after its name. Its cards stay out of your study, the day's
+counts and the day's goal, so finishing your other decks finishes the
+day. A course pauses with its deck and leaves **Your courses**. You can
+still open the deck, browse its cards, edit it in the Studio and change
+its preferences. Nothing about your progress changes.
+
+**Resume** in its menu brings it back today, and a deck paused until a
+day comes back by itself that morning. Your memory kept fading
+meanwhile, so the reviews that fell due wait for you. Each day takes at
+most the deck's daily review limit, the cards you most likely still
+remember first, and no new cards come from the deck until the rest fits
+in a day. Cards you learned shortly before the pause may feel new again:
+that's expected ([srs.md](srs.md#pausing-a-deck)).
 
 ## A deck's page
 
@@ -212,7 +272,8 @@ reports ([deck-library.md](deck-library.md#reporting-a-mistake)).
 ### Cramming the leeches
 
 A leech is a card you keep forgetting: 4 times or more in its reviews of
-the last 12 months. **Cram the leeches**, under a deck's hardest cards,
+the last 12 months. It stops being one once you've recalled it 3 times
+in a row since you last forgot it, in each direction you study it in. **Cram the leeches**, under a deck's hardest cards,
 asks that deck's leeches now, due or not, shuffled. You answer them as
 in a study session, and a card you get wrong comes back later in the
 cram. At the end, **Cram again** goes through them once more, as often
@@ -228,8 +289,8 @@ leech only through your normal study
 
 ## Adding and editing cards
 
-- **Create deck**, under the deck list, asks for a name and the
-  language it's in.
+- **Create deck**, in the **Add deck** menu above the deck list, asks
+  for a name and the language it's in.
 - The **Browser**, from a deck's page, lists every card, ten to a page
   ([browsing.md](browsing.md)). There you describe the deck, choose
   which way it's studied (front to back, back to front, or both), add
@@ -244,7 +305,7 @@ leech only through your normal study
 
 ## The deck library
 
-**Deck library**, under the deck list, lists ready-made decks
+**Deck library**, above the deck list, lists ready-made decks
 ([deck-library.md](deck-library.md#in-the-app)), each with the
 languages its cards are in. Search by name, description or keyword, or
 narrow the list to topics, or to decks with cards in the languages you
@@ -265,10 +326,15 @@ adjectives.
   ([guest-mode.md](guest-mode.md#from-a-link)).
 - Check several decks and press **Import**, or import one from its own
   page. The copy is yours to edit. A deck you've imported is marked so.
-- **Add from a link** adds a deck or a course someone published in
-  their own Pod. Paste the link, and Solid Memo shows what it is and
-  where it's published before you add it
-  ([deck-library.md](deck-library.md#from-a-link)).
+- **Add from a link**, in the deck list's **Add deck** menu, adds a
+  deck or a course someone published in their own Pod. Paste the link,
+  and Solid Memo shows what it is and where it's published before you
+  add it
+  ([deck-library.md](deck-library.md#from-a-link)). Its **Copy link**
+  copies a link anyone can open, as a library deck's does. In the
+  Studio, a public release's screen has **Copy a link to try it**, which
+  copies the same link
+  ([studio.md](studio.md#publishing-a-release)).
 
 ## Courses
 
@@ -294,7 +360,7 @@ shared link, or the newcomer offer on an empty deck list
 
 ## Statistics
 
-**Statistics**, in the instance bar, shows your study over the last
+**Statistics**, at the top, shows your study over the last
 three months by default, or the last 30 days, the last 12 months or all
 time, as you pick above the figures. A guest has statistics too. Its
 tabs, each a link of its own, hold
@@ -336,7 +402,7 @@ These stay in your Pod with your answers, and nothing turns them off
 
 ## Preferences
 
-**Preferences**, in the instance bar:
+**Preferences**, in the menu at the top:
 
 | Setting | What it does |
 |---|---|
@@ -428,7 +494,7 @@ standard colors, so you can find it and go back to Standard.
 
 ## More than one instance
 
-"Switch instance", in the instance bar, lists your instances: open
+"Switch instance", in the menu at the top, lists your instances: open
 one, create a new one, attach one by its address, or delete one.
 
 For example, to keep your language decks apart from your work decks,
@@ -462,9 +528,9 @@ why, and the document stays as it is.
 
 ## Solid Memo Studio
 
-"Open in Studio", in the instance bar, on a deck's page or in a deck's
-menu, opens Solid Memo Studio, a second app for managing many decks
-and cards at once and for writing decks and courses to publish
+"Studio" at the top, or "Open in Studio" on a deck's page or in a
+deck's menu, opens Solid Memo Studio. It is a second app for managing
+many decks and cards at once and for writing decks and courses to publish
 ([studio.md](studio.md)). Its search finds an Arabic word with or
 without its vowel marks: كتاب finds كِتَاب.
 
@@ -501,6 +567,7 @@ ones in the [online report](https://journeys.solid-memo.com/).
 | Studying | full-learner | 06, 13 |
 | Grouping decks | full-learner | 09–11 |
 | Statistics, and a card's history | full-learner | 15–15b |
+| Paging through a library deck's cards and opening one, before importing it | full-learner | 15c–15d |
 | Previewing and importing a library deck | full-learner | 16–17 |
 | Narrowing the deck library to the cards' language | [library-languages.journey.ts](../e2e/journeys/journeys/library-languages.journey.ts) | 02–04 |
 | Describing a deck in two languages, and switching language | full-learner | 18–20b |
@@ -517,6 +584,8 @@ ones in the [online report](https://journeys.solid-memo.com/).
 | Writing a course in the Studio, trying it and publishing it | studio-course.journey.ts, first journey | 05–11 |
 | Trying the app as a guest, and moving the study into a pod | [guest.journey.ts](../e2e/journeys/journeys/guest.journey.ts) | 02–11 |
 | A library deck's link, opened in another browser as a guest | [try-link.journey.ts](../e2e/journeys/journeys/try-link.journey.ts) | 02–05 |
+| A release's link, opened where you already study: Add from a link in your instance | try-link | 06 |
+| A release's link copied in the Studio, opened in another browser as a guest | studio-course.journey.ts, first journey | 12–14 |
 | A screen that breaks: "Something went wrong", its details and its report | [render-error.journey.ts](../e2e/journeys/journeys/render-error.journey.ts) | 02–06 |
 | Dark, High contrast and Larger, kept in the Pod and found on a second device | [returning-learner.journey.ts](../e2e/journeys/journeys/returning-learner.journey.ts) | 03–05, 08–11 |
 | A palette of one's own with too little contrast, used anyway and found on a third device, then reset | returning-learner.journey.ts | 12–14 |
@@ -526,6 +595,20 @@ ones in the [online report](https://journeys.solid-memo.com/).
 | Switching to FSRS-6 from the invitation, then reviewing with it | [later-day.journey.ts](../e2e/journeys/journeys/later-day.journey.ts) | 03, 06–09 |
 | A later study day, forgotten cards and the hardest cards, with no leech | later-day | 07–12 |
 | Welcomed back with the streak before the day's first answer | later-day | 07 |
+| The day's study done, celebrated right after the session that finished it, and not again | later-day | 09, 12 |
+| Cramming the leeches of every deck together, which records nothing | later-day | 11b–11c |
 | Updating a library deck to its new release, keeping progress | [library-upgrade.journey.ts](../e2e/journeys/journeys/library-upgrade.journey.ts) | 04–10 |
 | Undoing an answer, and resetting today's study | [reset-day.journey.ts](../e2e/journeys/journeys/reset-day.journey.ts) | 07–12 |
 | Reloading in the middle of a study session | [study-reload.journey.ts](../e2e/journeys/journeys/study-reload.journey.ts) | 05–10 |
+| Removing a card, in Solid Memo and the Studio, and undoing a delete | [card-removal.journey.ts](../e2e/journeys/journeys/card-removal.journey.ts) | 04–12 |
+| Studying in two tabs and on two devices at once, and editing cards in both apps | [concurrent-writes.journey.ts](../e2e/journeys/journeys/concurrent-writes.journey.ts) | 04–24 |
+| The app in Swedish, Korean and German: from the browser, the language list and Preferences, through a login, a reload and the Studio, and a language that can't be loaded | [languages.journey.ts](../e2e/journeys/journeys/languages.journey.ts) | 01–08 |
+| Logging out in one tab, and the other tab logged out too | [two-tabs.journey.ts](../e2e/journeys/journeys/two-tabs.journey.ts) | 03–05 |
+| Pausing a deck until a day and until resumed, kept in the Pod and shown in the Studio, and resuming it | [pause-deck.journey.ts](../e2e/journeys/journeys/pause-deck.journey.ts) | 04–09 |
+| A deck added by link whose pictures are on other servers, shown only once you choose | [linked-deck-pictures.journey.ts](../e2e/journeys/journeys/linked-deck-pictures.journey.ts) | 02–05 |
+| An instance made by an older version, its format update put off, cut off part-way and finished | [format-update.journey.ts](../e2e/journeys/journeys/format-update.journey.ts) | 03–09 |
+| Attaching an instance another user shares, and what Solid Memo leaves of theirs when you remove its decks or it | [pod-safety.journey.ts](../e2e/journeys/journeys/pod-safety.journey.ts), first and second journeys | 03–06 |
+| A shared draft the Studio doesn't open, and a release the Pod doesn't make public, each saying why | pod-safety, third and fourth journeys | 03–05 |
+| Deleting an instance whose deck shares a document with another app's data | pod-safety, fifth journey | 03–05 |
+| Attaching an instance at the Pod's root, studying it and removing a deck in the Studio | pod-safety, sixth journey | 03–07 |
+| Every screen in the other palettes and themes: the learner's, the library's, the Studio's and the errors' | [tour-learner.journey.ts](../e2e/journeys/journeys/tour-learner.journey.ts), [tour-library.journey.ts](../e2e/journeys/journeys/tour-library.journey.ts), [tour-studio.journey.ts](../e2e/journeys/journeys/tour-studio.journey.ts), [tour-errors.journey.ts](../e2e/journeys/journeys/tour-errors.journey.ts) | all |

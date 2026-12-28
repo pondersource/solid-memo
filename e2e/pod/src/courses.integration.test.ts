@@ -17,7 +17,7 @@ import { describe, expect, inject, it } from "vitest";
 import { SHAPE_SOURCES, shapesFetch } from "@solid-memo/vocab/tooling/testing/shapeSources";
 import { createUseCases } from "@solid-memo/application/useCases";
 import { NO_PORTS } from "@solid-memo/application/testing/noPorts";
-import type { DeckLibrary } from "@solid-memo/application/ports";
+import type { DeckLibrary } from "@solid-memo/application/ports/library";
 import type { CourseOutline } from "@solid-memo/domain/course";
 import type { LibraryCard, LibraryDeck, LibraryDeckContent } from "@solid-memo/domain/library";
 import { librarySeriesUrlOf } from "@solid-memo/domain/libraryLayout";
@@ -27,7 +27,6 @@ import { createSolidDeckRepository } from "@solid-memo/solid/solidDeckRepository
 import { createSolidInstanceCopier } from "@solid-memo/solid/solidInstanceCopier";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
-import { createSolidRepairRepository } from "@solid-memo/solid/solidRepairRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
 
@@ -162,7 +161,6 @@ function app() {
     preferencesRepository: createSolidPreferencesRepository(deps),
     reviewStateRepository,
     shapeValidator,
-    repairRepository: createSolidRepairRepository({ fetch }),
     instanceCopier: createSolidInstanceCopier({ fetch }),
     answerLog,
   });

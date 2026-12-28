@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useMemo } from "preact/hooks";
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useQuery, type QueryKey } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { Deck } from "@solid-memo/domain/deck";
 import { deckLanguages, type StatedLanguages } from "@solid-memo/domain/deckLanguages";
@@ -16,7 +16,9 @@ import { useI18n } from "@solid-memo/ui/i18n";
 import { Loading } from "@solid-memo/ui/Loading";
 import { routeToHash } from "@solid-memo/ui/router";
 import { DeckAboutScreen } from "./DeckAboutScreen";
+import { changes, useWrite } from "@solid-memo/ui/writeEffects";
 import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /** One save of the screen: the write, and the queries it changes beside the decks'. */
 interface Save {
@@ -48,30 +50,19 @@ export function DeckAboutContainer({
   instance: Instance;
   deck: Deck;
   appHref: string;
-  /** The deck's health, where data set aside is repaired. */
+  /** The deck's health, which names what does not conform. */
   healthHref: string;
 }) {
   const { t, errorText } = useI18n();
-  const queryClient = useQueryClient();
   const isCourse = useCopies(useCases, [deck]).isCourse(deck);
   const { release, error: releaseError } = useDeckReleaseQuery(useCases, deck);
 
-  const preferencesQuery = useQuery({
-    queryKey: queryKeys.preferences(instance.url),
-    queryFn: () => useCases.getPreferences(instance.url),
-  });
+  const preferencesQuery = useQuery(queries.preferences(useCases, instance.url));
   // After the preferences' own query, which reads them.
-  const readOnly = useDataCheck(useCases, instance.url).readOnly(deck);
-  const cardsQuery = useQuery({
-    queryKey: queryKeys.cards(deck.cardsDocumentUrl),
-    queryFn: () => useCases.listCards(deck),
-  });
+  const readOnly = useDataCheck(useCases, instance.url).hold({ kind: "deck", deck });
+  const cardsQuery = useQuery(queries.cards(useCases, deck));
   // The same query as Solid Memo's course screens, so a change shows there.
-  const courseQuery = useQuery({
-    queryKey: queryKeys.course(deck.url),
-    queryFn: () => useCases.getCourse(deck),
-    enabled: isCourse,
-  });
+  const courseQuery = useQuery({ ...queries.course(useCases, deck), enabled: isCourse });
   // The release decides which cards are the user's to settle: none is counted until it is known.
   const languages = useMemo(
     () =>
@@ -81,21 +72,13 @@ export function DeckAboutContainer({
     [cardsQuery.data, release],
   );
 
-  const save = useMutation({
+  const save = useWrite({
     mutationFn: ({ write }: Save) => write(),
-    onSuccess: async (_written, { touches = [] }) => {
-      await Promise.all(
-        [queryKeys.allDecks(), ...touches].map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }),
-        ),
-      );
-      queryClient.removeQueries({ queryKey: queryKeys.studyQueue(deck.url) });
-    },
+    changes: ({ touches = [] }) => [changes.deckSchedule(deck), changes.reads(...touches)],
   });
-  const stateLanguages = useMutation({
+  const stateLanguages = useWrite({
     mutationFn: (languages: StatedLanguages) => useCases.stateCardLanguages(deck, languages),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.cards(deck.cardsDocumentUrl) }),
+    changes: () => [changes.cards(deck)],
   });
   const run = (write: Save["write"], touches?: QueryKey[]) =>
     save.mutateAsync({ write, touches }).then(

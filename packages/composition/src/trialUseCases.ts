@@ -5,15 +5,17 @@
 import type { TrialSandbox } from "@solid-memo/application/trial";
 import { createAnswerStore } from "@solid-memo/application/answerStore";
 import { createCourseUseCases } from "@solid-memo/application/courses";
+import { createReadScope } from "@solid-memo/application/readScope";
 import { createDigestStore } from "@solid-memo/application/digestStore";
 import { createInstanceUseCases } from "@solid-memo/application/instances";
+import { inTurns } from "@solid-memo/application/atOnce";
 import { createLibraryUseCases } from "@solid-memo/application/library";
 import { createPreferenceStore } from "@solid-memo/application/preferenceStore";
 import { createPreferenceUseCases } from "@solid-memo/application/preferences";
 import { createStudyUseCases } from "@solid-memo/application/study";
 import type { Dependencies } from "@solid-memo/application/useCases";
-import { DEFAULT_PALETTE } from "@solid-memo/domain/palette";
-import { DEFAULT_TEXT_SIZE } from "@solid-memo/domain/textSize";
+import { deviceChoices, type DeviceChoices } from "@solid-memo/application/deviceChoices";
+import { UNKEPT_STORE } from "@solid-memo/application/deviceValues";
 import type { ReleaseDraft } from "@solid-memo/domain/release/releaseDraft";
 import { TRIAL_ORIGIN } from "@solid-memo/domain/release/trial";
 import { createDraftDeckLibrary } from "@solid-memo/solid/draftDeckLibrary";
@@ -29,7 +31,7 @@ import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRe
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidStorageGateway } from "@solid-memo/solid/solidStorageGateway";
-import { getProfileStorages } from "@solid-memo/solid/client/resources";
+import { getProfileStorages } from "@solid-memo/solid-client/resources";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
 
 /** What a trial takes from the page it is played in. */
@@ -92,7 +94,7 @@ export function createTrialUseCases(
     ruleset,
     preferenceStore,
     answerStore,
-    storageGateway,
+    readScope: createReadScope({ storageGateway, webId: noOne }),
     webId: noOne,
     now,
   });
@@ -134,6 +136,7 @@ export function createTrialUseCases(
         deckRepository,
         reviewStateRepository,
         courses,
+        cardsTurn: inTurns(),
       }),
       ...createStudyUseCases({
         deckRepository,
@@ -170,23 +173,11 @@ export function readOnlyFetch(fetch: typeof globalThis.fetch): typeof globalThis
 /**
  * What the device keeps of how the app is shown, none of which is a
  * trial's: the page's language, theme, palette and text size are the
- * page's, so a trial keeps no choice of them, and it has no palettes of
- * its own.
+ * page's, so a trial keeps them in a store that keeps nothing, and it
+ * has no palettes of its own.
  */
-export const NO_DEVICE: Pick<
-  Dependencies,
-  | "languagePreference"
-  | "themePreference"
-  | "palettePreference"
-  | "customPalettePreference"
-  | "textSizePreference"
-  | "paletteRepository"
-> = {
-  languagePreference: { chosen: () => null, choose: () => undefined },
-  themePreference: { chosen: () => "system", choose: () => undefined },
-  palettePreference: { chosen: () => DEFAULT_PALETTE, choose: () => undefined },
-  customPalettePreference: { chosen: () => null, choose: () => undefined },
-  textSizePreference: { chosen: () => DEFAULT_TEXT_SIZE, choose: () => undefined },
+export const NO_DEVICE: DeviceChoices & Pick<Dependencies, "paletteRepository"> = {
+  ...deviceChoices(UNKEPT_STORE),
   paletteRepository: {
     listPalettes: async () => [],
     savePalette: async () => {

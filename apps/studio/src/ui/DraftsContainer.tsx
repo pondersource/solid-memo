@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useEffect } from "preact/hooks";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CreatedDraft, NewDraft } from "@solid-memo/application/releaseDrafts";
 import type { UseCases } from "@solid-memo/application/useCases";
 import { decksOf } from "@solid-memo/domain/deckTree";
@@ -15,7 +15,9 @@ import { ErrorMessage } from "@solid-memo/ui/ErrorMessage";
 import { useI18n } from "@solid-memo/ui/i18n";
 import { Loading } from "@solid-memo/ui/Loading";
 import { DraftsScreen } from "./DraftsScreen";
+import { changes, useWrite } from "@solid-memo/ui/writeEffects";
 import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /**
  * The drafts screen's data: the instance's drafts (queryKeys.releaseDrafts) and its
@@ -34,7 +36,6 @@ import { queryKeys } from "./queryKeys";
 export function DraftsContainer({
   useCases,
   instance,
-  webId,
   healthHref,
   releasesHref,
   draftHref,
@@ -42,8 +43,6 @@ export function DraftsContainer({
 }: {
   useCases: UseCases;
   instance: Instance;
-  /** Who makes a draft (createReleaseDraft). */
-  webId: string;
   healthHref: string;
   releasesHref: string;
   draftHref: (draft: ReleaseDraftSummary) => string;
@@ -53,36 +52,28 @@ export function DraftsContainer({
   const { t, errorText } = useI18n();
   const queryClient = useQueryClient();
   const check = useDataCheck(useCases, instance.url);
-  const draftsQuery = useQuery({
-    queryKey: queryKeys.releaseDrafts(instance.url),
-    queryFn: () => useCases.listReleaseDrafts(instance.url),
-  });
-  const treeQuery = useQuery({
-    queryKey: queryKeys.deckTree(instance.url),
-    queryFn: () => useCases.listDeckTree(instance.url),
-  });
-  const reread = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.releaseDrafts(instance.url) }),
-      // The instance's check covers its drafts' documents too.
-      queryClient.invalidateQueries({ queryKey: queryKeys.validation(instance.url) }),
-    ]);
+  const draftsQuery = useQuery(queries.releaseDrafts(useCases, instance.url));
+  const treeQuery = useQuery(queries.deckTree(useCases, instance.url));
+  // The instance's check covers its drafts' documents too.
+  const reread = () => [
+    changes.reads(queryKeys.releaseDrafts(instance.url), queryKeys.validation(instance.url)),
+  ];
   const forget = (draft: ReleaseDraftSummary) =>
     queryClient.removeQueries({ queryKey: queryKeys.releaseDraft(draft.url) });
-  const createMutation = useMutation({
+  const createMutation = useWrite({
     scope: { id: catalogScope(instance.url) },
-    mutationFn: (from: NewDraft) => useCases.createReleaseDraft(instance.url, from, webId),
+    mutationFn: (from: NewDraft) => useCases.createReleaseDraft(instance.url, from),
+    changes: reread,
     onSuccess: (created) => created !== null && forget(created.draft),
-    onSettled: reread,
   });
-  const deleteMutation = useMutation({
+  const deleteMutation = useWrite({
     scope: { id: catalogScope(instance.url) },
     mutationFn: async (draft: ReleaseDraftSummary) => {
       await useCases.deleteReleaseDraft(draft);
       return draft;
     },
-    onSuccess: forget,
-    onSettled: reread,
+    changes: reread,
+    onSuccess: (draft) => forget(draft),
   });
 
   const created = createMutation.data ?? null;
@@ -101,7 +92,7 @@ export function DraftsContainer({
       instance={instance}
       drafts={draftsQuery.data}
       decks={decksOf(treeQuery.data.children)}
-      readOnly={check.readOnly() ?? (check.arrangementSetAside ? "setAside" : null)}
+      readOnly={check.hold({ kind: "catalogue" })}
       healthHref={healthHref}
       releasesHref={releasesHref}
       draftHref={draftHref}

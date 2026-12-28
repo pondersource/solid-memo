@@ -6,7 +6,9 @@
 
 /**
  * Deck groups (docs/data-model.md "Deck groups") against a real Solid
- * server: the decks of an instance grouped, nested, moved, renamed and
+ * server: new decks listed in the order they were made, each placed
+ * last with its position, whatever order the server keeps statements
+ * in; the decks of an instance grouped, nested, moved, renamed and
  * ungrouped, each edit one PATCH of catalog.ttl, read back as written by
  * a new page and valid; a grouped deck removed leaves its group; and an
  * edit made while another tab adds a deck keeps that deck, as the edit
@@ -29,7 +31,6 @@ import { createSolidDigestRepository } from "@solid-memo/solid/solidDigestReposi
 import { createSolidInstanceCopier } from "@solid-memo/solid/solidInstanceCopier";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
-import { createSolidRepairRepository } from "@solid-memo/solid/solidRepairRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
 import { createWriteFence } from "@solid-memo/solid/writeFence";
@@ -69,7 +70,6 @@ function page(beforeWrite: (url: string) => Promise<void> = async () => undefine
     preferencesRepository: createSolidPreferencesRepository({ fetch: podFetch, checkWrite }),
     reviewStateRepository: createSolidReviewStateRepository({ fetch: podFetch, checkWrite }),
     shapeValidator,
-    repairRepository: createSolidRepairRepository({ fetch: podFetch }),
     instanceCopier: createSolidInstanceCopier({ fetch: podFetch }),
     writeFence,
     digestRepository: createSolidDigestRepository({ fetch: podFetch, checkWrite }),
@@ -104,18 +104,9 @@ async function seed(server: string): Promise<{ instanceUrl: string; decks: Recor
     { containerUrl: `${base}solid-memo/`, name: "Main", registrationTarget: "private" },
   );
   const decks: Record<string, Deck> = {};
-  let after: string | null = null;
-  for (const name of ["A", "B", "C", "D"]) {
-    const deck = await useCases.createDeck(instance.url, { en: name });
-    decks[name] = deck;
-    // New decks have no position, so they come in the order the server keeps them in: put them in this one.
-    await useCases.editDeckTree(instance.url, {
-      kind: "move",
-      node: deck.url,
-      to: { parent: null, after },
-    });
-    after = deck.url;
-  }
+  // Each new deck is placed last, its position written: no edit puts them in order.
+  for (const name of ["A", "B", "C", "D"])
+    decks[name] = await useCases.createDeck(instance.url, { en: name });
   return { instanceUrl: instance.url, decks };
 }
 
@@ -131,6 +122,19 @@ describe.each(SERVERS)("deck groups on $name", ({ url: server }) => {
   let conditional = false;
   beforeAll(async () => {
     conditional = (await preconditionsOf(server)).edits && (await etagMarksEveryEdit(server));
+  });
+
+  it("lists new decks in the order they were made, on a new page, whatever order the server keeps statements in", async () => {
+    const { instanceUrl } = await seed(server);
+    expect(names((await page().listDeckTree(instanceUrl)).children)).toEqual(["A", "B", "C", "D"]);
+    await page().createDeck(instanceUrl, { en: "E" });
+    expect(names((await page().listDeckTree(instanceUrl)).children)).toEqual([
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+    ]);
   });
 
   it("groups, nests, moves, renames and ungroups decks, each edit read back as written and the instance valid", async () => {

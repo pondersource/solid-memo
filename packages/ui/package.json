@@ -14,6 +14,7 @@
     "./dataCheck": "./src/ui/dataCheck.ts",
     "./panelFocus": "./src/ui/panelFocus.ts",
     "./remembered": "./src/ui/remembered.ts",
+    "./deviceValues": "./src/ui/deviceValues.ts",
     "./markdownCache": "./src/ui/markdownCache.ts",
     "./motion": "./src/ui/motion.ts",
     "./keepSchedule": "./src/ui/keepSchedule.ts",
@@ -27,9 +28,12 @@
     "./deckTreeEditor": "./src/ui/deckTreeEditor.ts",
     "./courseLinks": "./src/ui/courseLinks.ts",
     "./queryKeys": "./src/ui/queryKeys.ts",
+    "./queries": "./src/ui/queries.ts",
+    "./writeEffects": "./src/ui/writeEffects.ts",
     "./composing": "./src/ui/composing.ts",
     "./askFirst": "./src/ui/askFirst.ts",
     "./retryable": "./src/ui/retryable.ts",
+    "./bounded": "./src/ui/bounded.ts",
     "./test/setup": "./src/test/setup.ts",
     "./test/catalogs": "./src/test/catalogs.ts",
     "./test/useCasesFake": "./src/test/useCasesFake.ts",
@@ -41,24 +45,28 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run --coverage",
     "test:unit": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "storybook": "storybook dev --port 6006 --no-open",
+    "build:storybook": "storybook build --output-dir dist --quiet"
   },
   "dependencies": {
-    "@fontsource-variable/fredoka": "^5.3.0",
-    "@fontsource-variable/noto-naskh-arabic": "^5.3.0",
-    "@fontsource/bangers": "^5.3.0",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/noto-naskh-arabic": "^5.3.1",
+    "@fontsource/bangers": "^5.3.1",
     "@solid-memo/application": "*",
     "@solid-memo/domain": "*",
     "@solid-memo/markdown": "*",
     "@solid-memo/vocab": "*",
-    "@tanstack/react-query": "^5.107.1",
-    "preact": "^11.2.0"
+    "@tanstack/react-query": "^5.108.9",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@storybook/preact-vite": "^11.1.0",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/preact": "^3.2.6",
     "happy-dom": "^21.0.4",
-    "vite": "^8.3.7"
+    "storybook": "^11.1.0",
+    "vite": "^8.4.6"
   }
 }

@@ -3,7 +3,7 @@
   "private": true,
   "description": "Pivot, installed into the end-to-end tests' image (e2e/pod/servers/pivot/Dockerfile).",
   "dependencies": {
-    "@solid/pivot": "1.9.1"
+    "@solid/pivot": "1.9.2"
   },
-  "packageManager": "npm@12.2.2"
+  "packageManager": "npm@12.2.3"
 }

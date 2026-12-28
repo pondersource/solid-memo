@@ -7,7 +7,7 @@
  * other code (docs/vendor-code.md#maturity). It walks package-lock.json
  * from the app the site serves (apps/web, which loads apps/studio), and
  * from the Solid client a build may put in place of Inrupt's
- * (packages/solid-memo-client, scripts/solidClient.ts), over
+ * (packages/adapters/solid-memo-client, scripts/solidClient.ts), over
  * what each package needs at run time (`dependencies`, the
  * `optionalDependencies` npm installed, and the `peerDependencies` not
  * marked optional), and fails on a version before 1.0.0 or with a
@@ -58,7 +58,7 @@ export type LockEntry = {
 export type Lockfile = { packages: Record<string, LockEntry> };
 
 /** The workspace packages whose run-time dependencies are shipped. */
-export const SHIPPED = ["apps/web", "packages/solid-memo-client"];
+export const SHIPPED = ["apps/web", "packages/adapters/solid-memo-client"];
 
 /** The unready versions the app may ship, and why (docs/vendor-code.md#maturity). */
 export const ALLOWED: Record<string, string> = {
@@ -74,6 +74,8 @@ export const ALLOWED: Record<string, string> = {
 export const INSTALL_SCRIPTS: Record<string, string> = {
   fsevents:
     "File watching on macOS, an optional dependency of Vite and others; its package carries the binary built, which its script only builds again.",
+  esbuild:
+    "The bundler Storybook builds with; its binary comes in the platform's optional package (@esbuild/linux-x64 and the like), which its script only fetches when missing and links in place of a stub, for speed.",
 };
 
 /**

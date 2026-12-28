@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/preact";
 import type { Card } from "@solid-memo/domain/deck";
 import type { LibraryUpgradePlan } from "@solid-memo/domain/libraryUpgrade";
+import { LIST_LIMIT } from "./bounded";
 import { createI18n, I18nProvider } from "./i18n";
 import { describeChanges, LibraryUpgradeNotice } from "./LibraryUpgradeNotice";
 
@@ -54,6 +55,31 @@ function renderNotice(overrides: Partial<Parameters<typeof LibraryUpgradeNotice>
 }
 
 describe("describeChanges", () => {
+  it("counts the cards of a plan's frozen lists once, for every copy that shares them", () => {
+    let looks = 0;
+    // A card that counts each time it's asked whether it's retired.
+    const looked = <T extends object>(card: T): T =>
+      Object.defineProperty({ ...card }, "retired", {
+        get: () => {
+          looks += 1;
+          return undefined;
+        },
+      });
+    const add = Object.freeze([looked(libraryCard("no")), looked(libraryCard("ax"))]);
+    const change = Object.freeze([looked(libraryCard("se"))]);
+    const about = Object.freeze([looked(card("dk"))]);
+    const shared = { ...plan, add, change, about, remove: [] };
+    // One plan per copy, as the copies of one release have them, each described on each render.
+    for (let render = 0; render < 3; render += 1) {
+      for (let copy = 0; copy < 10; copy += 1) {
+        expect(describeChanges({ ...shared }, en)).toBe(
+          "adds 2 cards, changes 1 card and records what 1 card is about",
+        );
+      }
+    }
+    expect(looks).toBe(add.length + change.length + about.length);
+  });
+
   it("names what the update does, in a list", () => {
     expect(describeChanges(plan, en)).toBe("adds 1 card, changes 2 cards and removes 1 card");
     expect(
@@ -216,6 +242,31 @@ describe("LibraryUpgradeNotice", () => {
     const removed = screen.getByText("Cards the update removes").closest("details")!;
     expect(removed).not.toHaveAttribute("open");
     expect(removed.querySelectorAll("li")).toHaveLength(11);
+  });
+
+  it("lists at most LIST_LIMIT of the cards it removes or retires, and says how many more", () => {
+    const many = (prefix: string, length: number) =>
+      Array.from({ length }, (_, at) => card(`${prefix}-${at}`));
+    renderNotice({
+      plan: { ...plan, retire: many("old", 51), remove: many("gone", 2000), notes: [] },
+    });
+    const removed = screen.getByText("Cards the update removes").closest("details")!;
+    expect(removed.querySelectorAll("li")).toHaveLength(LIST_LIMIT);
+    expect(removed).toHaveTextContent("And 1,950 more cards, not listed here.");
+    const retired = screen.getByText("Cards the update retires").closest("details")!;
+    expect(retired.querySelectorAll("li")).toHaveLength(LIST_LIMIT);
+    expect(retired).toHaveTextContent("And 1 more card, not listed here.");
+  });
+
+  it("lists the notes of at most LIST_LIMIT releases, and says how many more", () => {
+    const notes = Array.from({ length: 2000 }, (_, at) => ({
+      version: String(at + 2),
+      notes: `Note ${at + 2}.`,
+    }));
+    renderNotice({ plan: { ...plan, remove: [], retire: [], notes } });
+    const region = screen.getByRole("region", { name: "Newer library release" });
+    expect(region.querySelectorAll("li")).toHaveLength(LIST_LIMIT);
+    expect(region).toHaveTextContent("And the notes of 1,950 more releases, not listed here.");
   });
 
   it("says nothing of removals, kept cards or notes when there are none, and counts kept cards", () => {

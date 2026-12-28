@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 import { describe, expect, inject, it } from "vitest";
 import { DataFactory, Parser, Store } from "n3";
-import { createContainerAt } from "@solid-memo/solid/client/resources";
+import { createContainerAt } from "@solid-memo/solid-client/resources";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidDeckRepository } from "@solid-memo/solid/solidDeckRepository";
 import { createSolidAnswerLog } from "@solid-memo/solid/solidAnswerLog";

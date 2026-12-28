@@ -76,6 +76,33 @@ describe("PreferencesScreen", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it("shows the language chosen at once, while its messages load, and the one spoken if they cannot be", async () => {
+    let fail!: (error: unknown) => void;
+    const onChoose = vi.fn(() => new Promise<void>((_, reject) => (fail = reject)));
+    const screenIn = () => (
+      <I18nProvider locale="ko" onChoose={onChoose}>
+        <PreferencesScreen
+          instanceUrl={INSTANCE}
+          preferences={DEFAULT_PREFERENCES}
+          busy={false}
+          error={null}
+          onSave={vi.fn()}
+        />
+      </I18nProvider>
+    );
+    const { rerender } = render(screenIn());
+    fireEvent.click(screen.getByRole("radio", { name: "Deutsch" }));
+    expect(screen.getByRole("radio", { name: "Deutsch" })).toBeChecked();
+    // Drawn again before the messages are here, it keeps the choice.
+    rerender(screenIn());
+    expect(screen.getByRole("radio", { name: "Deutsch" })).toBeChecked();
+
+    await act(async () => fail(new TypeError("Failed to fetch")));
+    const group = screen.getByRole("group", { name: "언어" });
+    await waitFor(() => expect(within(group).getByRole("alert")).toHaveTextContent("Deutsch"));
+    expect(screen.getByRole("radio", { name: "한국어" })).toBeChecked();
+  });
+
   it("switches the theme right away, and saves the one chosen with the preferences", () => {
     const onChoose = vi.fn();
     const onSave = vi.fn();

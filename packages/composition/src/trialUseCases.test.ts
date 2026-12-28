@@ -12,6 +12,20 @@ import { DRAFT, playableCourseDraft } from "@solid-memo/domain/testing/releaseDr
 import { createShaclShapeValidator } from "@solid-memo/solid/shaclShapeValidator";
 import { createAppUseCases } from "./appUseCases";
 import { createTrialUseCases, NO_DEVICE, readOnlyFetch } from "./trialUseCases";
+import { inProcessWorker } from "@solid-memo/solid/testing/inProcessWorker";
+
+/** Who is logged in. */
+const login = vi.hoisted(() => ({ webId: undefined as string | undefined }));
+vi.mock("@solid-memo/solid/solidSession", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@solid-memo/solid/solidSession")>();
+  return {
+    ...original,
+    createSolidSession: (...args: Parameters<typeof original.createSolidSession>) => ({
+      ...original.createSolidSession(...args),
+      webId: () => login.webId,
+    }),
+  };
+});
 
 const SERVED = "http://localhost:5173/";
 
@@ -31,6 +45,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(servedSiteNetwork));
 });
 afterEach(() => {
+  login.webId = undefined;
   vi.unstubAllGlobals();
 });
 
@@ -62,18 +77,25 @@ describe("readOnlyFetch", () => {
 
 describe("NO_DEVICE", () => {
   it("keeps no choice of how the app is shown, and no palettes", async () => {
-    const { languagePreference, themePreference, palettePreference, customPalettePreference } =
-      NO_DEVICE;
-    languagePreference.choose("sv");
-    themePreference.choose("dark");
-    palettePreference.choose("parchment");
-    customPalettePreference.choose({} as never);
-    NO_DEVICE.textSizePreference.choose("larger");
-    expect(languagePreference.chosen()).toBeNull();
-    expect(themePreference.chosen()).toBe("system");
-    expect(palettePreference.chosen()).toBe("standard");
-    expect(customPalettePreference.chosen()).toBeNull();
-    expect(NO_DEVICE.textSizePreference.chosen()).toBe("default");
+    const {
+      languagePreference,
+      themePreference,
+      palettePreference,
+      customPalettePreference,
+      seenHighlights,
+    } = NO_DEVICE;
+    languagePreference.write("sv");
+    themePreference.write("dark");
+    palettePreference.write("parchment");
+    customPalettePreference.write({} as never);
+    NO_DEVICE.textSizePreference.write("larger");
+    seenHighlights.write(["a"]);
+    expect(languagePreference.read()).toBeNull();
+    expect(themePreference.read()).toBe("system");
+    expect(palettePreference.read()).toBe("standard");
+    expect(customPalettePreference.read()).toBeNull();
+    expect(NO_DEVICE.textSizePreference.read()).toBe("default");
+    expect(seenHighlights.read()).toBeNull();
     await expect(NO_DEVICE.paletteRepository.listPalettes(TRIAL_ORIGIN)).resolves.toEqual([]);
     await expect(
       NO_DEVICE.paletteRepository.savePalette(TRIAL_ORIGIN, {} as never),
@@ -121,6 +143,7 @@ describe("createTrialUseCases", () => {
       servedSite: SERVED,
       ruleset: "test",
       indexedDB: undefined,
+      spawnWorker: () => inProcessWorker(),
     });
     await app.startGuest("My study");
     const [instance] = await app.listInstances(GUEST_SESSION);
@@ -142,6 +165,7 @@ describe("createTrialUseCases", () => {
     await expect(useCases.getStudyCounts(played.url, deck, new Date())).resolves.toEqual({
       dueCount: expect.any(Number),
       newCount: expect.any(Number),
+      learned: expect.any(Boolean),
     });
 
     // Another trial starts afresh.
@@ -154,5 +178,36 @@ describe("createTrialUseCases", () => {
     expect(requests.every(({ url, method }) => url.startsWith(SERVED) && method === "GET")).toBe(
       true,
     );
+  });
+
+  it("checks a trial's documents in its own pod without asking for the user's folders, which cannot be read", {
+    timeout: 60_000,
+  }, async () => {
+    const alice = "https://alice.example/";
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.startsWith(alice)) return servedSiteNetwork(input, init);
+      asked.push(url);
+      return Promise.resolve(new Response("", { status: 500 }));
+    });
+    const app = createAppUseCases({
+      clientName: "Solid Memo",
+      servedSite: SERVED,
+      ruleset: "test",
+      indexedDB: undefined,
+      spawnWorker: () => inProcessWorker(),
+    });
+    await app.startGuest("My study");
+    const [instance] = await app.listInstances(GUEST_SESSION);
+    login.webId = `${alice}profile/card#me`;
+    const opened = await app.openTrial(playableCourseDraft(), instance!.url);
+    if (!opened.ok) throw new Error("The course can be played.");
+    const { useCases, instance: played, deck } = opened.trial;
+    const question = (await useCases.getCourse(deck)).cards.get("q-a-1a")!;
+    await useCases.answerCourseQuestion(played.url, deck, question, { correct: true }, new Date());
+    // The session over, its reviews document is checked.
+    await expect(useCases.refreshStudyDigest(played.url, deck)).resolves.toBeUndefined();
+    expect(asked).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { ComponentChildren } from "preact";
+import type { Banner } from "./MastheadActions";
 import { useEffect, useState } from "preact/hooks";
 import {
   type UseMutationResult,
@@ -27,17 +28,16 @@ import { CardHistoryContainer } from "./CardHistoryContainer";
 import { CardCreatorContainer } from "./CardCreatorContainer";
 import { ChapterPlayerContainer } from "./ChapterPlayerContainer";
 import { ChapterReviewContainer } from "./ChapterReviewContainer";
+import { usePausedToday } from "./pausedToday";
 import { CourseContainer, type CompletedChapter } from "./CourseContainer";
-import { courseStripQuery } from "./CourseStrip";
 import { DeckCreatorContainer } from "./DeckCreatorContainer";
 import { DeckDetailContainer } from "./DeckDetailContainer";
 import { DeckPreferencesContainer } from "./DeckPreferencesContainer";
 import { DeckListContainer } from "./DeckListContainer";
-import { libraryIndexQuery, useCopies } from "./deckTreeEditor";
-import { studyCountsQuery } from "./DeckStudyAction";
+import { useCopies } from "./deckTreeEditor";
 import { ErrorMessage } from "./ErrorMessage";
 import { GuestStudyOffer } from "./GuestStudyOffer";
-import { InstanceBar } from "./InstanceBar";
+import { instanceNav } from "./InstanceNav";
 import { InstanceCreator } from "./InstanceCreator";
 import { InstancePickerContainer } from "./InstancePickerContainer";
 import { OldRegistrationsContainer } from "./OldRegistrationsContainer";
@@ -55,6 +55,7 @@ import { Loading } from "./Loading";
 import { MigrationContainer } from "./MigrationContainer";
 import { StudyContainer } from "./StudyContainer";
 import { CramContainer } from "./CramContainer";
+import { useMarkCramDone } from "./CramSuggestion";
 import { PaletteEditorContainer } from "./PaletteEditorContainer";
 import { PreferencesContainer } from "./PreferencesContainer";
 import { StatisticsContainer } from "./StatisticsContainer";
@@ -87,7 +88,9 @@ import { useInstanceTheme } from "./theme";
 import { useDocumentTitle } from "./documentTitle";
 import { useScreenFocus } from "./screenFocus";
 import { MAIN_ID } from "./SkipLink";
+import { queries } from "./queries";
 import { queryKeys } from "./queryKeys";
+import { changes, useWrite } from "./writeEffects";
 
 /**
  * The breadcrumbs' names of what the route has open, each "" (or no
@@ -395,7 +398,6 @@ function instanceNotices(
       )}
       {check.report !== null && (
         <DataCheckNotice
-          useCases={useCases}
           instance={instance}
           report={check.report}
           policy={check.policy}
@@ -430,29 +432,27 @@ function useHomePrefetch(
   isSetAside: (deck: Deck) => boolean,
 ) {
   const queryClient = useQueryClient();
-  const homeTreeQuery = useQuery({
-    queryKey: queryKeys.deckTree(instanceUrl),
-    queryFn: () => useCases.listDeckTree(instanceUrl!),
-    enabled: onHome,
-    refetchOnWindowFocus: false,
-  });
+  const homeTreeQuery = useQuery({ ...queries.deckTree(useCases, instanceUrl), enabled: onHome });
   useEffect(() => {
-    if (onHome) void queryClient.prefetchQuery(libraryIndexQuery(useCases));
+    if (onHome) void queryClient.prefetchQuery(queries.library(useCases));
   }, [onHome]);
   useEffect(() => {
     if (instanceUrl === null || homeTreeQuery.data === undefined) return;
     const decks = decksOf(homeTreeQuery.data.children);
     queryClient.setQueryData(queryKeys.decks(instanceUrl), decks);
     for (const deck of decks) {
-      void queryClient.prefetchQuery(studyCountsQuery(useCases, instanceUrl, deck));
+      void queryClient.prefetchQuery(queries.studyCounts(useCases, instanceUrl, deck));
     }
   }, [homeTreeQuery.data, instanceUrl]);
   const homeDecks = decksOf(homeTreeQuery.data?.children ?? []);
   const { isCourse } = useCopies(useCases, homeDecks);
-  const homeCourses = homeDecks.filter((deck) => isCourse(deck) && !isSetAside(deck));
+  const pausedToday = usePausedToday(useCases, instanceUrl, onHome);
+  const homeCourses = homeDecks.filter(
+    (deck) => isCourse(deck) && !isSetAside(deck) && !pausedToday(deck),
+  );
   useEffect(() => {
     for (const deck of homeCourses) {
-      void queryClient.prefetchQuery(courseStripQuery(useCases, deck));
+      void queryClient.prefetchQuery(queries.courseStrip(useCases, deck));
     }
   }, [homeCourses.map((deck) => `${deck.url} ${deck.sourceUrl}`).join(" ")]);
 }
@@ -465,12 +465,11 @@ function useHomePrefetch(
  * play. Both of those wait for the redirect resolveRoute gives them.
  */
 function useRouteCourse(useCases: UseCases, route: RouteRef | null, activeDeck: Deck | null) {
-  const { deckUrl, chapterUrl } = routeAddresses(route);
+  const { chapterUrl } = routeAddresses(route);
   const onCourse = isCourseRoute(route);
   const needsCourse = onCourse && activeDeck !== null;
   const courseQuery = useQuery({
-    queryKey: queryKeys.course(deckUrl!),
-    queryFn: () => useCases.getCourse(activeDeck!),
+    ...queries.course(useCases, activeDeck),
     enabled: needsCourse && activeDeck.sourceUrl !== undefined,
   });
   const activeCourse = needsCourse ? (courseQuery.data ?? null) : null;
@@ -481,8 +480,9 @@ function useRouteCourse(useCases: UseCases, route: RouteRef | null, activeDeck: 
 }
 
 /**
- * The signed-in app: the site header, closed by the open instance's bar,
- * then the main content, from the notices and breadcrumbs to the screen.
+ * The signed-in app: the site header, its masthead with the open
+ * instance's links and menu, then the main content, from the notices and
+ * breadcrumbs to the screen.
  */
 export function Workspace({
   useCases,
@@ -492,8 +492,8 @@ export function Workspace({
 }: {
   useCases: UseCases;
   session: Session;
-  /** What the site header shows above the instance bar (the masthead). */
-  banner?: ComponentChildren;
+  /** What the site header shows (the masthead), given the open instance's links and menu. */
+  banner?: Banner;
   /** What the main content starts with, above the offer of a guest's study (to a user logged in) and the instance's notices. */
   children?: ComponentChildren;
 }) {
@@ -503,36 +503,33 @@ export function Workspace({
   const screenRef = useScreenFocus(route, change);
   const webId = session.webId;
 
-  const instancesQuery = useQuery({
-    queryKey: queryKeys.instances(webId),
-    queryFn: () => useCases.listInstances(session),
-  });
+  const instancesQuery = useQuery(queries.instances(useCases, session));
   const instances = instancesQuery.data;
 
   const { instanceUrl, deckUrl, cardUrl, libraryDeckUrl, libraryCardId, chapterUrl } =
     routeAddresses(route);
-  const activeInstance = found(
-    lookupOf(instanceUrl !== null, instancesQuery, (i) => i.url === instanceUrl),
+  const instanceLookup = lookupOf(
+    instanceUrl !== null,
+    instancesQuery,
+    (i) => i.url === instanceUrl,
   );
+  const activeInstance = found(instanceLookup);
+  // The masthead holds the instance's links, disabled, while the instance
+  // is read: the one the route names, or the one a route still to be
+  // resolved (the home hash) will.
+  const instanceComing =
+    instanceLookup.status === "loading" || (route === null && !instancesQuery.isError);
 
   useInstanceTheme(useCases, activeInstance?.url ?? null);
 
   const needsDeck = deckUrl !== null && activeInstance !== null;
 
-  const decksQuery = useQuery({
-    queryKey: queryKeys.decks(instanceUrl),
-    queryFn: () => useCases.listDecks(instanceUrl!),
-    enabled: needsDeck,
-  });
+  const decksQuery = useQuery({ ...queries.decks(useCases, instanceUrl), enabled: needsDeck });
   const deckLookup = lookupOf(needsDeck, decksQuery, (d) => d.url === deckUrl);
   const activeDeck = found(deckLookup);
 
   const needsCard = cardUrl !== null && activeDeck !== null;
-  const cardsQuery = useQuery({
-    queryKey: queryKeys.cards(activeDeck?.cardsDocumentUrl),
-    queryFn: () => useCases.listCards(activeDeck!),
-    enabled: needsCard,
-  });
+  const cardsQuery = useQuery({ ...queries.cards(useCases, activeDeck), enabled: needsCard });
   const cardLookup = lookupOf(needsCard, cardsQuery, (c) => c.url === cardUrl);
   const activeCard = found(cardLookup);
 
@@ -540,7 +537,7 @@ export function Workspace({
   const onTry = route?.screen === "try";
   const needsLibraryDeck = libraryDeckUrl !== null && activeInstance !== null;
   const libraryQuery = useQuery({
-    ...libraryIndexQuery(useCases),
+    ...queries.library(useCases),
     enabled: needsLibraryDeck || onTry,
   });
   // A library deck's page is addressed by its series, which outlives
@@ -572,8 +569,7 @@ export function Workspace({
 
   const needsLibraryCard = libraryCardId !== null && activeLibraryDeck !== null;
   const libraryCardsQuery = useQuery({
-    queryKey: queryKeys.libraryCards(activeLibraryDeck?.url),
-    queryFn: () => useCases.listLibraryCards(activeLibraryDeck!),
+    ...queries.libraryCards(useCases, activeLibraryDeck),
     enabled: needsLibraryCard,
   });
   const libraryCardLookup = lookupOf(
@@ -610,9 +606,17 @@ export function Workspace({
     if (route?.screen !== "home") setJustStudied(false);
   }, [route]);
 
+  // The deck list's suggested cram just completed, for the deck list to
+  // celebrate as the learner comes back to it; kept as justStudied is.
+  // The day it was completed on is kept on the device (useMarkCramDone).
+  const [justCrammed, setJustCrammed] = useState(false);
+  useEffect(() => {
+    if (route?.screen !== "home") setJustCrammed(false);
+  }, [route]);
+  const markCramDone = useMarkCramDone();
+
   const preferencesQuery = useQuery({
-    queryKey: queryKeys.preferences(instanceUrl),
-    queryFn: () => useCases.getPreferences(instanceUrl!),
+    ...queries.preferences(useCases, instanceUrl),
     enabled: activeInstance !== null,
   });
   const developerMode = preferencesQuery.data?.developerMode === true;
@@ -620,7 +624,7 @@ export function Workspace({
   // Every instance is checked against Solid Memo's shapes and DCAT-AP
   // when it is opened (docs/validation.md); what happens with invalid
   // data is the user's invalid data policy. Writes are checked as they
-  // are made, so the check runs again only after a repair or an update.
+  // are made, so the check runs again only after an update.
   // The Studio's screens hold to the same check (useDataCheck).
   const check = useDataCheck(useCases, activeInstance === null ? null : instanceUrl);
   // What the home page shows is fetched while the instance is checked (useHomePrefetch).
@@ -635,8 +639,7 @@ export function Workspace({
     arrangementSetAside: arrangementIsSetAside,
   } = check;
   const decksOfCheck = useQuery({
-    queryKey: queryKeys.decks(instanceUrl),
-    queryFn: () => useCases.listDecks(instanceUrl!),
+    ...queries.decks(useCases, instanceUrl),
     enabled: invalidReport !== null && policy === "block-subject",
   });
   // Under "set invalid data aside" nothing is known to be set aside until
@@ -646,8 +649,7 @@ export function Workspace({
   const checkUnsettled = activeInstance !== null && policy === "block-subject" && check.unsettled;
 
   const storagesQuery = useQuery({
-    queryKey: queryKeys.storages(webId),
-    queryFn: () => useCases.listStorages(session),
+    ...queries.storages(useCases, session),
     enabled: readsStorages(route),
   });
   // The storages added by hand on the storage picker, which the instance creator may open with too;
@@ -674,8 +676,7 @@ export function Workspace({
   }, [route, redirect === null ? null : `${routeToHash(redirect.to)} ${redirect.triedUnknown}`]);
 
   const registrationOptionsQuery = useQuery({
-    queryKey: queryKeys.registrationOptions(webId),
-    queryFn: () => useCases.getRegistrationOptions(session),
+    ...queries.registrationOptions(useCases, session),
     enabled: route?.screen === "instanceCreator",
   });
   const registrationOptions = registrationOptionsQuery.data ?? null;
@@ -692,19 +693,20 @@ export function Workspace({
     },
   });
 
-  const createInstanceMutation = useMutation({
-    mutationFn: (args: {
+  const createInstanceMutation = useWrite({
+    mutationFn: async (args: {
       containerUrl: string;
       name: string;
       registrationTarget: RegistrationTarget;
-    }) => useCases.createInstance(session, args),
-    onSuccess: async (instance) => {
+    }) => {
+      const instance = await useCases.createInstance(session, args);
       // A new instance has no decks, so its list offers the library's course for
       // newcomers (NewcomerCourseContainer): read from now, it comes with the list.
-      void queryClient.prefetchQuery(libraryIndexQuery(useCases));
-      await queryClient.invalidateQueries({ queryKey: queryKeys.instances(webId) });
-      navigate({ screen: "home", instanceUrl: instance.url });
+      void queryClient.prefetchQuery(queries.library(useCases));
+      return instance;
     },
+    changes: () => [changes.instances(webId)],
+    onSuccess: (instance) => navigate({ screen: "home", instanceUrl: instance.url }),
   });
 
   const crumbs =
@@ -788,6 +790,12 @@ export function Workspace({
       (onTry && (!triedSettled || instances.length < 2) ? (
         <Loading label={t("workspace.loadingLibrary")} />
       ) : null) ??
+      // A link to a release goes on at once with fewer than two
+      // instances: the picker, which reads the user's type indexes, is
+      // never drawn on the way.
+      (route.screen === "tryRelease" && instances.length < 2 ? (
+        <Loading label={t("workspace.loadingInstances")} />
+      ) : null) ??
       lookupWaiting(
         needsLibraryCard,
         libraryCardsQuery,
@@ -837,6 +845,21 @@ export function Workspace({
             onOpen={openTried}
           />
         );
+      case "tryRelease":
+        // Only reached with several instances: the learner chooses one to add it in.
+        return (
+          <InstancePickerContainer
+            useCases={useCases}
+            session={session}
+            instances={instances}
+            // The route's url is an http(s) link (releaseUrlOf), so it names a host.
+            purpose={t("workspace.tryReleaseChooseInstance", { host: new URL(route.url).host })}
+            newInstanceHref={routeToHash({ screen: "storagePicker" })}
+            onOpen={(instance) =>
+              replace({ screen: "importUrl", instanceUrl: instance.url, url: route.url })
+            }
+          />
+        );
       case "instanceCreator":
         // Until its storage is known to be one the picker offers (resolveRoute).
         return (
@@ -866,6 +889,7 @@ export function Workspace({
             arrangementSetAside={arrangementIsSetAside}
             checking={checkUnsettled}
             celebrate={justStudied}
+            justCrammed={justCrammed}
             onStudyDeck={(deck) =>
               navigate({
                 screen: "study",
@@ -1100,7 +1124,18 @@ export function Workspace({
           />
         );
       case "cramAll":
-        return (
+        return route.from === "home" ? (
+          <CramContainer
+            key="home"
+            useCases={useCases}
+            instance={activeInstance!}
+            onComplete={() => {
+              markCramDone();
+              setJustCrammed(true);
+            }}
+            onExit={() => navigate({ screen: "home", instanceUrl: instanceUrl! })}
+          />
+        ) : (
           <CramContainer
             key="all"
             useCases={useCases}
@@ -1228,8 +1263,7 @@ export function Workspace({
   return (
     <>
       <header class="site-header">
-        {banner}
-        {activeInstance !== null && <InstanceBar instance={activeInstance} />}
+        {banner?.(instanceNav(instanceComing ? "coming" : activeInstance))}
       </header>
       <main id={MAIN_ID} tabIndex={-1} class="workspace">
         {children}

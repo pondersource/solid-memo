@@ -1,0 +1,22 @@
+{
+  "name": "@solid-memo/application",
+  "description": "Solid Memo's use cases, and the ports the adapters implement.",
+  "private": true,
+  "license": "MIT",
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run --coverage --exclude 'src/**/*.growth.test.ts'",
+    "test:growth": "vitest run .growth.test.ts",
+    "test:unit": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@solid-memo/domain": "*",
+    "@solid-memo/vocab": "*"
+  }
+}

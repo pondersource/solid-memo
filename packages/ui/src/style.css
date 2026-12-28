@@ -269,8 +269,8 @@ main {
   padding: 1.5rem 1rem 3rem;
 }
 
-/* The banner landmark: the top bar and, signed in, the masthead and the
-   instance bar, in the column of the main content below it. */
+/* The banner landmark: the top bar and, signed in, the masthead, in the
+   column of the main content below it. */
 header.site-header {
   display: block;
   width: 100%;
@@ -282,6 +282,19 @@ header.site-header {
 /* Below the site header's own bottom margin. */
 main.workspace {
   padding-top: 0;
+}
+
+/* A server's wait (PodWaitStatus): above every screen, as wide as its main content, holding none of it up. */
+.pod-waits {
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.pod-waits p {
+  margin: 0.75rem 0 0;
+  overflow-wrap: anywhere;
 }
 
 /* The first Tab stop, out of sight until focused: past the header to the main content. */
@@ -385,7 +398,6 @@ main.workspace {
 .theme-toggle:hover:not(:disabled) {
   background: var(--surface-hover);
   box-shadow: 0 0 0 1px var(--toggle-hover-edge);
-  transform: none;
 }
 
 .theme-toggle svg.icon {
@@ -458,6 +470,16 @@ h2 {
 
 h3 {
   font-size: 1rem;
+}
+
+/* The storage widget (docs/configuration.md) has headings and a style of its own; its classes still win here. */
+:where(#storage-widget) :is(h1, h2, h3) {
+  font-family: inherit;
+  line-height: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-shadow: none;
+  transform: none;
 }
 
 p {
@@ -706,29 +728,86 @@ h2 a:hover {
   color: var(--masthead-text);
 }
 
+/* Where the learner's name will be while it is read, about as long as
+   one, so the line does not show the WebID, wrap and then shrink. */
+.name-skeleton {
+  display: inline-block;
+  width: 7rem;
+  height: 0.7em;
+  vertical-align: baseline;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--masthead-text) 20%, transparent) 30%,
+    color-mix(in srgb, var(--masthead-text) 40%, transparent) 50%,
+    color-mix(in srgb, var(--masthead-text) 20%, transparent) 70%
+  );
+  background-size: 250% 100%;
+  animation: skeleton-sheen 1.3s ease-in-out infinite;
+}
+
 /* Below the logo and title when they need the width (at 320px, or with
    the reader's own text spacing), still at the right; alone on its row, a
    long label wraps rather than running out of the masthead. */
-.masthead > button,
 .masthead-actions {
   margin-left: auto;
 }
 
-.masthead button {
+/* The open instance's pages used often, as links beside the menu. */
+.masthead-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.masthead :is(button, a.button) {
   background: var(--masthead-text);
   border-color: transparent;
   color: var(--masthead-button-text);
   box-shadow: var(--masthead-button-shadow);
 }
 
-.masthead button:hover:not(:disabled),
-.masthead button:focus-visible {
+.masthead :is(button, a.button):hover:not(:disabled, [aria-disabled="true"]),
+.masthead :is(button, a.button):focus-visible {
   background: var(--masthead-button-hover);
-  transform: translateY(-1px) rotate(2deg);
 }
 
-.masthead button:active:not(:disabled) {
-  transform: rotate(2deg) scale(0.96);
+.masthead :is(button, a.button):active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* A link of the instance's still on its way (the instance being read):
+   faded and still, with a spinner on its corner that takes no room, so
+   nothing moves when the link comes. */
+.masthead a.button[aria-disabled="true"] {
+  position: relative;
+  background: color-mix(in srgb, var(--masthead-text) 55%, var(--masthead-bg));
+  box-shadow: none;
+  cursor: default;
+}
+
+.masthead-spinner {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.4rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--accent-red),
+    var(--accent-yellow),
+    var(--masthead-blue),
+    var(--accent-red)
+  );
+  /* A ring: the mask reads only alpha, so black here paints nothing. */
+  mask: radial-gradient(circle, transparent 0 0.26rem, black 0.31rem);
+  animation: masthead-spin 0.8s linear infinite;
+}
+
+@keyframes masthead-spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 /* The primary green is too dark to show on the navy masthead, so
@@ -943,15 +1022,17 @@ a.button {
     box-shadow 0.12s ease;
 }
 
+/* A button under the pointer changes color but stays where it is: a lift
+   or a tilt would move its edge off a pointer resting there, which would
+   end the hover, put the button back under the pointer and start it
+   again, over and over. */
 button:hover:not(:disabled, [aria-disabled="true"]),
-a.button:hover {
+a.button:hover:not([aria-disabled="true"]) {
   background: var(--surface-hover);
-  transform: translateY(-1px);
 }
 
 button:active:not(:disabled, [aria-disabled="true"]),
-a.button:active {
-  transform: translateY(0);
+a.button:active:not([aria-disabled="true"]) {
   box-shadow: none;
 }
 
@@ -1135,6 +1216,11 @@ details.add-cards summary {
   padding-left: 1.2rem;
 }
 
+/* What the new formats add, folded away between the list and the button. */
+.migration details {
+  margin: 0 0 0.75rem;
+}
+
 .migration progress {
   display: block;
   width: 100%;
@@ -1309,46 +1395,6 @@ dl.facts dd > details {
   margin: 0;
 }
 
-.instance-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-  padding: 0.6rem 0.6rem 0.6rem 1rem;
-  margin-bottom: 1rem;
-}
-
-.instance-bar-identity {
-  display: flex;
-  flex: 1 1 13rem;
-  flex-direction: column;
-  margin-right: auto;
-  min-width: 0;
-  line-height: 1.3;
-}
-
-.instance-bar-identity strong,
-.instance-bar-identity .hint {
-  overflow-wrap: anywhere;
-}
-
-.instance-bar-identity .hint {
-  font-size: 0.8rem;
-  align-self: flex-start;
-  max-width: 100%;
-}
-
-.instance-bar a.button {
-  min-height: 2.15rem;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.85rem;
-  box-shadow: none;
-}
-
 /* An app's link out (the Studio's way back to Solid Memo), under its
    masthead: far enough below the language list that each is a 24px
    target with the room around it (WCAG 2.5.8). */
@@ -1442,6 +1488,14 @@ dl.facts dd > details {
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 0.8rem;
+}
+
+/* A storage's address is its button: a URL has nowhere to break, so at
+   320px and the largest text it would push the page sideways. */
+.storage-list button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
 
 .deck-list > li.deck-row {
@@ -1588,7 +1642,6 @@ a[role="menuitem"] {
 .actions-menu :is([role="menuitem"], [role="menuitemcheckbox"]):hover:not([aria-disabled="true"]),
 .actions-menu :is([role="menuitem"], [role="menuitemcheckbox"]):focus {
   background: var(--surface-hover);
-  transform: none;
 }
 
 /* Ringed inside, clear of the menu's own clipping. */
@@ -1644,6 +1697,7 @@ a[role="menuitem"] {
   padding: 0.3rem 0.75rem 0.15rem;
   color: var(--text-muted);
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -1684,7 +1738,6 @@ a[role="menuitem"] {
 
 .deck-group-header .group-toggle:hover:not(:disabled) {
   background: var(--surface-hover);
-  transform: none;
 }
 
 .group-toggle svg.icon {
@@ -2067,11 +2120,318 @@ html.drag-active {
   text-decoration: none;
 }
 
+/* A paused deck (docs/srs.md, "Pausing a deck"): its row on the sunken
+   surface, its name and icon in the muted text color, which keeps the
+   contrast text needs; and in words, "Paused", not by color alone. */
+.deck-list .deck-row.paused {
+  background: var(--surface-sunken);
+}
+
+.deck-list .deck-row.paused .deck-open {
+  color: var(--text-muted);
+}
+
+.deck-list .deck-paused {
+  display: inline-block;
+  margin-inline-start: 0.5em;
+  padding: 0 0.45em;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-indent: 0;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+/* A deck whose every card is learned, or a course finished (ui/RowFlair.tsx): its
+   row on the gold of a day done, as today's strip turns (text on it is
+   held to the ratio text needs, style.test.ts), edged in gold, glowing
+   when pointed at (no glow in High contrast). Its own stacking context,
+   so its decoration lies over its background and under its text. A row
+   a drop would group with keeps that look while it would. */
+.deck-list > li.deck-row.completed:not(.drop-combine) {
+  isolation: isolate;
+  background-color: color-mix(in srgb, var(--accent-yellow) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent-yellow) 70%, transparent);
+}
+
+.deck-list > li.deck-row.completed:not(.drop-combine):hover {
+  border-color: var(--accent-yellow);
+  box-shadow: 0 0 0.6rem var(--glow);
+}
+
+/* "Course completed", after a finished course's name: a tag edged in
+   gold, its words the text's own color. */
+.deck-list .deck-completed {
+  display: inline-block;
+  margin-inline-start: 0.5em;
+  padding: 0 0.45em;
+  border: 1px solid var(--accent-yellow);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-indent: 0;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+/* The words on a completed row are the text's own color, not muted, as
+   on today's strip gone gold: a star may lie behind them. */
+.deck-list > li.deck-row.completed .hint {
+  color: var(--text);
+}
+
+/* Its tick is the link's green: deeper than the primary in light themes,
+   brighter in dark ones, so it keeps its ratio over a star too. */
+.deck-list > li.deck-row.completed .study-done {
+  color: var(--link);
+}
+
+/* The decoration, a watermark of stars: behind the row's text, out of
+   the pointer's way, and kept within the row's bounds. Until the row
+   comes into view it is unseen: the row's gold covered, its stars and
+   its tag hidden. Once seen, under two seconds in all, well inside WCAG
+   2.2.2's five: the gold washes in, the large star lands with a bounce,
+   the small ones bounce in after it from left to right, then the tag,
+   and a glimmer, tilted a little, sweeps once across the row from left
+   to right. Each part rests where it ends (the cover and the glimmer
+   gone, the stars in place), so with motion reduced, every animation
+   stopped, the row is gold with its stars from the first. */
+.row-flair {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  container: row-flair / inline-size;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.row-flair::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: var(--surface-sunken);
+}
+
+.row-flair:not(.seen)::before {
+  opacity: 1;
+}
+
+.row-flair.seen::before {
+  animation: row-flair-unveil 0.5s ease-out backwards;
+}
+
+@keyframes row-flair-unveil {
+  from {
+    opacity: 1;
+  }
+}
+
+/* The glimmer: a soft band of light in the stars' own color, brightest
+   in its middle and fading to nothing at its sides, a third of the row
+   wide and tilted a little, off the row's start at rest. */
+.row-flair::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--sparkle) 40%, transparent) 30%,
+    var(--sparkle) 50%,
+    color-mix(in srgb, var(--sparkle) 40%, transparent) 70%,
+    transparent
+  );
+  transform: translateX(-130%) skewX(-18deg);
+}
+
+.row-flair.seen::after {
+  animation: row-flair-glimmer 1s ease-in-out 0.75s;
+}
+
+@keyframes row-flair-glimmer {
+  to {
+    transform: translateX(330%) skewX(-18deg);
+  }
+}
+
+/* A five-pointed star, white and lighter than the gold (--sparkle: none
+   in High contrast, and text over it keeps its ratio, style.test.ts),
+   tilted (--tilt), landing with a bounce after its delay (--delay). Its
+   shape is its ::before, so a faint gold edge (--sparkle-edge, light
+   themes only) can outline it and keep it seen on the pale gold. */
+.row-star {
+  position: absolute;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 0 0.8px var(--sparkle-edge));
+  transform: rotate(var(--tilt));
+}
+
+.row-star::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sparkle);
+  clip-path: polygon(
+    50% 4%,
+    63% 33%,
+    95% 36%,
+    71% 57%,
+    78% 88%,
+    50% 72%,
+    22% 88%,
+    29% 57%,
+    5% 36%,
+    37% 33%
+  );
+}
+
+/* The large star: of its size, its end the given way from the row's
+   end, its middle the given way below the row's. */
+.row-star.big {
+  inset-inline-end: var(--end);
+  top: 50%;
+  width: var(--size);
+  translate: 0 calc(-50% + var(--down));
+}
+
+/* A small star, a little fainter, in the room the large star leaves
+   (--reserve): at its share along it (--x) and its own way down the row
+   (--y), so the stars lie scattered rather than in rows; at most its
+   size (--size), and no wider than the row's layout allows (--fit), so
+   on a narrow row the stars shrink rather than overlap. */
+.row-star.small {
+  inset-inline-start: calc(var(--x) * (100% - var(--reserve)));
+  top: var(--y);
+  width: min(var(--size), (100% - var(--reserve)) * var(--fit));
+  opacity: 0.8;
+  translate: -50% -50%;
+}
+
+/* A narrow row, a phone's: every other small star is left out and the
+   rest may be twice as wide, as the gaps between them are twice as
+   wide, so they stay a size that shows rather than shrinking to specks. */
+@container row-flair (max-width: 32rem) {
+  .row-star.small:nth-child(2n + 3) {
+    display: none;
+  }
+
+  .row-star.small {
+    width: min(var(--size), (100% - var(--reserve)) * var(--fit) * 2);
+  }
+}
+
+.row-flair:not(.seen) .row-star {
+  visibility: hidden;
+}
+
+.row-flair.seen .row-star {
+  animation: row-star-land 0.9s var(--delay) backwards;
+}
+
+@keyframes row-star-land {
+  from {
+    opacity: 0;
+    transform: rotate(calc(var(--tilt) - 25deg)) scale(1.7);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5);
+  }
+
+  45% {
+    transform: rotate(calc(var(--tilt) + 5deg)) scale(0.86);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+
+  68% {
+    transform: rotate(calc(var(--tilt) - 2deg)) scale(1.06);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+
+  86% {
+    transform: rotate(var(--tilt)) scale(0.98);
+  }
+}
+
+.deck-row:has(> .row-flair:not(.seen)) .deck-completed {
+  visibility: hidden;
+}
+
+.deck-row:has(> .row-flair.seen) .deck-completed {
+  animation: bounce-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) 0.7s backwards;
+}
+
+/* A modal dialog (Dialog), the deck list's and the Studio's: its heading beside its Close. */
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 4rem);
+  padding: 0.75rem 1rem 1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.dialog::backdrop {
+  background: var(--zoom-backdrop);
+}
+
+.dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dialog > header h2 {
+  margin: 0.5rem 0;
+  font-size: 1.2rem;
+}
+
+/* Pausing a deck: until it is resumed, or a day. */
+.pause-dialog fieldset {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.pause-dialog label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.pause-dialog input[type="date"] {
+  margin-inline-start: 1.6rem;
+  max-width: calc(100% - 1.6rem);
+}
+
+/* A deck back from a pause, welcomed above the list while its backlog lasts. */
+.comeback-notes {
+  margin: 0 0 1rem;
+  padding: 0.25rem 0.9rem;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
+}
+
+/* The deck list's ways to add a deck, between its heading and the list. */
+.deck-list-actions {
+  margin-bottom: 1rem;
 }
 
 /* A library deck's link, shown when the browser would not copy it: a row
@@ -2595,7 +2955,6 @@ form.card-edit {
 .picture-zoom-button:hover:not(:disabled, [aria-disabled="true"]),
 .picture-zoom-button:active:not(:disabled, [aria-disabled="true"]) {
   background: none;
-  transform: none;
 }
 
 /* The picture keeps its place, unseen, while its copy is enlarged:
@@ -2851,8 +3210,9 @@ form.card-edit {
   font-weight: 600;
 }
 
-/* A finished course's link back to the decks, under what it says. */
-.course-finished + .actions {
+/* A finished or paused course's link back to the decks, under what it says. */
+.course-finished + .actions,
+.course-paused + .actions {
   margin-top: 0.75rem;
 }
 
@@ -3678,10 +4038,6 @@ table.contrast-table tr.refused td:last-child {
   border-end-start-radius: calc(var(--joined-radius) - 1px);
 }
 
-.text-with-language > button:hover {
-  transform: none;
-}
-
 /* Under the pointer a chosen language darkens; one still to choose, or
    refused, keeps its warning or danger color. */
 .text-with-language
@@ -3922,10 +4278,6 @@ details summary:hover {
     border-radius: var(--radius);
   }
 
-  .instance-bar-identity {
-    flex-basis: 100%;
-  }
-
   /* The blue disc keeps to the corner, clear of the name, which it would
      leave too faint to read. */
   .masthead {
@@ -3947,10 +4299,14 @@ details summary:hover {
     padding-left: calc(var(--logo-height) * 1.5 + 0.7rem);
   }
 
-  /* On a phone, a guest's two buttons go below the logo and title. */
+  /* On a phone, the links and the menu go below the logo and title, the menu at the end. */
   .masthead-actions {
     flex-basis: 100%;
     justify-content: flex-start;
+  }
+
+  .masthead-menu {
+    margin-left: auto;
   }
 }
 
@@ -4028,8 +4384,7 @@ details summary:hover {
   }
 }
 
-section,
-.instance-bar {
+section {
   animation: pop-in 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 
@@ -4755,7 +5110,7 @@ p[role="status"]:not(.loading) {
 /* Smaller than a screen's heading, such as the deck list's below it. */
 .course-strip h2 {
   font-size: 1.15rem;
-  margin: 0.3rem 0 0.35rem;
+  margin: 0.4rem 0 0.35rem;
 }
 
 .course-strip > .hint {
@@ -4895,6 +5250,190 @@ p[role="status"]:not(.loading) {
   margin: 0.5rem 0 0;
 }
 
+/* The day's message, above the deck list: one slim line on the cards'
+   surface, quieter than the cards around it, its button to hide it at
+   the end. */
+.daily-message {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding-block: 0.15rem;
+  padding-inline: 0.9rem 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.daily-message p {
+  flex: 1;
+  margin: 0.4rem 0;
+}
+
+.daily-message button.icon {
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-color: transparent;
+  background: none;
+  color: inherit;
+}
+
+.daily-message button.icon svg.icon {
+  margin: 0;
+}
+
+/* The suggestion to cram the leeches (ui/CramSuggestion.tsx), laid out
+   as today's strip above it is: the same padding, the same gap after an
+   icon as wide as its flame, and no margin round a paragraph, so the
+   panels on the deck list line up. The button that hides it keeps its
+   2.75rem target, reaching into the padding instead of widening it. */
+.cram-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.cram-suggestion > div {
+  flex: 1;
+}
+
+.cram-suggestion p {
+  margin: 0;
+}
+
+.cram-suggestion p + p {
+  margin-top: 0.4rem;
+}
+
+.cram-suggestion button.icon {
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-block: -0.4rem;
+  margin-inline-end: -0.65rem;
+  border-color: transparent;
+  background: none;
+  color: var(--text-muted);
+}
+
+.cram-suggestion button.icon svg.icon {
+  margin: 0;
+}
+
+/* The suggestion's cram completed today: gold, as the day's study done
+   turns today's strip (text on it held to the ratio text needs), under a
+   check in a gold badge. */
+.cram-suggestion.done {
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--accent-yellow) 18%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent-yellow) 70%, transparent);
+  box-shadow: 0 0 0.75rem var(--glow);
+}
+
+.cram-badge {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--accent-yellow);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-yellow) 35%, var(--surface));
+}
+
+.cram-badge svg.icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+/* Just back from the cram, about two seconds in all, well inside WCAG
+   2.2.2's five: the card bounces in and glows, the check pops and sends
+   out two rings and sparkles all round, and a shimmer sweeps the card
+   (today's strip's keyframes). Each part rests where it ends, a ring, a
+   sparkle and the shimmer transparent, so with motion reduced (every
+   animation stopped) only the gold card is left. The card clips all but
+   its glow, and nothing takes the pointer. */
+.cram-suggestion.just-done {
+  position: relative;
+  overflow: hidden;
+  animation:
+    today-turn-gold 0.6s ease-out,
+    today-glow 1.6s ease-out 0.1s backwards;
+}
+
+.cram-suggestion.just-done .cram-badge {
+  animation: today-flame-pop 0.8s cubic-bezier(0.2, 0.8, 0.3, 1) 0.2s backwards;
+}
+
+.cram-suggestion.just-done .cram-badge::before,
+.cram-suggestion.just-done .cram-badge::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--accent-yellow);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: today-ring 0.8s ease-out 0.35s;
+}
+
+.cram-suggestion.just-done .cram-badge::after {
+  animation-delay: 0.6s;
+}
+
+.cram-sparkles {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+
+/* A star flying out of the check along its angle (--angle), all round. */
+.cram-sparkles > span {
+  position: absolute;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: -0.35rem;
+  background: var(--accent-yellow);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: today-burst 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) 0.35s backwards;
+}
+
+.cram-sparkles > span:nth-child(even) {
+  background: var(--primary);
+  animation-duration: 1.1s;
+}
+
+.cram-suggestion.just-done::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    var(--glow) 45%,
+    var(--shine) 50%,
+    var(--glow) 55%,
+    transparent 65%
+  );
+  transform: translateX(-70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: today-shimmer 1s linear 0.5s;
+}
+
 .whats-new-sparkles {
   position: absolute;
   top: 50%;
@@ -4926,13 +5465,14 @@ p[role="status"]:not(.loading) {
   margin-bottom: 0.5rem;
 }
 
-/* A column a week sharing the full width, each day a square cell; the
-   gap narrows on small screens so a year of weeks still fits. */
+/* A column a week sharing the full width, each day a square cell a
+   pixel apart, without an edge: the empty days are a faint tint, so the
+   green days carry the grid. */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(var(--weeks, 52), minmax(0, 1fr));
   grid-template-rows: repeat(7, auto);
-  gap: clamp(1px, 0.35vw, 3px);
+  gap: 1px;
   padding-bottom: 2px;
 }
 
@@ -4946,26 +5486,21 @@ p[role="status"]:not(.loading) {
   display: inline-block;
   width: 0.75rem;
   height: 0.75rem;
-  border-radius: 2px;
+  border-radius: 1px;
   background: var(--surface-sunken);
-  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 .calendar-day.level-1 {
   background: var(--series-1);
-  box-shadow: none;
 }
 .calendar-day.level-2 {
   background: var(--series-2);
-  box-shadow: none;
 }
 .calendar-day.level-3 {
   background: var(--series-3);
-  box-shadow: none;
 }
 .calendar-day.level-4 {
   background: var(--series-4);
-  box-shadow: none;
 }
 .calendar-day.pointed {
   outline: 2px solid var(--text);
@@ -5613,7 +6148,7 @@ table.deck-statistics caption {
   accent-color: var(--primary);
 }
 
-/* Trying the app as a guest (docs/guest-mode.md). */
+/* What the masthead offers: a guest's "Keep my study" (docs/guest-mode.md), the instance's links and the menu. */
 .masthead-actions {
   display: flex;
   flex-wrap: wrap;
@@ -5902,4 +6437,13 @@ table.deck-statistics caption {
   padding: 0.5rem 0.75rem;
   border: 1px dashed var(--border);
   border-radius: var(--radius);
+}
+
+/* A type index's notes and cautions in the registration chooser, under its radio. */
+.registration-target-notes {
+  margin: 0 0 0.5rem 1.6rem;
+}
+
+.registration-target-notes .warning {
+  margin: 0.25rem 0;
 }

@@ -7,12 +7,14 @@ import {
   moduleStorageRoots,
   type ModuleStorage,
 } from "./moduleInstanceRepository";
+import type { ReleaseDraftRepository } from "@solid-memo/application/ports/library";
 import { createUseCases, type UseCases } from "@solid-memo/application/useCases";
 import { createPodFence } from "@solid-memo/solid/podFence";
 import { createWriteFence } from "@solid-memo/solid/writeFence";
 import { anonymousFetch } from "@solid-memo/solid/authFetch";
 import { READ_DEADLINE_MS, WHOLE_READ_MS, withReadDeadline } from "@solid-memo/solid/readDeadline";
 import type { SolidSession } from "@solid-memo/solid/solidSession";
+import { createRateLimitGate } from "@solid-memo/solid/rateLimitGate";
 import { createSolidSession } from "@solid-memo/solid/solidSession";
 import { createShaclShapeValidator } from "@solid-memo/solid/shaclShapeValidator";
 import { SHAPES_BASE, SITE, VOCAB_BASE } from "@solid-memo/vocab/ns";
@@ -31,16 +33,12 @@ import {
   type ModulePublishing,
 } from "@solid-memo/solid/solidReleasePublisher";
 import { createBrowserFileExchange } from "@solid-memo/browser/fileExchange";
-import { createLocalStorageLanguagePreference } from "@solid-memo/browser/localStorageLanguagePreference";
-import { createLocalStorageCustomPalettePreference } from "@solid-memo/browser/localStorageCustomPalettePreference";
-import { createLocalStoragePalettePreference } from "@solid-memo/browser/localStoragePalettePreference";
-import { createLocalStorageSeenHighlights } from "@solid-memo/browser/localStorageSeenHighlights";
-import { createLocalStorageTextSizePreference } from "@solid-memo/browser/localStorageTextSizePreference";
-import { createLocalStorageThemePreference } from "@solid-memo/browser/localStorageThemePreference";
+import { createWebStorageDeviceStore } from "@solid-memo/browser/webStorageDeviceStore";
 import { createLocalStorageUpdateJournal } from "@solid-memo/browser/localStorageUpdateJournal";
 import { createLogoutChannel } from "@solid-memo/browser/logoutChannel";
 import { createIndexedDbResourceStore } from "@solid-memo/browser/indexedDbResourceStore";
 import { GUEST_ORIGIN } from "@solid-memo/domain/guest";
+import { TRIAL_ORIGIN } from "@solid-memo/domain/release/trial";
 import { isInFolder } from "@solid-memo/domain/instanceLayout";
 import { createLocalGuestPod } from "@solid-memo/solid/localGuestPod";
 import { createLocalPod } from "@solid-memo/solid/localPod";
@@ -49,21 +47,30 @@ import { routedFetch } from "@solid-memo/solid/routedFetch";
 import { createOwnPodFetch } from "@solid-memo/solid/ownPodFetch";
 import { createOwnPodGate, type OwnFolders } from "@solid-memo/solid/ownPodGate";
 import { createSolidInstanceCopier } from "@solid-memo/solid/solidInstanceCopier";
-import { createSolidRepairRepository } from "@solid-memo/solid/solidRepairRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidStorageGateway } from "@solid-memo/solid/solidStorageGateway";
-import { grantPublicRead } from "@solid-memo/solid/client/access";
+import { grantPublicRead } from "@solid-memo/solid-client/access";
 import {
   FOREIGN_LIMITS,
   FOREIGN_READS_BUDGET,
   INSTANCE_READS_TOTAL,
   FOREIGN_REREADS,
   sharedReadBudget,
-} from "@solid-memo/solid/client/readLimits";
-import { getProfileStorages } from "@solid-memo/solid/client/resources";
-import { createSessionClient } from "@solid-memo/solid/client/session";
+} from "@solid-memo/solid-client/readLimits";
+import { getProfileStorages } from "@solid-memo/solid-client/resources";
+import { createSessionClient } from "@solid-memo/solid-client/session";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
+import { createOffPage, type WorkerLike } from "@solid-memo/solid/offPage";
+import { readElsewhere } from "@solid-memo/solid/datasets";
+import {
+  offPageDeckArchive,
+  offPageDocumentReader,
+  offPageReleaseDocuments,
+  offPageReleaseDrafts,
+  offPageShapeValidator,
+} from "@solid-memo/solid/offPageAdapters";
 import { createTrialUseCases } from "./trialUseCases";
+import { spawnOffPageWorker } from "./offPageWorker";
 
 /** What an app built on the use cases says of itself and of the page it runs in. */
 export interface AppOptions {
@@ -87,6 +94,12 @@ export interface AppOptions {
   ruleset: string;
   /** Where the guest's pod is kept; in memory, for this page only, when the browser keeps no IndexedDB. */
   indexedDB: IDBFactory | undefined;
+  /**
+   * Starts a worker that reads documents the app did not write, off the
+   * page (offPage.ts); the one the build bundles (offPageWorker.ts)
+   * unless given.
+   */
+  spawnWorker?: () => WorkerLike;
 }
 
 /**
@@ -105,6 +118,7 @@ export function createAppUseCases({
   libraryIndexUrl,
   ruleset,
   indexedDB,
+  spawnWorker = spawnOffPageWorker,
 }: AppOptions): UseCases {
   /** The logged-in user's session on the sign-in client chosen here, and the fetch that acts as them (docs/authentication.md). */
   const session =
@@ -146,11 +160,38 @@ export function createAppUseCases({
     }),
   );
   /**
+   * One wait per server (rateLimitGate.ts), which every request to it
+   * shares, as the user and as no one: one a server asked to wait is
+   * held, and one it refused is sent again after the wait. The gate is
+   * outside the read deadlines, so a read waiting there isn't given up
+   * for the time it waits, and each try has deadlines of its own; and
+   * outside nothing that makes a request of its own on the way, such as
+   * finding the user's storages, so a request held there holds no other
+   * up. A guest's pod is this browser's, and is never paced. The user's
+   * requests take turns too, REQUESTS_AT_ONCE of them under way to one
+   * server at most, so a screen's reads reach the pod as no burst: what
+   * they pass on their way makes no request as the user, which would
+   * wait for a turn its own request holds. A request that isn't
+   * answered gives its turn up after TURN_MS all the same.
+   */
+  const rateLimits = createRateLimitGate();
+  const paced = (fetch: typeof globalThis.fetch) =>
+    routedFetch({
+      origin: GUEST_ORIGIN,
+      local: fetch,
+      remote: rateLimits.pace(fetch, { limited: true }),
+    });
+  /** The user's fetch, paced, with no deadline on the whole read. */
+  const podPaced = paced(writeFence.fetch);
+  /**
    * A fetch as no one (authFetch.ts), whose reads have the deadlines the
    * user's do and one on the whole read as well: they are of servers
-   * anyone may name.
+   * anyone may name. Its storages, which a refused token is checked
+   * against while a request as the user is under way (ownStorages), are
+   * read with it unpaced, so that request never waits on its own server.
    */
-  const noOneFetch = withReadDeadline(anonymousFetch, READ_DEADLINE_MS, WHOLE_READ_MS);
+  const noOneUnpaced = withReadDeadline(anonymousFetch, READ_DEADLINE_MS, WHOLE_READ_MS);
+  const noOneFetch = rateLimits.pace(noOneUnpaced);
   /**
    * What is read outside the user's storages as no one, each document
    * under FOREIGN_LIMITS and all of them within FOREIGN_READS_BUDGET
@@ -176,8 +217,8 @@ export function createAppUseCases({
     scope: (url) => new URL(url).origin,
     total: INSTANCE_READS_TOTAL,
   });
-  /** The user's fetch, with a deadline on the whole read too, as a read as no one has. */
-  const elsewhereFetch = withReadDeadline(writeFence.fetch, READ_DEADLINE_MS, WHOLE_READ_MS);
+  /** The user's fetch, paced, with a deadline on the whole read too, as a read as no one has. */
+  const elsewhereFetch = paced(withReadDeadline(writeFence.fetch, READ_DEADLINE_MS, WHOLE_READ_MS));
   /**
    * The user's fetch, whose reads outside the user's storages and the
    * folders they entered or made on this page have a deadline on the
@@ -194,11 +235,15 @@ export function createAppUseCases({
       const url = input instanceof Request ? input.url : String(input);
       const storages = await userStorages().catch(() => []);
       const own = [...storages, ...entered].some((folder) => isInFolder(url, folder));
-      return (own ? writeFence.fetch : elsewhereFetch)(input, init);
+      return (own ? podPaced : elsewhereFetch)(input, init);
     },
   });
   const podFetch = createPodFence(userFetch);
-  /** The release publisher's alone, for a release's own access control: the pod fence lets it write a document's ACL or ACR. */
+  /**
+   * The release publisher's and the instance repository's alone, for the
+   * own access control of a release, or of a public type index the app
+   * made: the pod fence lets it write a document's ACL or ACR.
+   */
   const shareFetch = createPodFence(userFetch, { accessControl: true });
   /**
    * The fetch of the adapters that read and write an instance's data,
@@ -211,37 +256,103 @@ export function createAppUseCases({
    * FOREIGN_LIMITS, within a budget for the page session (foreignReads,
    * instanceReads).
    */
+  const gate = createOwnPodGate({
+    fetch: podPaced,
+    // Another's server, read as the user: with a deadline on the whole read, as a read as no one.
+    instanceFetch: instanceReads(elsewhereFetch),
+    publicFetch: foreignReads(noOneFetch),
+    webId: session.webId,
+    ownFolders,
+    revision: () => folderRevision,
+  });
   const dataFetch = createPodFence(
-    routedFetch({
-      origin: GUEST_ORIGIN,
-      local: writeFence.fetch,
-      remote: createOwnPodGate({
-        fetch: writeFence.fetch,
-        // Another's server, read as the user: with a deadline on the whole read, as a read as no one.
-        instanceFetch: instanceReads(elsewhereFetch),
-        publicFetch: foreignReads(noOneFetch),
-        webId: session.webId,
-        ownFolders,
-        revision: () => folderRevision,
-      }),
-    }),
+    routedFetch({ origin: GUEST_ORIGIN, local: writeFence.fetch, remote: gate }),
   );
   const siteFetch = createSiteFetch(servedSite);
-
-  const shapeValidator = createShaclShapeValidator({
-    fetch: dataFetch,
-    shapesFetch: siteFetch,
+  const shapes = {
     shapesBaseUrl: SHAPES_BASE,
     vocabBaseUrl: VOCAB_BASE,
     vendorBaseUrl: `${servedSite}vendor/`,
+  };
+  /**
+   * The work on documents the app did not write, off the page, in
+   * workers (docs/validation.md, Off the page): reading, parsing and
+   * checking a deck file, a release file and the documents in the
+   * user's storages that an instance's check reads; a check of a
+   * document elsewhere, and a release read from a link or for a draft,
+   * have workers of their own, below. Their requests are made here,
+   * with the fetches below, so a worker never holds the user's login.
+   * One past its deadline, or whose worker ends, is shown as a document
+   * too large to read.
+   */
+  const offPage = createOffPage({ spawn: spawnWorker, config: shapes });
+  /**
+   * The reads of documents elsewhere, off the page in workers of their
+   * own, which read no shapes: one waiting for a slow server holds no
+   * other up.
+   */
+  const readsOffPage = offPageDocumentReader(
+    createOffPage({ spawn: spawnWorker, config: shapes, freeWhileWaiting: true }),
+  );
+  /**
+   * The reads of releases from a link, and of their catalogs and what
+   * they name, off the page in workers of their own, which read the
+   * library's shapes, so they hold up none of the user's own checks,
+   * deck files and drafts. A job waiting for a slow server lets another
+   * work in its place, but keeps its worker, up to OFF_PAGE_WORKERS_IN_ALL
+   * of them: the reads of one host hold no more than four
+   * (createSolidDeckLibrary), but those of many slow hosts may hold them
+   * all, and a read that comes then waits for one.
+   */
+  const releasesOffPage = createOffPage({
+    spawn: spawnWorker,
+    config: shapes,
+    freeWhileWaiting: true,
   });
+  /**
+   * The reads of the library's own releases, those the site serves,
+   * and of releases for the Studio's drafts and what they name, in
+   * workers of their own, made as those from a link are, so that none
+   * of them waits behind reads from a link that hold every worker of
+   * theirs.
+   */
+  const ownReleasesOffPage = createOffPage({
+    spawn: spawnWorker,
+    config: shapes,
+    freeWhileWaiting: true,
+  });
+  /** Whether a document is outside the user's storages, the guest's pod and a trial's being this browser's. */
+  const isElsewhere = (url: string) =>
+    !url.startsWith(GUEST_ORIGIN) && !url.startsWith(TRIAL_ORIGIN) && gate.isElsewhere(url);
+  // An instance's documents outside the user's storages are read off the page.
+  readElsewhere(dataFetch, isElsewhere, readsOffPage);
+  /** A deck's documents read as no one, outside the user's storages, off the page; never from a guest's pod. */
+  const foreignData = () =>
+    readElsewhere(createPodFence(foreignReads(noOneFetch)), () => true, readsOffPage);
+
+  /**
+   * The checks of documents outside the user's storages, off the page
+   * in workers of their own, which read the pod's shapes: a check
+   * waiting for a slow server gives up its place, so it holds up none
+   * of the user's own checks, deck files and release files.
+   */
+  const checksOffPage = createOffPage({
+    spawn: spawnWorker,
+    config: shapes,
+    freeWhileWaiting: true,
+  });
+  const shapeValidator = offPageShapeValidator(
+    offPage,
+    createShaclShapeValidator({ fetch: dataFetch, shapesFetch: siteFetch, ...shapes }),
+    { fetch: dataFetch, siteFetch, elsewhere: { offPage: checksOffPage, isElsewhere } },
+  );
   /** Every write is checked against the shapes before it reaches the pod (docs/validation.md). */
   const checkWrite = shapeValidator.checkSubjects;
   const now = () => new Date();
   const randomId = () => crypto.randomUUID();
   /** The storages a user's profile names, read as no one (ownStorages). */
   const publicStorages = createSolidStorageGateway({
-    fetch: noOneFetch,
+    fetch: noOneUnpaced,
     profileStorages: getProfileStorages,
   });
   /**
@@ -312,6 +423,8 @@ export function createAppUseCases({
     now,
     randomId,
     userStorages,
+    grantPublicRead,
+    shareFetch,
   });
   const moduleInstances = createModuleInstanceRepository(podInstances, moduleStorage);
   const instanceRepository: typeof podInstances = {
@@ -390,6 +503,36 @@ export function createAppUseCases({
     }),
   });
 
+  /**
+   * The drafts: a release file, and a release and what it names read
+   * anywhere, are read off the page, as are the release a draft follows
+   * and what it names when the draft is assembled. A release file is
+   * the user's own, parsed in the main workers; a release and what it
+   * names are read in the workers of the library's own releases, so
+   * they hold up none of the user's own checks, deck files and drafts,
+   * and wait behind no read of a release from a link.
+   */
+  const solidReleaseDrafts = createSolidReleaseDraftRepository({
+    fetch: dataFetch,
+    checkWrite,
+    releaseReads: () => releaseDraftRepository,
+  });
+  const draftFetches = {
+    releaseFetch,
+    // What a release names elsewhere is copied into a draft to be published, so it is read as no one.
+    publicFetch: routedFetch({ origin: SITE, local: siteFetch, remote: noOneFetch }),
+  };
+  const draftReleaseReads = offPageReleaseDrafts(
+    ownReleasesOffPage,
+    solidReleaseDrafts,
+    draftFetches,
+  );
+  const releaseDraftRepository: ReleaseDraftRepository = {
+    ...offPageReleaseDrafts(offPage, solidReleaseDrafts, draftFetches),
+    readRelease: draftReleaseReads.readRelease,
+    readLinked: draftReleaseReads.readLinked,
+  };
+
   return createUseCases({
     sessionGateway: session.sessionGateway,
     webId: session.webId,
@@ -400,7 +543,7 @@ export function createAppUseCases({
       fetch: dataFetch,
       // A deck's cards copied into a draft outside their pod are read as no one, as the gate reads elsewhere;
       // never from a guest's pod, which is this browser's.
-      publicFetch: createPodFence(foreignReads(noOneFetch)),
+      publicFetch: foreignData(),
       checkWrite,
       now,
       randomId,
@@ -410,8 +553,11 @@ export function createAppUseCases({
       fetch: siteFetch,
       // The library is published with the site, from decks/.
       indexUrl: libraryIndexUrl ?? `${SITE}decks/index.ttl`,
-      // A release from a link is checked against the library's shapes as it is read, that read alone.
-      validate: (url, dataset) => shapeValidator.validateDataset(url, dataset, "library"),
+      // A release from a link is read and checked against the library's shapes off the page, that read alone,
+      // in workers of its own.
+      documents: offPageReleaseDocuments(releasesOffPage, siteFetch),
+      // The library's own releases are read in workers apart, so they never wait behind reads from a link.
+      libraryDocuments: offPageReleaseDocuments(ownReleasesOffPage, siteFetch),
     }),
     preferencesRepository: createSolidPreferencesRepository({ fetch: dataFetch, checkWrite }),
     paletteRepository: createSolidPaletteRepository({ fetch: dataFetch, checkWrite }),
@@ -419,40 +565,35 @@ export function createAppUseCases({
       fetch: dataFetch,
       // A deck's states copied into another deck outside their pod are read as no one, as its cards are;
       // never from a guest's pod, which is this browser's.
-      publicFetch: createPodFence(foreignReads(noOneFetch)),
+      publicFetch: foreignData(),
       checkWrite,
       userStorages,
     }),
     shapeValidator,
-    repairRepository: createSolidRepairRepository({ fetch: dataFetch, userStorages }),
     instanceCopier,
     updateJournal: createLocalStorageUpdateJournal(),
     logoutChannel: createLogoutChannel(),
-    languagePreference: createLocalStorageLanguagePreference(),
-    themePreference: createLocalStorageThemePreference(),
-    palettePreference: createLocalStoragePalettePreference(),
-    customPalettePreference: createLocalStorageCustomPalettePreference(),
-    textSizePreference: createLocalStorageTextSizePreference(),
-    seenHighlights: createLocalStorageSeenHighlights(),
+    deviceStore: createWebStorageDeviceStore(),
+    tabStore: createWebStorageDeviceStore(() => globalThis.sessionStorage),
     writeFence,
+    // The waits the rate-limit gate keeps, for the learner to be told of them.
+    podWaits: rateLimits,
     digestRepository: createSolidDigestRepository({ fetch: dataFetch, checkWrite }),
     answerLog: createSolidAnswerLog({ fetch: dataFetch, checkWrite }),
     ruleset,
     // Its profile is written through the fences too, as every pod write is.
     guestPod: createLocalGuestPod({ fetch: podFetch, store: guestStore }),
-    deckArchive: createSolidDeckArchive({
-      fetch: dataFetch,
-      // A deck's documents outside its instance's pod are exported as no one reads them.
-      publicFetch: createPodFence(foreignReads(noOneFetch)),
-    }),
+    // A deck file is read off the page.
+    deckArchive: offPageDeckArchive(
+      offPage,
+      createSolidDeckArchive({
+        fetch: dataFetch,
+        // A deck's documents outside its instance's pod are exported as no one reads them.
+        publicFetch: foreignData(),
+      }),
+    ),
     fileExchange: createBrowserFileExchange(),
-    releaseDraftRepository: createSolidReleaseDraftRepository({
-      fetch: dataFetch,
-      releaseFetch,
-      // What a release names elsewhere is copied into a draft to be published, so it is read as no one.
-      publicFetch: routedFetch({ origin: SITE, local: siteFetch, remote: noOneFetch }),
-      checkWrite,
-    }),
+    releaseDraftRepository,
     // A release is written as the user, its access control too; whether it is public, asked as no one;
     // the releases a catalog links, read as the instance's data is.
     releasePublisher: createSolidReleasePublisher({

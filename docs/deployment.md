@@ -50,8 +50,9 @@ Only `main` deploys, and only from this repository:
   first-parent chain, titled `chore(release): X.Y.Z`, by
   `github-actions[bot]` as author and committer, and changing only the
   version's files, so a pull request's commit with that title, tagged by
-  hand, isn't deployed. semantic-release makes that release
-  seconds after the tag, so the deploy looks again for about a minute.
+  hand, isn't deployed. The release workflow's `publish` job makes that
+  release soon after the tag, so the deploy looks again for about a
+  minute.
   On an older release commit,
   a re-run of CI or of the deploy deploys nothing and says so in a
   notice, so the site never goes back to an older version. When the
@@ -125,13 +126,20 @@ own build, when run by hand, does the same, with the Chromium action
 of the tag it builds: a tag from before the shell was pinned still
 installs it with Playwright. Any job on `main` can write `main`'s
 cache entries, so a file restored from them could carry code from the
-least trusted of those jobs into the site.
+least trusted of those jobs into the site. The deploy workflow sets
+`cache-mode: none`, so its build can neither read the cache nor write
+`main`'s entries from the packages it runs.
 
 **Ship only the site the `site` job built.** The other jobs keep their
 caches, and any job of a run can replace one of the run's artifacts.
 So in the merge queue and on `main`, the `site` job lists every file
 of the site with its SHA-256 and attests that list
-(`actions/attest`). It's the only job in CI that may attest. Before the
+(`actions/attest`). It's the only job in CI granted the permission to
+attest, and it runs nothing after it attests and uploads the site.
+Every step of a job can reach that permission, so the job runs only
+the site's own build: the Storybook is built in a job of its own that
+can only read ([storybook.md](storybook.md#where-it-is-published)). The
+attestation names CI's workflow, not the job. Before the
 deploy states the version, it makes the same list from the artifact it
 downloaded and checks it with `gh attestation verify`. CI's workflow
 in the merge queue or on `main` must have attested it, for the release
@@ -142,7 +150,8 @@ instead. A test
 ([releaseWorkflow.test.ts](../scripts/releaseWorkflow.test.ts)) checks
 that the two builds restore no cache, that only the `site` and `reuse`
 jobs upload the `site` artifact, and that the deploy checks the
-attestation.
+attestation. It also checks that the `site` job alone can attest, runs
+no Storybook and ends with the attestation and the upload.
 
 That site states the version before the release, and only its pages
 state it; the scripts' files are named by a hash of their content
@@ -172,15 +181,15 @@ data it reads:
 | `/robots.txt`, `/sitemap.xml` | written by the build, from `CNAME` | `robots.txt` keeps search engines out of `/journeys/`, the report's old address, and names the sitemap. The sitemap lists every page the build emits or copies, `/` first, on the domain in `CNAME` ([below](#custom-domain-optional)), except a page whose `<meta name="robots">` says `noindex`: the Studio's and the journeys' report's old addresses. Without a `CNAME`, there's no sitemap, and `robots.txt` names none. |
 | `/docs/` (`index.html`, `<page>/index.html`, `diagrams/`, `docs.css`) | [`docs/`](README.md), rendered by the build | These docs as static pages in English at the deployed version, the README at `/docs/` listing the pages from [docs.ttl](docs.ttl), with diagrams drawn as SVG files in `diagrams/` and links into the repository at `VITE_REPO_URL` ([configuration.md](configuration.md#vite_repo_url)) at the commit built ([markdown.md](markdown.md#the-docs-as-a-site)). Like the About page, they run no script and follow the browser's light or dark. The app's footer, the About page, the site's page in a `<noscript>`, and `publiccode.yml`'s `documentation` link to `/docs/`. These addresses may change in any version: they aren't part of the public API ([releasing.md](releasing.md#the-public-api)). |
 | `/studio/index.html` | `apps/web/public/studio/` | The Studio's old address: a page that sends `/studio/#/x` on to `/#/studio/x` ([studio.md](studio.md#routes)). |
-| `/ns/vocab/*.ttl`, `/ns/shapes/<class>/v<N>.ttl` | [`ns/`](../ns/) | The vocabulary and the shapes ([vocab.md](vocab.md), [shapes.md](shapes.md)). |
+| `/ns/vocab/*.ttl`, `/ns/shapes/<class>/v<N>.ttl`, `/ns/bounds/<kind>.ttl` | [`ns/`](../ns/) | The vocabulary, the shapes and the bounds on what the app reads of them ([vocab.md](vocab.md), [shapes.md](shapes.md#bounds)). |
 | `/decks/index.ttl`, `/decks/<name>/v<N>.ttl` | [`decks/`](../decks/) | The deck library ([deck-library.md](deck-library.md)). |
-| `/vendor/…` | [`packages/vocab/vendor/`](../packages/vocab/vendor/) | The vendored DCAT-AP and SKOS shapes. |
+| `/vendor/…` | [`packages/lib/vocab/vendor/`](../packages/lib/vocab/vendor/) | The vendored DCAT-AP and SKOS shapes. |
 | `/journeys/index.html` | `apps/web/public/journeys/` | The user journeys' report's old address: a page that sends `/journeys/#x` on to `https://journeys.solid-memo.com/#x`, where the report now lives ([below](#the-journeys-report)). |
 | `/journeys/trace/sw.bundle.js` | `apps/web/public/journeys/trace/` | A service worker at the address of the old report's trace viewer's, which unregisters itself. |
 
 Vite copies `ns/`, `decks/` and `vendor/` unchanged
 (`turtleDirectoryPlugin` in
-[publishTurtle.ts](../packages/site/src/publishTurtle.ts)), and
+[publishTurtle.ts](../packages/build-tools/src/publishTurtle.ts)), and
 serves them the same way in `npm run dev` and `npm start`.
 
 Pages serves a `.ttl` file as `text/turtle` with
@@ -233,7 +242,7 @@ and folders, none whose name starts with a dot: no link, and no git
 directory or settings. Playwright's report has none, and CI's upload
 leaves hidden files out. git then keeps its repository in a folder of
 its own, outside the report, and runs no hooks and no file system
-monitor ([journeysDeploy.test.ts](../scripts/journeysDeploy.test.ts)
+monitor ([deployRepositories.test.ts](../scripts/deployRepositories.test.ts)
 runs both steps on such an artifact).
 
 The report's own trace viewer isn't published. It opens a trace from
@@ -276,6 +285,11 @@ in a fork, the job publishes nothing and says so.
 `journeys.solid-memo.com` is a `CNAME` record pointing at
 `solid-memo.github.io`, and the journeys repository's Pages settings
 name it, with HTTPS enforced.
+
+The deploy workflow's `storybook` job publishes the Storybook of the
+UI's components the same way, at <https://storybook.solid-memo.com/>
+from [solid-memo/storybook](https://github.com/solid-memo/storybook),
+with its own deploy key ([storybook.md](storybook.md#where-it-is-published)).
 
 ## Why any static host works, unconfigured
 
@@ -328,9 +342,9 @@ takes the domain from that setting only, not from a `CNAME` file.
 Another host has steps of its own.
 
 The build reads `CNAME`: `siteMapPlugin` in
-[siteMap.ts](../packages/site/src/siteMap.ts) writes `sitemap.xml` and
+[siteMap.ts](../packages/build-tools/src/siteMap.ts) writes `sitemap.xml` and
 the `Sitemap:` line of `robots.txt` on its domain, and `clientIdPlugin`
-in [clientId.ts](../packages/site/src/clientId.ts) writes the Client ID
+in [clientId.ts](../packages/build-tools/src/clientId.ts) writes the Client ID
 Document, which names it
 ([authentication.md](authentication.md#the-client-id-document)).
 Write the domain into `CNAME` too, as a bare hostname such as
@@ -383,7 +397,10 @@ An archive is rendered once, by that release's own code. It draws
 every diagram in Chromium, ignoring `DOCS_DIAGRAMS`, and fails without
 Chromium unless every drawing is in the drawings' cache already.
 `npm run docs:archive -- --draw` draws and checks them so, and writes
-no archive: the release job runs it before it writes the deploy key
+no archive: the release workflow's `prepare` job runs it, with no
+secret, before semantic-release. With `--drawn`, alone or after the
+version, nothing is drawn and no browser is started: every drawing must
+be in the cache, or it fails. semantic-release's archive takes them so
 ([releasing.md](releasing.md#the-deploy-key)). It checks each drawing
 as the build does (`checkSvg`, and the font's notice in it), then
 packs them with the system's `tar`. The
@@ -406,9 +423,9 @@ gh attestation verify docs-X.Y.Z.tar.gz --repo solid-memo/website \
 ```
 
 When the upload fails, the release stays a draft, which the deploy
-refuses. The release workflow's `docs` job, run by hand with the tag,
-then attests and attaches the archive, replacing one that isn't
-attested, and publishes the release
+refuses. The release workflow's docs jobs, run by hand with the tag,
+then render, attest and attach the archive, replacing one that isn't
+attested, and publish the release
 ([releasing.md](releasing.md#when-a-release-fails)).
 
 ## Older releases' docs

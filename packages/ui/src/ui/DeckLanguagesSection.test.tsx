@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: MIT
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/preact";
+import { fireEvent, render as renderBare, screen, within } from "@testing-library/preact";
 import type { Deck } from "@solid-memo/domain/deck";
 import type { DeckLanguages } from "@solid-memo/domain/deckLanguages";
 import { DeckLanguagesSection, DECK_LANGUAGES_ID } from "./DeckLanguagesSection";
 import { I18nProvider } from "./i18n";
+import { deviceWrapper, makeDeviceValuesFake } from "../test/fakes/deviceValues";
+import type { ComponentChild } from "preact";
 
 const deck: Deck = {
   id: "deck-1",
@@ -20,6 +22,14 @@ const deck: Deck = {
   direction: "front-to-back",
   authors: [],
 };
+
+/** A text in 150 languages, qaa to qft (private use): more than a picker suggests (LANGUAGE_CHOICE_LIMIT). */
+const MANY_LANGUAGES = Object.fromEntries(
+  Array.from({ length: 150 }, (_, i) => [
+    `q${String.fromCharCode(97 + Math.floor(i / 26))}${String.fromCharCode(97 + (i % 26))}`,
+    "x",
+  ]),
+);
 
 const unstated: DeckLanguages = { back: "en", unstatedCounts: { front: 3, back: 1 } };
 
@@ -47,7 +57,13 @@ function choose(picker: string, language: string) {
   fireEvent.click(screen.getByRole("button", { name: /^(Done|Klar)$/ }));
 }
 
-beforeEach(() => localStorage.clear());
+let device = makeDeviceValuesFake();
+beforeEach(() => {
+  device = makeDeviceValuesFake();
+});
+
+/** Renders under the values this device keeps, `device`, fresh for each test. */
+const render = (ui: ComponentChild) => renderBare(ui, { wrapper: deviceWrapper(device) });
 afterEach(() => vi.unstubAllGlobals());
 
 describe("DeckLanguagesSection", () => {
@@ -81,6 +97,17 @@ describe("DeckLanguagesSection", () => {
       "Finnish — suomi (fi)",
     ]);
     expect(radios.filter((radio) => (radio as HTMLInputElement).checked)).toEqual([]);
+  });
+
+  it("suggests at most LANGUAGE_CHOICE_LIMIT of the deck name's languages", () => {
+    renderSection({ deck: { ...deck, title: MANY_LANGUAGES } });
+    fireEvent.click(document.getElementById("deck-backs-language")!);
+    const tags = within(screen.getByRole("group", { name: "Language of the back" }))
+      .getAllByRole("radio")
+      .map((radio) => radio.getAttribute("value"));
+    expect(tags.slice(0, 2)).toEqual(["en", "qaa"]);
+    expect(tags).toContain("qdv");
+    expect(tags).not.toContain("qdw");
   });
 
   it("asks for a language before stating one, focusing the side's picker", () => {

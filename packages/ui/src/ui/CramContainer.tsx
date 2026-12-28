@@ -21,7 +21,7 @@ import { DeckPictures } from "./deckPictures";
 import { useReportTarget } from "./deckRelease";
 import { deckHref } from "./router";
 import { useI18n } from "./i18n";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /** A leech's prompt, with the deck it is in. */
 interface CramPrompt {
@@ -67,7 +67,8 @@ function startOf(
  * Nothing is recorded: no answer is graded or logged, no study digest
  * is refreshed and no cached review state is touched, so no due date,
  * statistic or leech changes. A card stops being a leech only by being
- * studied. Hence no interval is shown for a grade, and nothing can be
+ * studied. Reaching the end with a card crammed, each time, is said
+ * (`onComplete`), for the deck list's suggestion to celebrate. Hence no interval is shown for a grade, and nothing can be
  * undone. The card up is shown in its deck's card language first
  * (CardLanguage), each deck's own when every deck's are crammed. A deck copied from a release still says where a mistake in a
  * card is reported (useReportTarget), which only reads.
@@ -77,6 +78,7 @@ export function CramContainer({
   instance,
   deck,
   onExit,
+  onComplete,
   random = Math.random,
 }: {
   useCases: UseCases;
@@ -84,6 +86,8 @@ export function CramContainer({
   /** The deck whose leeches are crammed; absent, every deck's. */
   deck?: Deck;
   onExit: () => void;
+  /** Called each time the cram reaches its end with a card crammed: every leech answered well. */
+  onComplete?: () => void;
   /** Uniform [0, 1) source: the order of the cards, and where a failed card comes back. */
   random?: () => number;
 }) {
@@ -93,8 +97,7 @@ export function CramContainer({
   const reading = cram === null;
   const progressQuery = useCardProgress(useCases, instance, deck, reading);
   const preferencesQuery = useQuery({
-    queryKey: queryKeys.preferences(instance.url),
-    queryFn: () => useCases.getPreferences(instance.url),
+    ...queries.preferences(useCases, instance.url),
     enabled: reading,
   });
   const up =
@@ -110,6 +113,12 @@ export function CramContainer({
     );
     setCram(startOf(leeches, effectiveAnswerScale(preferencesQuery.data), random));
   }, [reading, progressQuery.data, preferencesQuery.data]);
+
+  const completed =
+    cram !== null && cram.prompts.length > 0 && cram.position >= cram.prompts.length;
+  useEffect(() => {
+    if (completed) onComplete?.();
+  }, [completed]);
 
   function answer(quality: ReviewQuality) {
     setCram((current) => {

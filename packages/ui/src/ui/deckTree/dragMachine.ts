@@ -122,9 +122,7 @@ function lifted(state: Extract<DragState, { phase: "pending" }>, pointer: Point)
 
 /** What a drop would do: a place, a group to go into, or a new group with a row; null for nothing. */
 export type DropTarget =
-  | GapHit
-  | Extract<Hit, { kind: "into" }>
-  | { kind: "combine"; target: string };
+  GapHit | Extract<Hit, { kind: "into" }> | { kind: "combine"; target: string };
 
 /** What dropping now would do. */
 export function dropTarget(state: DragState): DropTarget | null {

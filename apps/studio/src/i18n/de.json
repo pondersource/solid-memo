@@ -177,7 +177,9 @@
         "course": "Kurs",
         "invalid": "Ungültige Daten",
         "unreadable": "Nicht lesbar",
-        "from": "Von {host}"
+        "from": "Von {host}",
+        "paused": "Pausiert",
+        "pausedUntil": "Pausiert bis {day}"
       },
       "healthOf": "in „{deck}“"
     },
@@ -252,7 +254,7 @@
         "other": "{count} Stapel gelöscht."
       },
       "export": "Exportieren",
-      "moveSetAside": "Die Anordnung dieser Stapel enthält ungültige Daten, daher lassen sich Stapel erst nach der Reparatur in Gruppen verschieben.",
+      "moveSetAside": "Die Anordnung dieser Stapel enthält ungültige Daten, daher lassen sich Stapel erst nach der Korrektur in Gruppen verschieben.",
       "groups": {
         "edit": "Bearbeiten",
         "editCards": "Ausgewählte Karten bearbeiten",
@@ -383,8 +385,7 @@
         "chapter": "Kapitel löschen",
         "step": "Schritt löschen",
         "card": "Karte löschen"
-      },
-      "removeData": "Aus deinem Pod entfernen"
+      }
     },
     "schedule": {
       "loading": "Der Zeitplan wird geladen…",
@@ -467,6 +468,10 @@
       "noAnswers": "Noch keine Antworten protokolliert.",
       "leechHint": "Eine Problemkarte ist eine Karte, die {count}-mal oder öfter vergessen wurde. Sie kostet immer wieder Wiederholungen: Formuliere sie neu, teile sie auf oder mustere sie aus.",
       "noLeeches": "Keine Problemkarten.",
+      "moreLeeches": {
+        "one": "Und {count} weitere Problemkarte, die hier nicht aufgeführt ist.",
+        "other": "Und {count} weitere Problemkarten, die hier nicht aufgeführt sind."
+      },
       "leechLapses": {
         "one": "{count}-mal vergessen",
         "other": "{count}-mal vergessen"
@@ -539,6 +544,18 @@
         "distractorNote": "Anmerkung zu einer falschen Antwortmöglichkeit"
       },
       "removed": "(entfernt)",
+      "moreCards": {
+        "one": "{count} weitere Karte ändert sich.",
+        "other": "{count} weitere Karten ändern sich."
+      },
+      "moreChanges": {
+        "one": "{count} weitere Änderung in dieser Karte.",
+        "other": "{count} weitere Änderungen in dieser Karte."
+      },
+      "moreSkipped": {
+        "one": "{count} weitere Karte bleibt, wie sie ist.",
+        "other": "{count} weitere Karten bleiben, wie sie sind."
+      },
       "confirmReplace": {
         "one": "In {count} Karte ersetzen",
         "other": "In {count} Karten ersetzen"
@@ -701,13 +718,11 @@
       "allWell": "Mit diesem Stapel ist alles in Ordnung.",
       "dataHeading": "Datenprüfung",
       "dataHint": "Der Eintrag des Stapels im Katalog und seine Dokumente, geprüft anhand der Formen von Solid Memo.",
-      "held": "In diesem Stapel lässt sich bis zur Reparatur der Daten nichts ändern, daher werden die Probleme unten nur genannt und nicht mit ihren Formularen verlinkt. Repariere hier, was sich reparieren lässt, und entferne, was keine Reparatur abdeckt.",
+      "held": "In diesem Stapel lässt sich nichts ändern, bis seine Daten korrigiert sind, daher werden die Probleme unten nur genannt und nicht mit ihren Formularen verlinkt.",
       "instanceDataHint": "Die Dokumente der Instanz, geprüft anhand der Formen von Solid Memo. Dokumente, die sich seit ihrer letzten bestandenen Prüfung nicht geändert haben, werden nicht erneut geprüft.",
       "deckEntry": "Der Eintrag des Stapels",
       "deckDistribution": "Die Distribution des Stapels",
       "inDeck": "in „{deck}“",
-      "remove": "{subject} entfernen",
-      "removeHint": "Keine Reparatur deckt das ab: Korrigiere es im Dokument oder entferne es.",
       "decksHeading": "Stapel",
       "decksHint": "Jeder Stapel wird geprüft, sobald er auf dem Bildschirm erscheint.",
       "languagesHeading": "Sprachen",
@@ -751,6 +766,10 @@
         },
         "healthy": "Keine Probleme",
         "failed": "Nicht geprüft"
+      },
+      "moreCards": {
+        "one": "und {count} weitere Karte",
+        "other": "und {count} weitere Karten"
       }
     },
     "library": {
@@ -877,12 +896,11 @@
     "readOnly": {
       "checking": "Die Daten dieser Instanz werden geprüft. Bis die Prüfung abgeschlossen ist, lässt sich nichts ändern.",
       "unchecked": "Die Daten dieser Instanz ließen sich nicht prüfen. Bis die Prüfung möglich ist, lässt sich daher nichts ändern. Um sie ungeprüft zu ändern, wähle „Nur warnen“ in den Einstellungen von Solid Memo.",
-      "blocked": "Diese Instanz hat ungültige Daten, und deine Einstellungen halten sie bis zur Reparatur gesperrt. Daher lässt sich hier nichts ändern. {repair}",
-      "deck": "Dieser Stapel hat ungültige Daten und ist daher zurückgestellt: Er wird hier angezeigt, aber bis zur Reparatur lässt sich darin nichts ändern. {repair}",
-      "decks": "Stapel mit ungültigen Daten sind zurückgestellt: Bis zur Reparatur lassen sie sich weder auswählen noch ändern. {repair}",
-      "catalogue": "Der Katalog der Instanz oder eine seiner Gruppen hat ungültige Daten und ist daher zurückgestellt: Bis zur Reparatur lässt sich darin nichts hinzufügen oder ändern. {repair}",
-      "repair": "Repariere es auf der Zustandsseite.",
-      "repairDecks": "Repariere sie auf der Zustandsseite."
+      "blocked": "Diese Instanz hat ungültige Daten, und deine Einstellungen halten sie gesperrt, bis sie außerhalb von Solid Memo korrigiert sind. Daher lässt sich hier nichts ändern. {health}",
+      "deck": "Dieser Stapel hat ungültige Daten und ist daher zurückgestellt: Er wird hier angezeigt, aber es lässt sich darin nichts ändern, bis die Daten außerhalb von Solid Memo korrigiert sind. {health}",
+      "decks": "Stapel mit ungültigen Daten sind zurückgestellt: Sie lassen sich weder auswählen noch ändern, bis ihre Daten außerhalb von Solid Memo korrigiert sind. {health}",
+      "catalogue": "Der Katalog der Instanz oder eine seiner Gruppen hat ungültige Daten und ist daher zurückgestellt: Es lässt sich darin nichts hinzufügen oder ändern, bis die Daten außerhalb von Solid Memo korrigiert sind. {health}",
+      "health": "Was nicht den Formen entspricht, steht auf der Zustandsseite."
     },
     "drafts": {
       "crumb": "Entwürfe",
@@ -972,6 +990,14 @@
         "one": "{count} Schritt",
         "other": "{count} Schritte"
       },
+      "moreSteps": {
+        "one": "{count} weiterer Schritt",
+        "other": "{count} weitere Schritte"
+      },
+      "moreQuestions": {
+        "one": "{count} weitere Frage",
+        "other": "{count} weitere Fragen"
+      },
       "actions": "Aktionen für {name}",
       "moveTo": "In Kapitel verschieben",
       "inChapter": "in {chapter}",
@@ -1010,6 +1036,16 @@
       "retired": "Ausgemustert",
       "place": "Gestellt",
       "nowhere": "Noch nirgends",
+      "chapter": "Kapitel",
+      "elsewhere": "Nicht in diesem Kapitel",
+      "moreChapters": {
+        "one": "Noch {count} Kapitel anzeigen",
+        "other": "Noch {count} Kapitel anzeigen"
+      },
+      "moreSteps": {
+        "one": "Noch {count} Schritt anzeigen",
+        "other": "Noch {count} Schritte anzeigen"
+      },
       "atStep": "{chapter}, Schritt {step}",
       "atReview": "{chapter}, Abschlusswiederholung",
       "preview": "So, wie der Kurs sie stellt",
@@ -1075,6 +1111,10 @@
       "notAskedThere": "Diese ID wird dort nicht einsortiert, daher würde die Frage nicht dort gestellt, wo „Stellen“ es angibt: Schreib eine, die passt.",
       "retire": "Ausmustern",
       "restore": "Zurückholen",
+      "showMore": {
+        "one": "Noch {count} anzeigen",
+        "other": "Noch {count} anzeigen"
+      },
       "delete": "Löschen",
       "published": "Eine frühere Ausgabe hat dies veröffentlicht, daher kann der Fortschritt von Lernenden darauf verweisen: Es lässt sich ausmustern, aber nie löschen.",
       "life": {
@@ -1118,6 +1158,10 @@
       },
       "errors": "Fehler",
       "warnings": "Warnungen",
+      "more": {
+        "one": "Und {count} weiteres Problem, hier nicht aufgeführt.",
+        "other": "Und {count} weitere Probleme, hier nicht aufgeführt."
+      },
       "shapesHeading": "Formen",
       "shapesHint": "Die Formen und die Profile DCAT-AP und SKOS prüfen die Ausgabe als veröffentlichte Daten. Bei einem großen Entwurf dauert das eine Weile, daher laufen sie nur auf Anfrage.",
       "shapesRun": "Anhand der Formen prüfen",
@@ -1227,6 +1271,10 @@
       "textFormatMisplaced": "Gibt ein Textformat an, was nur eine Karte, ein Schritt oder ein Kapitel tut.",
       "textFormatUnknown": "Gibt ein Textformat an, das diese App nicht kennt, {format}: Der Text wird als reiner Text angezeigt.",
       "markdown": "{field}, {language}: {finding}",
+      "markdownMore": {
+        "one": "{count} weiteres Markdown-Problem, nicht aufgeführt: Behebe die aufgeführten und prüfe erneut.",
+        "other": "{count} weitere Markdown-Probleme, nicht aufgeführt: Behebe die aufgeführten und prüfe erneut."
+      },
       "theoryEmptyChunk": "{field}, {language}: Eine Trennlinie am Anfang, am Ende oder direkt nach einer anderen ergibt einen leeren Teil, den die App weglässt. Die Theorie eines Schritts wird Teil für Teil angezeigt, geteilt an ihren Trennlinien: Setze zwischen je zwei Trennlinien Text.",
       "theoryChunks": "{field}: {counts}. Die Theorie eines Schritts hat in jeder Sprache gleich viele Teile, damit Lernende beim Wechsel der Sprache ihre Stelle behalten.",
       "theoryChunkCount": {
@@ -1238,6 +1286,7 @@
       "missingTheme": "Themen: {theme} fehlt.",
       "missingContact": "Kontakt: Der der Bibliothek, {contact}, ist nicht angegeben. Eine Veröffentlichung für die Bibliothek nennt ihn, keine E-Mail-Adresse.",
       "emailNamed": "Nennt eine E-Mail-Adresse: Eine Veröffentlichung für die Bibliothek nennt keine E-Mail-Adresse, nur den Kontakt der Bibliothek.",
+      "contactAmbiguous": "Kontakt: Nennt mehr als einen Kontakt oder einen Kontakt mit mehr als einer Webseite, sodass Lernende keinen haben, an den sie einen Fehler melden können. Gib den Kontakt erneut ein, um einen zu behalten.",
       "required": "{field}: noch nicht angegeben.",
       "previousUnread": "Die Ausgabe, auf die sie folgt, {previous}, konnte nicht gelesen werden, daher wird nichts mit ihr verglichen. Prüfe später noch einmal.",
       "libraryUnread": "Der Index der Bibliothek konnte nicht gelesen werden, daher wird der Platz des Entwurfs in der Bibliothek nicht geprüft. Prüfe später noch einmal.",
@@ -1377,6 +1426,14 @@
       "authorsHint": "Die Personen, die die Ausgabe zusammengestellt haben, gespeichert in der Ausgabe selbst.",
       "noAuthors": "Noch keine Personen.",
       "otherAuthors": "Ebenfalls genannt, nur mit Adresse, und unverändert beibehalten: {authors}",
+      "authorsMore": {
+        "one": "Und {count} weitere Autorin oder weiterer Autor, die die Ausgabe angibt, hier nicht aufgeführt; sie bleibt in der Ausgabe.",
+        "other": "Und {count} weitere Autorinnen und Autoren, die die Ausgabe angibt, hier nicht aufgeführt; sie bleiben in der Ausgabe."
+      },
+      "otherAuthorsMore": {
+        "one": "Und {count} weiteres, nur mit Adresse genannt, hier nicht aufgeführt; es bleibt in der Ausgabe.",
+        "other": "Und {count} weitere, nur mit Adresse genannt, hier nicht aufgeführt; sie bleiben in der Ausgabe."
+      },
       "authorName": "Name",
       "authorEmail": "E-Mail (optional)",
       "saveAuthor": "Speichern",
@@ -1402,6 +1459,10 @@
       "used": "Bei der Entstehung dieser Version verwendet",
       "usedEarlier": "Bei der Entstehung einer früheren Version verwendet.",
       "sourceMoreCreators": "Weitere Urheber, unverändert erhalten: {names}.",
+      "sourceCreatorsMore": {
+        "one": "{names} und {count} weitere",
+        "other": "{names} und {count} weitere"
+      },
       "sourceOthers": {
         "one": "{count} weitere Angabe zu ihr bleibt unverändert erhalten.",
         "other": "{count} weitere Angaben zu ihr bleiben unverändert erhalten."
@@ -1470,6 +1531,8 @@
       "releasedAt": "Dieser Entwurf ist unter {url} erschienen.",
       "askingPublic": "Es wird geprüft, ob alle sie lesen können…",
       "public": "Alle, die ihre Adresse kennen, können sie lesen.",
+      "copyTryLink": "Link zum Ausprobieren kopieren",
+      "tryLinkHint": "Alle können sie in Solid Memo öffnen, ohne Konto, und hinzufügen.",
       "private": "Nur du kannst sie lesen: Dein Pod hat sie nicht öffentlich gemacht. Versuche es erneut, oder mach sie mit den Werkzeugen deines Pod-Anbieters für alle lesbar.",
       "makePublic": "Öffentlich machen",
       "makePublicConfirm": "Alle, die die Adresse kennen, können {release} dann lesen. Das Studio kann sie nicht wieder privat machen.",
@@ -1481,10 +1544,10 @@
       "downloaded": "{file} gespeichert, als Ausgabe mit der Adresse {url}.",
       "stepsIntro": "Um sie für die Bibliothek vorzuschlagen, in einer Kopie des Repositorys von Solid Memo:",
       "stepCopy": "Lege die Datei als {file} in decks/ ab.",
-      "stepLibrary": "Formatiere sie und trage sie in den Index der Bibliothek ein:",
+      "stepLibrary": "Formatiere sie und prüfe die Bibliothek mit ihr:",
       "stepCheck": "Prüfe sie gegen die Regeln der Bibliothek:",
       "stepAll": "Führe alle Prüfungen aus:",
-      "stepPullRequest": "Öffne einen Pull-Request mit der neuen Datei und dem Index.",
+      "stepPullRequest": "Öffne einen Pull-Request mit der neuen Datei.",
       "libraryCheck": "Den Entwurf zuerst für die Bibliothek prüfen"
     },
     "releases": {
@@ -1562,7 +1625,7 @@
         "one": "{count} Kante zu einem Vokabularbegriff wird nur für den ausgewählten Knoten oder den, auf den gezeigt wird, gezeichnet.",
         "other": "{count} Kanten zu Vokabularbegriffen werden nur für den ausgewählten Knoten oder den, auf den gezeigt wird, gezeichnet."
       },
-      "tooLarge": "Das würde {nodes} Knoten und {edges} Kanten zeichnen, mehr als die Seite flüssig zeichnet. Blende einige mit den Filtern aus, zeige ihn als Tabelle oder zeichne ihn trotzdem.",
+      "tooLarge": "Der Graph hat {nodes} Knoten und {edges} Kanten, mehr als die Seite flüssig anordnet und zeichnet, egal, was die Filter ausblenden. Zeige ihn als Tabelle oder zeichne ihn trotzdem.",
       "drawAnyway": "Trotzdem zeichnen",
       "placing": "Die Knoten werden platziert",
       "prompt": "Zeige auf einen Knoten oder nutze die Pfeiltasten, um zu sehen, was er ist; die Eingabetaste oder ein Klick öffnet ihn, ein Klick auf den Hintergrund hebt die Auswahl auf. +, − und 0 zoomen hinein, heraus und auf den ganzen Graphen, und Ziehen verschiebt ihn.",
@@ -1588,6 +1651,10 @@
         "kind": "Art",
         "document": "Definiert in",
         "types": "Klassen",
+        "moreTypes": {
+          "one": "und {count} weitere",
+          "other": "und {count} weitere"
+        },
         "pages": "Seiten der Knoten"
       },
       "edges": {
@@ -1614,10 +1681,6 @@
         "showAll": {
           "one": "Die {count} Verbindung zeigen",
           "other": "Alle {count} Verbindungen zeigen"
-        },
-        "showAllTypes": {
-          "one": "Die {count} Klasse zeigen",
-          "other": "Alle {count} Klassen zeigen"
         },
         "showAllValues": {
           "one": "Den {count} Wert zeigen",

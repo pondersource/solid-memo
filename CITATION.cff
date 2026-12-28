@@ -23,8 +23,8 @@ authors:
 doi: 10.5281/zenodo.23351087
 repository-code: https://github.com/solid-memo/website
 url: https://solid-memo.com/
-version: "7.3.2"
-date-released: "2026-11-13"
+version: "8.19.2"
+date-released: "2026-12-26"
 license: MIT
 keywords:
   - Solid

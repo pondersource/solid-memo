@@ -38,6 +38,7 @@ it("restores module identity, uses the widget and forwards only module storage",
   callback(null);
   expect(session.webId()).toBeUndefined();
   expect(ended).toHaveBeenCalledOnce();
+  await expect(gateway.recoverSession()).resolves.toBeUndefined();
   await gateway.logout();
   await gateway.forgetStoredSession();
   expect(connection.disconnect).toHaveBeenCalledTimes(2);

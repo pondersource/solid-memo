@@ -7,16 +7,20 @@ import { IDBFactory } from "fake-indexeddb";
 import { SITE } from "@solid-memo/vocab/tooling/sources";
 import { shapesFetch } from "@solid-memo/vocab/tooling/testing/shapeSources";
 import { GUEST_ORIGIN, GUEST_SESSION } from "@solid-memo/domain/guest";
-import type { DeckRepository } from "@solid-memo/application/ports";
+import type { DeckRepository } from "@solid-memo/application/ports/pod";
 import type { Deck } from "@solid-memo/domain/deck";
 import { createLocalStorageUpdateJournal } from "@solid-memo/browser/localStorageUpdateJournal";
 import { fakeLocks } from "@solid-memo/browser/testing/fakeLocks";
 import { createLocalPod } from "@solid-memo/solid/localPod";
 import { createMemoryResourceStore } from "@solid-memo/solid/memoryResourceStore";
-import { INSTANCE_READS_TOTAL } from "@solid-memo/solid/client/readLimits";
+import { INSTANCE_READS_TOTAL } from "@solid-memo/solid-client/readLimits";
 import { READ_DEADLINE_MS, WHOLE_READ_MS } from "@solid-memo/solid/readDeadline";
-import type { DigestRepository } from "@solid-memo/application/ports";
+import { REQUESTS_AT_ONCE } from "@solid-memo/solid/rateLimitGate";
+import type { DigestRepository } from "@solid-memo/application/ports/pod";
 import { createAppUseCases, createSiteFetch } from "./appUseCases";
+import { inProcessWorker } from "@solid-memo/solid/testing/inProcessWorker";
+import { offPageJobs } from "@solid-memo/solid/offPageJobs";
+import { OFF_PAGE_WORKERS, OFF_PAGE_WORKERS_IN_ALL } from "@solid-memo/solid/offPage";
 
 /**
  * What each pod adapter was made with, by its factory's name, as the
@@ -60,7 +64,6 @@ vi.mock(
   "@solid-memo/solid/solidReviewStateRepository",
   recorded("createSolidReviewStateRepository"),
 );
-vi.mock("@solid-memo/solid/solidRepairRepository", recorded("createSolidRepairRepository"));
 vi.mock("@solid-memo/solid/solidInstanceCopier", recorded("createSolidInstanceCopier"));
 vi.mock("@solid-memo/solid/solidDigestRepository", recorded("createSolidDigestRepository"));
 vi.mock("@solid-memo/solid/solidAnswerLog", recorded("createSolidAnswerLog"));
@@ -77,11 +80,15 @@ vi.mock("@solid-memo/solid/solidInstanceGraphReader", recorded("createSolidInsta
 const smallBudget = vi.hoisted(() => ({
   on: false,
   limits: { bytes: 1024 * 1024, quads: 30, characters: 1024 * 1024 },
-  /** The options each budget was made with. */
+  /**
+   * The options each budget was made with, in this test. A budget's scope
+   * holds its app, shape engines and all, so each test starts the list
+   * afresh: kept, it held every app the file made.
+   */
   made: [] as { scope?: unknown; total?: unknown }[],
 }));
-vi.mock("@solid-memo/solid/client/readLimits", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@solid-memo/solid/client/readLimits")>();
+vi.mock("@solid-memo/solid-client/readLimits", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@solid-memo/solid-client/readLimits")>();
   return {
     ...original,
     sharedReadBudget: (options: Parameters<typeof original.sharedReadBudget>[0]) => {
@@ -213,6 +220,35 @@ function stallingAt(origin: string, rest: typeof globalThis.fetch): typeof globa
 }
 
 /**
+ * A network on which the host at `origin` answers every request with its
+ * headers and the start of a body that ends only when the test lets it
+ * go, failing then; any other is `rest`'s. `asked` holds the addresses
+ * it was asked for.
+ */
+function heldAt(origin: string, rest: typeof globalThis.fetch) {
+  const asked: string[] = [];
+  const bodies: ReadableStreamDefaultController<Uint8Array>[] = [];
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (!url.startsWith(origin)) return rest(input, init);
+    asked.push(url);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode("@prefix dcat: <http://www.w3.org/ns/dcat#> .\n"),
+        );
+        bodies.push(controller);
+      },
+    });
+    return new Response(body, { status: 200, headers: { "Content-Type": "text/turtle" } });
+  };
+  const letGo = () => {
+    for (const body of bodies) body.error(new TypeError("Connection closed"));
+  };
+  return { fetch, asked, letGo };
+}
+
+/**
  * A server that answers every request with its headers and the start of
  * a Turtle body, then sends a space every few seconds, with no end.
  */
@@ -280,6 +316,7 @@ function digestWork(): () => Promise<void> {
 
 beforeEach(() => {
   altered.clear();
+  smallBudget.made.length = 0;
   requests = [];
   login.webId = undefined;
   login.sent = [];
@@ -325,7 +362,28 @@ describe("createSiteFetch", () => {
 });
 
 describe("createAppUseCases", () => {
-  const options = { clientName: "Solid Memo", servedSite: SERVED, ruleset: "test" };
+  // The work off the page runs in this process, as a worker would run it (offPage.ts), the shapes read once.
+  const jobs = offPageJobs({ shapesFetch: createSiteFetch(SERVED) });
+  const options = {
+    clientName: "Solid Memo",
+    servedSite: SERVED,
+    ruleset: "test",
+    spawnWorker: () => inProcessWorker(jobs),
+  };
+
+  it("keeps the screens' values on the device in localStorage, and the tab's in sessionStorage", () => {
+    const useCases = createAppUseCases({ ...options, indexedDB: undefined });
+    const kind = { decode: (stored: unknown) => String(stored), fallback: "", text: true };
+    useCases.deviceValue("solid-memo:test-device", kind).write("kept");
+    useCases.tabValue("solid-memo:test-tab", kind).write("kept");
+    onTestFinished(() => {
+      localStorage.removeItem("solid-memo:test-device");
+      sessionStorage.removeItem("solid-memo:test-tab");
+    });
+    expect(localStorage.getItem("solid-memo:test-device")).toBe("kept");
+    expect(sessionStorage.getItem("solid-memo:test-tab")).toBe("kept");
+    expect(localStorage.getItem("solid-memo:test-tab")).toBeNull();
+  });
 
   it("edits native and earlier module instances through their original identities and fences", async () => {
     const native = "https://alice.example/";
@@ -404,25 +462,22 @@ describe("createAppUseCases", () => {
     await useCases.startGuest("My study");
     const [instance] = await useCases.listInstances(GUEST_SESSION);
     await useCases.createDeck(instance!.url, { en: "Capitals" });
-    const made = await useCases.createReleaseDraft(
-      instance!.url,
-      {
-        kind: "nextVersionOf",
-        url: `${SITE}decks/getting-started/v1.ttl`,
-      },
-      GUEST_SESSION.webId,
-    );
+    const made = await useCases.createReleaseDraft(instance!.url, {
+      kind: "nextVersionOf",
+      url: `${SITE}decks/getting-started/v1.ttl`,
+    });
     expect(made!.draft).toMatchObject({ name: "getting-started", version: 2, course: true });
     expect((await useCases.checkInstance(instance!.url)).conforms).toBe(true);
+    // Assembled, the draft is the next version of the release it follows, read off the page.
+    const saved = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:release");
+    await useCases.downloadRelease(made!.draft.url);
+    expect(saved).toHaveBeenCalledOnce();
+    saved.mockRestore();
     await expect(
-      useCases.createReleaseDraft(
-        instance!.url,
-        {
-          kind: "nextVersionOf",
-          url: `${instance!.url}releases/none/v1.ttl`,
-        },
-        GUEST_SESSION.webId,
-      ),
+      useCases.createReleaseDraft(instance!.url, {
+        kind: "nextVersionOf",
+        url: `${instance!.url}releases/none/v1.ttl`,
+      }),
     ).rejects.toMatchObject({
       code: "releaseUnreadable",
     });
@@ -459,7 +514,7 @@ describe("createAppUseCases", () => {
     );
     const useCases = createAppUseCases({ ...options, indexedDB: undefined });
     const nextVersionOf = (url: string) =>
-      useCases.createReleaseDraft(`${alice}memo/`, { kind: "nextVersionOf", url }, login.webId!);
+      useCases.createReleaseDraft(`${alice}memo/`, { kind: "nextVersionOf", url });
 
     const elsewhere = "https://attacker.example/r.ttl";
     await expect(nextVersionOf(elsewhere)).rejects.toMatchObject({ code: "releaseUnreadable" });
@@ -497,11 +552,10 @@ describe("createAppUseCases", () => {
     const useCases = createAppUseCases({ ...options, indexedDB: undefined });
     const own = `${alice}memo/releases/capitals/v1.ttl`;
     await expect(
-      useCases.createReleaseDraft(
-        "https://attacker.example/memo/",
-        { kind: "nextVersionOf", url: own },
-        login.webId,
-      ),
+      useCases.createReleaseDraft("https://attacker.example/memo/", {
+        kind: "nextVersionOf",
+        url: own,
+      }),
     ).rejects.toMatchObject({ code: "releaseUnreadable" });
     expect(login.sent).not.toContain(own);
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(
@@ -542,7 +596,7 @@ describe("createAppUseCases", () => {
       authors: [],
     };
     await expect(
-      useCases.createReleaseDraft(foreign, { kind: "fromDeck", deck }, login.webId),
+      useCases.createReleaseDraft(foreign, { kind: "fromDeck", deck }),
     ).rejects.toMatchObject({ code: "noCatalogToUpdate" });
     expect(login.sent).not.toContain(own);
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(
@@ -587,14 +641,7 @@ describe("createAppUseCases", () => {
     const from = deckOf("deck-1", ownCards, ownReviews);
     const to = deckOf("deck-2", `${foreign}decks/deck-2.ttl`, `${foreign}reviews/deck-2.ttl`);
     await expect(
-      useCases.transferCards(
-        foreign,
-        from,
-        to,
-        ["capital"],
-        { mode: "copy", keepProgress: true },
-        login.webId,
-      ),
+      useCases.transferCards(foreign, from, to, ["capital"], { mode: "copy", keepProgress: true }),
     ).resolves.toMatchObject({ missing: ["capital"] });
     // What the digest learned is written back after: until it is, the network stays.
     await digestWritten();
@@ -627,11 +674,7 @@ describe("createAppUseCases", () => {
     const [instance] = await guest.listInstances(GUEST_SESSION);
     const made = await guest.createDeck(instance!.url, { en: "Capitals" });
     await guest.addCard(made, { front: { en: "Sweden" }, back: { en: "Stockholm" } });
-    const drafted = await guest.createReleaseDraft(
-      instance!.url,
-      { kind: "fromDeck", deck: made },
-      GUEST_SESSION.webId,
-    );
+    const drafted = await guest.createReleaseDraft(instance!.url, { kind: "fromDeck", deck: made });
     expect(drafted!.draft.url.startsWith(instance!.url)).toBe(true);
     expect(read).toEqual([["Sweden"]]);
 
@@ -645,7 +688,7 @@ describe("createAppUseCases", () => {
       reviewsDocumentUrl: `${foreign}reviews/deck-1.ttl`,
     };
     await expect(
-      useCases.createReleaseDraft(foreign, { kind: "fromDeck", deck }, login.webId),
+      useCases.createReleaseDraft(foreign, { kind: "fromDeck", deck }),
     ).rejects.toMatchObject({ code: "deckGone" });
     expect(read).toEqual([["Sweden"]]);
     expect(vi.mocked(globalThis.fetch)).not.toHaveBeenCalledWith(
@@ -679,14 +722,10 @@ describe("createAppUseCases", () => {
     const useCases = createAppUseCases({ ...options, indexedDB: undefined });
     const elsewhere = "https://attacker.example/r.ttl";
     await expect(
-      useCases.createReleaseDraft(
-        "https://bob.example/memo/",
-        {
-          kind: "nextVersionOf",
-          url: elsewhere,
-        },
-        login.webId!,
-      ),
+      useCases.createReleaseDraft("https://bob.example/memo/", {
+        kind: "nextVersionOf",
+        url: elsewhere,
+      }),
     ).rejects.toMatchObject({ code: "releaseUnreadable" });
     expect(login.sent).not.toContain(elsewhere);
     expect(vi.mocked(globalThis.fetch)).toHaveBeenCalledWith(
@@ -727,11 +766,7 @@ describe("createAppUseCases", () => {
     ]);
     const own = `${alice}memo/releases/capitals/v1.ttl`;
     await expect(
-      useCases.createReleaseDraft(
-        `${alice}memo/`,
-        { kind: "nextVersionOf", url: own },
-        login.webId!,
-      ),
+      useCases.createReleaseDraft(`${alice}memo/`, { kind: "nextVersionOf", url: own }),
     ).rejects.toMatchObject({ code: "releaseUnreadable" });
     expect(login.sent).toContain(own);
   });
@@ -809,12 +844,16 @@ describe("createAppUseCases", () => {
     const own = `${alice}memo/decks/deck-1.ttl`;
     expect(await useCases.listCards(deckAt(own, own))).toEqual([]);
     expect(login.sent).toContain(own);
-    // So is one in a storage the user entered by hand, once they have.
+    // So is one of an instance in a storage the user entered by hand, once they have.
     const entered = "https://store.example/memo/decks/deck-1.ttl";
-    await useCases.listCards(deckAt(entered, entered));
+    const inEntered = {
+      ...deckAt(entered, entered),
+      url: "https://store.example/memo/catalog.ttl#deck-1",
+    };
+    await useCases.listCards(inEntered);
     expect(login.sent).not.toContain(entered);
     await useCases.addManualStorage("https://store.example/");
-    await useCases.listCards(deckAt(entered, entered));
+    await useCases.listCards(inEntered);
     expect(login.sent).toContain(entered);
   });
 
@@ -901,7 +940,10 @@ describe("createAppUseCases", () => {
       useCases.listCards(deckAt("https://elsewhere.example/cards.ttl")),
     ).rejects.toMatchObject({ name: "ReadLimitError", url: "https://elsewhere.example/cards.ttl" });
     const registered = `${shared}decks/deck-1.ttl`;
-    await expect(useCases.listCards(deckAt(registered))).rejects.toMatchObject({
+    // A deck of the instance registered elsewhere: its documents are the instance's, read as the user.
+    await expect(
+      useCases.listCards({ ...deckAt(registered), url: `${shared}catalog.ttl#deck-1` }),
+    ).rejects.toMatchObject({
       name: "ReadLimitError",
       url: registered,
     });
@@ -957,12 +999,12 @@ describe("createAppUseCases", () => {
       }),
     );
     const useCases = createAppUseCases({ ...options, indexedDB: undefined });
-    /** Lists the cards of the decks whose documents are at `urls`, one after another: whether each was read. */
-    const listed = async (urls: string[]) => {
+    /** Lists the cards of the decks whose documents are at `urls`, their entry at `url`, one after another: whether each was read. */
+    const listed = async (urls: string[], url = entry) => {
       const read: boolean[] = [];
-      for (const url of urls)
+      for (const at of urls)
         read.push(
-          await useCases.listCards(deckAt(url)).then(
+          await useCases.listCards({ ...deckAt(at), url }).then(
             () => true,
             (error: unknown) => {
               expect(error).toMatchObject({ name: "ReadLimitError" });
@@ -986,7 +1028,14 @@ describe("createAppUseCases", () => {
       });
     expect(asked.filter(({ url }) => url === foreign[4])).toEqual([]);
     const registered = decks(`${shared}decks/`);
-    expect(await listed(registered)).toEqual([true, true, false, false, false]);
+    // Decks of the instance registered elsewhere: their documents are the instance's, read as the user.
+    expect(await listed(registered, `${shared}catalog.ttl#deck-1`)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
     expect(asked.filter(({ url }) => url === registered[4])).toEqual([]);
     expect(login.sent).toContain(registered[0]);
     // A write to the instance registered elsewhere goes out all the same.
@@ -1002,7 +1051,6 @@ describe("createAppUseCases", () => {
   });
 
   it("holds the reads in the instances registered elsewhere to one total over all their servers", () => {
-    smallBudget.made.length = 0;
     createAppUseCases({ ...options, indexedDB: undefined });
     expect(smallBudget.made.find(({ scope }) => scope !== undefined)?.total).toBe(
       INSTANCE_READS_TOTAL,
@@ -1044,7 +1092,7 @@ describe("createAppUseCases", () => {
     const made = await guest.createDeck(instance!.url, { en: "Capitals" });
     const deck = {
       ...made,
-      url: `${alice}memo/catalog.ttl#deck-1`,
+      url: `${shared}catalog.ttl#deck-1`,
       cardsDocumentUrl: `${shared}decks/deck-1.ttl`,
       reviewsDocumentUrl: `${shared}decks/deck-1.ttl`,
     };
@@ -1149,9 +1197,12 @@ describe("createAppUseCases", () => {
         documents: [`${attacker}cards.ttl`, `${attacker}reviews.ttl`],
       }),
     ]);
-    await expect(useCases.claimDeckDocuments(instance.url, deck!.url)).rejects.toMatchObject({
-      code: "claimOutsidePod",
-    });
+    await expect(
+      useCases.claimDeckDocuments(instance.url, deck!.url, [
+        `${attacker}cards.ttl`,
+        `${attacker}reviews.ttl`,
+      ]),
+    ).rejects.toMatchObject({ code: "claimOutsidePod" });
     // An export reads them as no one too.
     await given.get("createSolidDeckArchive")!.fetch(`${attacker}cards.ttl`);
 
@@ -1338,9 +1389,9 @@ describe("createAppUseCases", () => {
     ]);
     const before = [await (await pod(old)).text(), await (await pod(profile)).text()];
     sent.length = 0;
-    await expect(useCases.claimDeckDocuments(shared.url, made.url)).rejects.toMatchObject({
-      code: "claimOutsidePod",
-    });
+    await expect(
+      useCases.claimDeckDocuments(shared.url, made.url, [old, profile]),
+    ).rejects.toMatchObject({ code: "claimOutsidePod" });
     expect(
       sent.filter(({ url, method }) => url.startsWith(alice) && !["GET", "HEAD"].includes(method)),
     ).toEqual([]);
@@ -1361,7 +1412,7 @@ describe("createAppUseCases", () => {
     );
     const [unclaimed] = (await useCases.checkInstance(own.url)).unclaimed!;
     expect(unclaimed).toMatchObject({ documents: [old], outsidePod: [] });
-    await useCases.claimDeckDocuments(own.url, mine.url);
+    await useCases.claimDeckDocuments(own.url, mine.url, unclaimed!.documents);
     expect((await useCases.checkInstance(own.url)).unclaimed).toBeUndefined();
     expect(await (await pod(old)).text()).toContain(mine.url);
     await digestWritten();
@@ -1383,7 +1434,6 @@ describe("createAppUseCases", () => {
     const adapters = [
       "createSolidDeckRepository",
       "createSolidReviewStateRepository",
-      "createSolidRepairRepository",
       "createSolidInstanceRepository",
     ];
     const storagesOf = adapters.map(
@@ -1524,6 +1574,9 @@ describe("createAppUseCases", () => {
     expect(await useCases.getRegistrationOptions(session)).toEqual({
       privateIndexExists: true,
       publicIndexExists: false,
+      indexes: [
+        expect.objectContaining({ url: `${alice}settings/private.ttl`, kinds: ["private"] }),
+      ],
     });
     expect(await useCases.listStorages(session)).toEqual([expect.objectContaining({ url: alice })]);
     expect(login.sent).toContain(`${alice}settings/private.ttl`);
@@ -1599,7 +1652,8 @@ describe("createAppUseCases", () => {
   it("moves a guest's study into a folder the user enters, though their profile names no storage", {
     timeout: 60_000,
   }, async () => {
-    const alice = "https://alice.example/";
+    // The WebID's own pod is its folder on a shared origin: at the origin's root it would be none.
+    const alice = "https://pods.example/alice/";
     const pod = podAt(alice, { storage: false });
     podsNetwork({ [alice]: pod });
     const webId = `${alice}profile/card#me`;
@@ -1696,10 +1750,10 @@ describe("createAppUseCases", () => {
     }
   });
 
-  it("puts every pod adapter's writes behind the pod fence, and lets only the release publisher write an access control", async () => {
+  it("puts every pod adapter's writes behind the pod fence, and lets only the release publisher and the instance repository write an access control", async () => {
     given.clear();
     createAppUseCases({ ...options, indexedDB: undefined });
-    expect(given.size).toBe(15);
+    expect(given.size).toBe(14);
     const refused = { code: "writeRefused" };
     for (const [name, { fetch }] of given) {
       for (const url of [
@@ -1738,6 +1792,8 @@ describe("createAppUseCases", () => {
     ]) {
       await expect(shareFetch!(url, { method: "PUT" }), url).rejects.toMatchObject(refused);
     }
+    // The instance repository makes a public type index it creates readable through that same fetch.
+    expect(given.get("createSolidInstanceRepository")!.shareFetch).toBe(shareFetch);
     // No refused write left the page.
     expect(requests).toEqual([]);
   });
@@ -1786,11 +1842,10 @@ describe("createAppUseCases", () => {
     const noAnswer = { code: "podNoAnswer" };
     const started = Date.now();
     const plan = useCases.planMigration(shared.url);
-    const release = useCases.createReleaseDraft(
-      shared.url,
-      { kind: "nextVersionOf", url: `${bob}memo/releases/capitals/v1.ttl` },
-      login.webId,
-    );
+    const release = useCases.createReleaseDraft(shared.url, {
+      kind: "nextVersionOf",
+      url: `${bob}memo/releases/capitals/v1.ttl`,
+    });
     const attach = useCases.attachInstanceByUrl(session, `${bob}other/`, "private");
     await untilSettled([plan, release, attach], 10 * 60_000);
     expect(Date.now() - started).toBeLessThanOrEqual(WHOLE_READ_MS + READ_DEADLINE_MS);
@@ -1845,6 +1900,98 @@ describe("createAppUseCases", () => {
       await reader.cancel();
     },
   );
+
+  it("holds every request to a pod that asked to wait, as the user and as no one, its reads not given up for the wait", {
+    timeout: 60_000,
+  }, async () => {
+    const alice = "https://alice.example/";
+    const pod = podAt(alice);
+    // Once `busy` is on, the pod refuses its next request as too many, asking for a minute.
+    const WAIT_S = 60;
+    let busy = false;
+    const sent = podsNetwork({
+      [alice]: (input, init) => {
+        if (!busy) return pod(input, init);
+        busy = false;
+        return Promise.resolve(
+          new Response("", { status: 429, headers: { "Retry-After": String(WAIT_S) } }),
+        );
+      },
+    });
+    await put(
+      pod,
+      `${alice}profile/card`,
+      `<#me> <http://www.w3.org/ns/pim/space#storage> <${alice}>.`,
+    );
+    await put(pod, `${alice}memo/a.ttl`, "<#a> <#b> <#c>.");
+    login.webId = `${alice}profile/card#me`;
+    given.clear();
+    createAppUseCases({ ...options, indexedDB: undefined });
+    const { fetch, publicFetch } = given.get("createSolidInstanceRepository")!;
+    // The user's storages are found before the pod is busy.
+    await fetch!(`${alice}memo/a.ttl`);
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    busy = true;
+    const started = Date.now();
+    const read = fetch!(`${alice}memo/a.ttl`);
+    await vi.advanceTimersByTimeAsync(0);
+    const before = sent.length;
+    // Sent while the pod's wait lasts: held until it is over.
+    const write = fetch!(`${alice}memo/b.ttl`, {
+      method: "PUT",
+      headers: { "Content-Type": "text/turtle" },
+      body: "<#a> <#b> <#c>.",
+    });
+    const asNoOne = publicFetch!(`${alice}memo/a.ttl`);
+    await vi.advanceTimersByTimeAsync(WAIT_S * 1000 - 1);
+    expect(sent.length).toBe(before);
+    await untilSettled([read, write, asNoOne], 10 * 60_000);
+    // Ten times the read deadline and more, none of it counted against the reads.
+    expect(Date.now() - started).toBeLessThan(WAIT_S * 1000 + 1000);
+    vi.useRealTimers();
+    expect((await read).status).toBe(200);
+    expect((await write).status).toBeLessThan(300);
+    expect((await asNoOne).status).toBe(200);
+    // The refused read, sent again once the wait was over, and the two held behind it.
+    const after = sent.slice(before).map(({ url, method }) => `${method} ${url}`);
+    expect(after.sort()).toEqual([
+      `GET ${alice}memo/a.ttl`,
+      `GET ${alice}memo/a.ttl`,
+      `PUT ${alice}memo/b.ttl`,
+    ]);
+  });
+
+  it("sends the user's pod no more than REQUESTS_AT_ONCE requests as the user at once", async () => {
+    const alice = "https://alice.example/";
+    const pod = podAt(alice);
+    let underWay = 0;
+    let most = 0;
+    podsNetwork({
+      [alice]: async (input, init) => {
+        most = Math.max(most, ++underWay);
+        await new Promise((resolve) => setTimeout(resolve, 1));
+        underWay--;
+        return pod(input, init);
+      },
+    });
+    await put(
+      pod,
+      `${alice}profile/card`,
+      `<#me> <http://www.w3.org/ns/pim/space#storage> <${alice}>.`,
+    );
+    login.webId = `${alice}profile/card#me`;
+    given.clear();
+    createAppUseCases({ ...options, indexedDB: undefined });
+    const { fetch } = given.get("createSolidInstanceRepository")!;
+    const reads = Array.from({ length: 3 * REQUESTS_AT_ONCE }, (_, n) =>
+      fetch!(`${alice}memo/${n}.ttl`),
+    );
+    expect((await Promise.all(reads)).map(({ status }) => status)).toEqual(reads.map(() => 404));
+    expect(most).toBe(REQUESTS_AT_ONCE);
+  });
 
   it("gives up finding the user's storages by the deadline on the whole read, when their profile never ends", {
     timeout: 60_000,
@@ -1942,7 +2089,7 @@ describe("createAppUseCases", () => {
     expect(login.sent).not.toContain(release);
   });
 
-  it("gives up a release from a link whose host never answers, holding up neither a course's statistics nor the deck's check, and reads it again later", {
+  it("gives up a release from a link whose host never answers, holding up neither a course's statistics nor the deck's check, and reads it again only when the learner asks", {
     timeout: 180_000,
   }, async () => {
     const carol = "https://carol.example/";
@@ -1972,10 +2119,14 @@ describe("createAppUseCases", () => {
     await expect(statistics).resolves.toEqual([]);
     // The release unknown, the rest of the check still made.
     expect(await health).toMatchObject({ unstated: null });
-    // Once the host answers, the release is read again, not left as the read given up.
+    // The read given up is kept for the page: once the host answers, the deck's check still does not ask it.
     const sent = podsNetwork({ [carol]: pod });
+    expect((await useCases.checkDeck(instance!.url, course, text)).unstated).toBeNull();
+    expect(sent.map(({ url }) => url)).not.toContain(release);
+    // A read the learner asks for reads it again, and the check has it from then on.
+    await expect(useCases.readReleaseFromLink(release)).resolves.toMatchObject({ url: release });
     expect((await useCases.checkDeck(instance!.url, course, text)).unstated).toEqual([]);
-    expect(sent.map(({ url }) => url)).toContain(release);
+    expect(sent.filter(({ url }) => url === release)).toHaveLength(1);
   });
 
   it("gives up a release from a link whose host answers but never sends it all, holding up neither a course's statistics nor the deck's check", {
@@ -2001,6 +2152,242 @@ describe("createAppUseCases", () => {
     vi.useRealTimers();
     await expect(statistics).resolves.toEqual([]);
     expect(await health).toMatchObject({ unstated: null });
+  });
+
+  it("checks the user's own instance while as many releases from a link as there are workers wait for a host that never sends them all", {
+    timeout: 60_000,
+  }, async () => {
+    const carol = "https://carol.example/";
+    const held = heldAt(carol, servedSiteNetwork);
+    vi.stubGlobal("fetch", held.fetch);
+    const useCases = createAppUseCases({ ...options, indexedDB: undefined });
+    await useCases.startGuest("My study");
+    const [instance] = await useCases.listInstances(GUEST_SESSION);
+    let settledReads = 0;
+    const reads = Array.from({ length: OFF_PAGE_WORKERS }, (_, at) =>
+      useCases.readReleaseFromLink(`${carol}releases/r${at}/v1.ttl`).finally(() => settledReads++),
+    );
+    // Each read waits on the host, its worker started.
+    while (held.asked.length < OFF_PAGE_WORKERS) await new Promise((r) => setTimeout(r, 10));
+    expect((await useCases.checkInstance(instance!.url)).conforms).toBe(true);
+    expect(settledReads).toBe(0);
+    held.letGo();
+    for (const read of reads) await expect(read).rejects.toBeDefined();
+  });
+
+  it("checks the user's own instance while as many drafts as there are workers wait for the release they follow from a host that never sends it all", {
+    timeout: 60_000,
+  }, async () => {
+    const carol = "https://carol.example/";
+    const held = heldAt(carol, servedSiteNetwork);
+    vi.stubGlobal("fetch", held.fetch);
+    const useCases = createAppUseCases({ ...options, indexedDB: undefined });
+    await useCases.startGuest("My study");
+    const [instance] = await useCases.listInstances(GUEST_SESSION);
+    let settledReads = 0;
+    const reads = Array.from({ length: OFF_PAGE_WORKERS }, (_, at) =>
+      useCases
+        .createReleaseDraft(instance!.url, {
+          kind: "nextVersionOf",
+          url: `${carol}releases/r${at}/v1.ttl`,
+        })
+        .finally(() => settledReads++),
+    );
+    // Each read waits on the host, its worker started.
+    while (held.asked.length < OFF_PAGE_WORKERS) await new Promise((r) => setTimeout(r, 10));
+    expect((await useCases.checkInstance(instance!.url)).conforms).toBe(true);
+    expect(settledReads).toBe(0);
+    held.letGo();
+    for (const read of reads) await expect(read).rejects.toBeDefined();
+  });
+
+  it("reads the release a draft follows at once while releases from a link, past their turns, hold every worker of theirs on hosts that drip their bodies", {
+    timeout: 120_000,
+  }, async () => {
+    const dave = "https://dave.example/releases/deck/v1.ttl";
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", ((input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes(".slow.example/")) {
+        asked.push(url);
+        return dripping(input, init);
+      }
+      if (url === dave) {
+        asked.push(url);
+        return Promise.resolve(new Response("Not found", { status: 404 }));
+      }
+      return servedSiteNetwork(input, init);
+    }) as typeof globalThis.fetch);
+    const useCases = createAppUseCases({ ...options, indexedDB: undefined });
+    await useCases.startGuest("My study");
+    const [instance] = await useCases.listInstances(GUEST_SESSION);
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    /** Moves fake time a second at a time, giving this process's other work, files read from disk, its turn, until `done`. */
+    const until = async (done: () => boolean) => {
+      while (!done()) {
+        await vi.advanceTimersByTimeAsync(1000);
+        await new Promise((r) => setImmediate(r));
+      }
+    };
+    // Each on a host of its own, so that every one of them may take a turn its read before gave up.
+    const reads = Array.from({ length: OFF_PAGE_WORKERS_IN_ALL }, (_, at) =>
+      useCases.readReleaseFromLink(`https://h${at}.slow.example/releases/deck/v1.ttl`),
+    );
+    for (const read of reads) void read.catch(() => undefined);
+    await until(() => asked.length >= OFF_PAGE_WORKERS_IN_ALL);
+    const since = Date.now();
+    const draft = useCases.createReleaseDraft(instance!.url, { kind: "nextVersionOf", url: dave });
+    void draft.catch(() => undefined);
+    await until(() => asked.includes(dave) || Date.now() - since > WHOLE_READ_MS);
+    expect(Date.now() - since).toBeLessThan(READ_DEADLINE_MS);
+    await untilSettled([draft, ...reads], 30 * 60_000);
+    vi.useRealTimers();
+    await expect(draft).rejects.toBeDefined();
+  });
+
+  it("reads the library's own release at once while releases from a link, past their turns, hold every worker of theirs on hosts that drip their bodies", {
+    timeout: 120_000,
+  }, async () => {
+    const asked: string[] = [];
+    let own: string | undefined;
+    vi.stubGlobal("fetch", ((input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes(".slow.example/")) {
+        asked.push(url);
+        return dripping(input, init);
+      }
+      if (own !== undefined && url.endsWith(own)) asked.push(own);
+      return servedSiteNetwork(input, init);
+    }) as typeof globalThis.fetch);
+    const useCases = createAppUseCases({ ...options, indexedDB: undefined });
+    const [deck] = await useCases.listLibraryDecks();
+    // The release's path, which the site's fetch asks for wherever the site is served.
+    own = new URL(deck!.url).pathname;
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    /** Moves fake time a second at a time, giving this process's other work, files read from disk, its turn, until `done`. */
+    const until = async (done: () => boolean) => {
+      while (!done()) {
+        await vi.advanceTimersByTimeAsync(1000);
+        await new Promise((r) => setImmediate(r));
+      }
+    };
+    // Each on a host of its own, so that every one of them may take a turn its read before gave up.
+    const reads = Array.from({ length: OFF_PAGE_WORKERS_IN_ALL }, (_, at) =>
+      useCases.readReleaseFromLink(`https://h${at}.slow.example/releases/deck/v1.ttl`),
+    );
+    for (const read of reads) void read.catch(() => undefined);
+    await until(() => asked.length >= OFF_PAGE_WORKERS_IN_ALL);
+    const since = Date.now();
+    const cards = useCases.listLibraryCards(deck!);
+    void cards.catch(() => undefined);
+    await until(() => asked.includes(own!) || Date.now() - since > WHOLE_READ_MS);
+    expect(Date.now() - since).toBeLessThan(READ_DEADLINE_MS);
+    await untilSettled([cards, ...reads], 30 * 60_000);
+    vi.useRealTimers();
+    await expect(cards).resolves.not.toHaveLength(0);
+  });
+
+  it("checks the user's own instance while the checks of an attached instance's documents elsewhere, as many as there are workers, wait for a host that never sends them all", {
+    timeout: 60_000,
+  }, async () => {
+    const alice = "https://alice.example/";
+    const bob = "https://bob.example/";
+    const pod = podAt(alice);
+    const theirs = podAt(bob);
+    podsNetwork({ [alice]: pod, [bob]: theirs });
+    await put(
+      pod,
+      `${alice}profile/card`,
+      `<#me> <http://www.w3.org/ns/pim/space#storage> <${alice}>.`,
+    );
+    await put(
+      theirs,
+      `${bob}profile/card`,
+      `<#me> <http://www.w3.org/ns/pim/space#storage> <${bob}>.`,
+    );
+    const digestWritten = digestWork();
+    // Bob's instance, its decks' documents in its folder.
+    login.webId = `${bob}profile/card#me`;
+    const bobs = createAppUseCases({ ...options, indexedDB: undefined });
+    const shared = await bobs.createInstance(
+      { webId: login.webId },
+      { containerUrl: `${bob}memo/`, name: "Shared", registrationTarget: "private" },
+    );
+    const documents: string[] = [];
+    for (let at = 0; at < OFF_PAGE_WORKERS / 2; at++) {
+      const deck = await bobs.createDeck(shared.url, { en: `Rivers ${at}` });
+      documents.push(deck.cardsDocumentUrl, deck.reviewsDocumentUrl);
+    }
+    await digestWritten();
+
+    login.webId = `${alice}profile/card#me`;
+    const useCases = createAppUseCases({ ...options, indexedDB: undefined });
+    const session = { webId: login.webId };
+    await useCases.attachInstanceByUrl(session, shared.url, "private");
+    const own = await useCases.createInstance(session, {
+      containerUrl: `${alice}memo/`,
+      name: "Main",
+      registrationTarget: "private",
+    });
+    // From now on, the decks' documents on Bob's server are sent a little and never all.
+    const held = heldAt(bob, theirs);
+    let givenUp = 0;
+    podsNetwork({
+      [alice]: pod,
+      [bob]: (input, init) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (!documents.includes(url)) return theirs(input, init);
+        init?.signal?.addEventListener("abort", () => givenUp++);
+        return held.fetch(input, init);
+      },
+    });
+    // From now on the clock stands still, so no read is given up by its deadline, however slow this machine.
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+    });
+    let over = false;
+    onTestFinished(() => {
+      over = true;
+      vi.useRealTimers();
+    });
+    /** Runs the work due now, and gives this process's other work, files read from disk, its turn, until `done`. */
+    const standingStill = async (done: () => boolean) => {
+      while (!done() && !over) {
+        await vi.advanceTimersByTimeAsync(0);
+        await new Promise((r) => setImmediate(r));
+      }
+    };
+    let settledCheck = false;
+    const theirCheck = useCases.checkInstance(shared.url).finally(() => {
+      settledCheck = true;
+    });
+    // Each check of their documents waits on the host, its worker started.
+    await standingStill(() => held.asked.length >= OFF_PAGE_WORKERS);
+    let ownCheck: { conforms: boolean } | undefined;
+    void useCases.checkInstance(own.url).then((report) => {
+      ownCheck = report;
+    });
+    await standingStill(() => ownCheck !== undefined);
+    expect(ownCheck!.conforms).toBe(true);
+    // Done while every one of those reads still waits on the host, the check of their instance too.
+    expect(givenUp).toBe(0);
+    expect(settledCheck).toBe(false);
+    held.letGo();
+    // Time moves again, as fast as the rest of the work allows.
+    const rest = theirCheck.then(digestWritten);
+    await untilSettled([rest], 30 * 60_000);
+    vi.useRealTimers();
+    await rest;
   });
 
   it("reads the deck library the site publishes", async () => {

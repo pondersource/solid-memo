@@ -54,7 +54,7 @@
     schema:isPartOf <#the-code> ;
     schema:position 10 ;
     schema:learningResourceType "explanation" ;
-    dcterms:abstract "the hexagonal layers, one npm workspace package each, and the Turbo tasks that check them."@en .
+    dcterms:abstract "Solid Memo at each level of the C4 model, from its context to its components, a grade at runtime, the deployment, and the hexagonal layers, one npm workspace package each, with the Turbo tasks that check them."@en .
 
 <boundaries.md>
     a schema:TechArticle ;
@@ -90,6 +90,13 @@
     schema:position 40 ;
     schema:learningResourceType "reference" ;
     dcterms:abstract "unit tests at 100% coverage per package, the end-to-end tests against Solid servers in Docker, the user journeys in a browser (and how to debug and add one), the checks on the docs (style, spelling, prose, links), and the commands."@en .
+
+<storybook.md>
+    a schema:TechArticle ;
+    schema:isPartOf <#the-code> ;
+    schema:position 42 ;
+    schema:learningResourceType "reference" ;
+    dcterms:abstract "the Storybook of the UI's components: running it, the toolbar's language, palette, theme, text size and direction, writing a story with the test fakes, the stories run as tests, and its own site, storybook.solid-memo.com, published with each release."@en .
 
 <interop.md>
     a schema:TechArticle ;

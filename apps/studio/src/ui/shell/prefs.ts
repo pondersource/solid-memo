@@ -2,6 +2,12 @@
 //
 // SPDX-License-Identifier: MIT
 
+import type {
+  DeviceValueUseCases,
+  DeviceValueKind,
+  InstanceValueKind,
+} from "@solid-memo/application/deviceValues";
+import { HASHED_CHARACTERS } from "@solid-memo/domain/pathKeys";
 import {
   ASIDE_WIDTH,
   clampSize,
@@ -10,7 +16,8 @@ import {
   type PaneSize,
   scaledPane,
 } from "./splitter";
-import { VIEW_TABLES, type SavedView, type ViewTable } from "./views";
+import { SAVED_VIEWS, VIEW_TABLES, type SavedView, type ViewTable } from "./views";
+import { latestFirst } from "@solid-memo/domain/latestFirst";
 
 /** How tightly the Studio's rows and controls are packed: compact (about 28px), or comfortable (44px, for touch). */
 export type Density = "compact" | "comfortable";
@@ -54,47 +61,54 @@ export const DEFAULT_PREFS: StudioPrefs = {
 export const PREFS_KEY = "solid-memo:studioLayout.v1";
 
 /**
- * The Studio's layout as the user left it on this device. Kept in the
- * browser's storage, never in the pod: how the Studio is laid out is
- * this device's view of it. Storage that is missing, refuses or holds
- * something else gives the defaults, each preference on its own.
+ * The Studio's layout as stored: what the device keeps that is not one
+ * of the preferences is the default, each preference on its own.
  */
-export function studioPrefs(storage: () => Storage = () => globalThis.localStorage): StudioPrefs {
-  let stored: unknown;
-  try {
-    stored = JSON.parse(storage().getItem(PREFS_KEY) ?? "{}");
-  } catch {
-    return DEFAULT_PREFS;
-  }
-  const {
-    density,
-    sidebar,
-    aside,
-    asideWidth,
-    detailWidth,
-    dock,
-    dockHeight,
-    hiddenColumns,
-    characterKeys,
-  } = typeof stored === "object" && stored !== null ? (stored as Record<string, unknown>) : {};
-  const shown = (value: unknown, fallback: boolean) =>
-    typeof value === "boolean" ? value : fallback;
-  // A size out of its bounds is brought within them: the bounds (or the text size) may have changed since.
-  const sized = (value: unknown, size: PaneSize) =>
-    typeof value === "number" && Number.isFinite(value)
-      ? clampSize(value, scaledPane(size))
-      : size.initial;
-  return {
-    density: DENSITIES.includes(density as Density) ? (density as Density) : DEFAULT_PREFS.density,
-    sidebar: shown(sidebar, DEFAULT_PREFS.sidebar),
-    aside: shown(aside, DEFAULT_PREFS.aside),
-    asideWidth: sized(asideWidth, ASIDE_WIDTH),
-    detailWidth: sized(detailWidth, DETAIL_WIDTH),
-    dock: shown(dock, DEFAULT_PREFS.dock),
-    dockHeight: sized(dockHeight, DOCK_HEIGHT),
-    hiddenColumns: columnsHidden(hiddenColumns),
-    characterKeys: shown(characterKeys, DEFAULT_PREFS.characterKeys),
-  };
+const LAYOUT: DeviceValueKind<StudioPrefs> = {
+  decode: (stored) => {
+    const {
+      density,
+      sidebar,
+      aside,
+      asideWidth,
+      detailWidth,
+      dock,
+      dockHeight,
+      hiddenColumns,
+      characterKeys,
+    } = typeof stored === "object" && stored !== null ? (stored as Record<string, unknown>) : {};
+    const shown = (value: unknown, fallback: boolean) =>
+      typeof value === "boolean" ? value : fallback;
+    // A size out of its bounds is brought within them: the bounds (or the text size) may have changed since.
+    const sized = (value: unknown, size: PaneSize) =>
+      typeof value === "number" && Number.isFinite(value)
+        ? clampSize(value, scaledPane(size))
+        : size.initial;
+    return {
+      density: DENSITIES.includes(density as Density)
+        ? (density as Density)
+        : DEFAULT_PREFS.density,
+      sidebar: shown(sidebar, DEFAULT_PREFS.sidebar),
+      aside: shown(aside, DEFAULT_PREFS.aside),
+      asideWidth: sized(asideWidth, ASIDE_WIDTH),
+      detailWidth: sized(detailWidth, DETAIL_WIDTH),
+      dock: shown(dock, DEFAULT_PREFS.dock),
+      dockHeight: sized(dockHeight, DOCK_HEIGHT),
+      hiddenColumns: columnsHidden(hiddenColumns),
+      characterKeys: shown(characterKeys, DEFAULT_PREFS.characterKeys),
+    };
+  },
+  fallback: DEFAULT_PREFS,
+};
+
+/**
+ * The Studio's layout as the user left it on this device. Kept on the
+ * device (DeviceValueUseCases), never in the pod: how the Studio is laid
+ * out is this device's view of it. The defaults when the device keeps
+ * none.
+ */
+export function studioPrefs(device: DeviceValueUseCases): StudioPrefs {
+  return device.deviceValue(PREFS_KEY, LAYOUT).read();
 }
 
 /** The columns each table hides, as stored: only lists of names, by the tables' names; none of anything else. */
@@ -110,15 +124,8 @@ function columnsHidden(value: unknown): Record<string, string[]> {
 }
 
 /** Notes the Studio's layout on this device. */
-export function rememberPrefs(
-  prefs: StudioPrefs,
-  storage: () => Storage = () => globalThis.localStorage,
-): void {
-  try {
-    storage().setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    // Without storage the layout starts from the defaults on the next visit; nothing else depends on it.
-  }
+export function rememberPrefs(prefs: StudioPrefs, device: DeviceValueUseCases): void {
+  device.deviceValue(PREFS_KEY, LAYOUT).write(prefs);
 }
 
 /** How many of the palette's entries the device remembers as used last. */
@@ -126,38 +133,28 @@ export const RECENT_LIMIT = 8;
 
 export const RECENT_KEY = "solid-memo:studioRecent.v1";
 
+/** The palette's entries used last, as stored: their ids, as many as the device keeps. */
+const RECENT_COMMANDS: DeviceValueKind<string[]> = {
+  decode: (stored) =>
+    Array.isArray(stored)
+      ? stored.filter((id): id is string => typeof id === "string").slice(0, RECENT_LIMIT)
+      : [],
+  fallback: [],
+};
+
 /**
  * The palette's entries used last on this device, the last first, by
- * their ids (commandIndex.ts). Like the layout, kept in the browser's
- * storage; storage that is missing, refuses or holds something else
- * gives none.
+ * their ids (commandIndex.ts). Like the layout, kept on the device; none
+ * when it keeps none.
  */
-export function recentCommands(storage: () => Storage = () => globalThis.localStorage): string[] {
-  let stored: unknown;
-  try {
-    stored = JSON.parse(storage().getItem(RECENT_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-  return Array.isArray(stored)
-    ? stored.filter((id): id is string => typeof id === "string").slice(0, RECENT_LIMIT)
-    : [];
+export function recentCommands(device: DeviceValueUseCases): string[] {
+  return device.deviceValue(RECENT_KEY, RECENT_COMMANDS).read();
 }
 
 /** Notes an entry of the palette as the one used last. */
-export function rememberCommand(
-  id: string,
-  storage: () => Storage = () => globalThis.localStorage,
-): void {
-  const recent = [id, ...recentCommands(storage).filter((each) => each !== id)].slice(
-    0,
-    RECENT_LIMIT,
-  );
-  try {
-    storage().setItem(RECENT_KEY, JSON.stringify(recent));
-  } catch {
-    // Without storage the palette lists no entry as used last; nothing else depends on it.
-  }
+export function rememberCommand(id: string, device: DeviceValueUseCases): void {
+  const recent = device.deviceValue(RECENT_KEY, RECENT_COMMANDS);
+  recent.write(latestFirst(recent.read(), id, RECENT_LIMIT));
 }
 
 /** A deck or a draft of an instance, by its URL, as the sidebar pins it or lists it as opened lately. */
@@ -186,57 +183,80 @@ export const NO_INSTANCE_PREFS: InstancePrefs = {
 /** How many of the decks and drafts opened last the device keeps for an instance. */
 export const RECENT_ITEMS = 5;
 
-export const INSTANCE_KEY = "solid-memo:studioInstances.v1";
-
-/** Every instance's, as stored: by the instance's URL; none when the storage holds something else. */
-function storedInstances(storage: () => Storage): Record<string, unknown> {
-  try {
-    const stored: unknown = JSON.parse(storage().getItem(INSTANCE_KEY) ?? "{}");
-    return typeof stored === "object" && stored !== null && !Array.isArray(stored)
-      ? (stored as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
+/** How many pins the device keeps for an instance, the first pinned first; one more is not pinned. */
+const PINNED_ITEMS = 100;
 
 /**
- * What the device keeps of an instance. Like the layout, kept in the
- * browser's storage, never in the pod; storage that is missing, refuses
- * or holds something else gives none, each part on its own, and a view
+ * Versioned, like the layout's key. Kept by instance URL
+ * (DeviceValueUseCases `instanceDeviceValues`), for the instances noted
+ * last, as many as fit.
+ */
+export const INSTANCE_KEY = "solid-memo:studioInstances.v1";
+
+/**
+ * The longest URL the device keeps, of a deck or a draft, and the
+ * longest name or query of a saved view: the bound on a term the app
+ * reads (HASHED_CHARACTERS, the solid package's MAX_TERM_CHARACTERS),
+ * as on an instance's URL. A longer URL names nothing the app could have
+ * read, and no view the user saves needs more, so neither is kept, and
+ * one kept before is left out as it is read.
+ */
+const MAX_KEPT_TEXT = HASHED_CHARACTERS;
+
+/** Whether the device keeps a URL, a view's name or its query: one no longer than MAX_KEPT_TEXT. */
+function keptText(text: string): boolean {
+  return text.length <= MAX_KEPT_TEXT;
+}
+
+/** What the device keeps of each instance, as stored (prefsOf). */
+const INSTANCE: InstanceValueKind<InstancePrefs> = {
+  decode: (stored) => prefsOf(stored),
+  fallback: NO_INSTANCE_PREFS,
+};
+
+/**
+ * What the device keeps of an instance. Like the layout, kept on the
+ * device, never in the pod; nothing when it keeps nothing, and a view
  * or an item that is not one is left out.
  */
-export function instancePrefs(
-  instanceUrl: string,
-  storage: () => Storage = () => globalThis.localStorage,
-): InstancePrefs {
-  const stored = storedInstances(storage)[instanceUrl];
+export function instancePrefs(instanceUrl: string, device: DeviceValueUseCases): InstancePrefs {
+  return device.instanceDeviceValues(INSTANCE_KEY, INSTANCE).read(instanceUrl);
+}
+
+/** An instance's, as stored: each part on its own, what is not one left out. */
+function prefsOf(stored: unknown): InstancePrefs {
   const { views, pinned, recent } =
     typeof stored === "object" && stored !== null ? (stored as Record<string, unknown>) : {};
   const byTable =
     typeof views === "object" && views !== null ? (views as Record<string, unknown>) : {};
   return {
     views: Object.fromEntries(
-      VIEW_TABLES.map((table) => [table, savedViews(byTable[table])]),
+      VIEW_TABLES.map((table) => [table, savedViews(byTable[table]).slice(0, SAVED_VIEWS)]),
     ) as Record<ViewTable, SavedView[]>,
-    pinned: workItems(pinned),
+    pinned: workItems(pinned).slice(0, PINNED_ITEMS),
     recent: workItems(recent).slice(0, RECENT_ITEMS),
   };
 }
 
-/** The views stored, those that are: a name and a query's parameters, as text. */
+/** The views stored, those that are: a name and a query's parameters, as text, each one the device keeps. */
 function savedViews(value: unknown): SavedView[] {
   return listOf(value).flatMap((view) =>
-    typeof view.name === "string" && view.name !== "" && typeof view.params === "string"
+    typeof view.name === "string" &&
+    view.name !== "" &&
+    keptText(view.name) &&
+    typeof view.params === "string" &&
+    keptText(view.params)
       ? [{ name: view.name, params: view.params }]
       : [],
   );
 }
 
-/** The items stored, those that are: a deck's or a draft's URL. */
+/** The items stored, those that are: a deck's or a draft's URL, one the device keeps. */
 function workItems(value: unknown): WorkItem[] {
   return listOf(value).flatMap((item) =>
-    (item.kind === "deck" || item.kind === "draft") && typeof item.url === "string"
+    (item.kind === "deck" || item.kind === "draft") &&
+    typeof item.url === "string" &&
+    keptText(item.url)
       ? [{ kind: item.kind, url: item.url }]
       : [],
   );
@@ -251,20 +271,16 @@ function listOf(value: unknown): Record<string, unknown>[] {
     : [];
 }
 
-/** Notes what the device keeps of an instance, the others' kept as they are. */
+/**
+ * Notes what the device keeps of an instance, as the one noted last: a
+ * view or an item the device does not keep is left out (prefsOf).
+ */
 export function rememberInstancePrefs(
   instanceUrl: string,
   prefs: InstancePrefs,
-  storage: () => Storage = () => globalThis.localStorage,
+  device: DeviceValueUseCases,
 ): void {
-  try {
-    storage().setItem(
-      INSTANCE_KEY,
-      JSON.stringify({ ...storedInstances(storage), [instanceUrl]: prefs }),
-    );
-  } catch {
-    // Without storage the views, the pins and the decks opened last go with the page; nothing else depends on them.
-  }
+  device.instanceDeviceValues(INSTANCE_KEY, INSTANCE).write(instanceUrl, prefsOf(prefs));
 }
 
 /** Whether two items are the same deck or draft. */
@@ -272,14 +288,19 @@ export function sameItem(a: WorkItem, b: WorkItem): boolean {
   return a.kind === b.kind && a.url === b.url;
 }
 
-/** The items pinned with one pinned at the end, or, pinned already, no longer. */
+/**
+ * The items pinned with one pinned at the end, or, pinned already, no
+ * longer; one the device does not keep is not pinned, nor one more than
+ * it keeps.
+ */
 export function togglePin(pinned: readonly WorkItem[], item: WorkItem): WorkItem[] {
-  return pinned.some((each) => sameItem(each, item))
-    ? pinned.filter((each) => !sameItem(each, item))
-    : [...pinned, item];
+  if (pinned.some((each) => sameItem(each, item)))
+    return pinned.filter((each) => !sameItem(each, item));
+  return keptText(item.url) && pinned.length < PINNED_ITEMS ? [...pinned, item] : [...pinned];
 }
 
-/** The items opened last with one opened now: first, once, as many as the device keeps. */
+/** The items opened last with one opened now: first, once, as many as the device keeps; one it does not keep is not listed. */
 export function openedNow(recent: readonly WorkItem[], item: WorkItem): WorkItem[] {
-  return [item, ...recent.filter((each) => !sameItem(each, item))].slice(0, RECENT_ITEMS);
+  if (!keptText(item.url)) return [...recent];
+  return latestFirst(recent, item, RECENT_ITEMS, sameItem);
 }

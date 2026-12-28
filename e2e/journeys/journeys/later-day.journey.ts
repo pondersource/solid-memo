@@ -4,6 +4,7 @@
 
 import { expect, test } from "../fixtures.ts";
 import { logInAndCreateInstance } from "../flows/logIn.ts";
+import { writeEarlierLapses } from "../flows/podDocuments.ts";
 import { fixedOffsetZone, offsetWhereItIs } from "../harness/timezone.ts";
 
 /**
@@ -35,13 +36,16 @@ import { fixedOffsetZone, offsetWhereItIs } from "../harness/timezone.ts";
  * are remembered and two are lapses. A leech, forgotten 4 times, would
  * take three more study days than the time zones' 28 hours hold, so there
  * is none: the statistics say so, and the deck's page offers no cram of
- * its leeches (docs/srs.md, Cramming the leeches), which the unit tests
- * cover instead.
+ * its leeches (docs/srs.md, Cramming the leeches). Then the answer log is
+ * given four forgotten reviews of two of the cards, on days two months
+ * back, as the app would have logged them: both are leeches, crammed
+ * together from the statistics, twice, and the cram records nothing.
  */
 test.use({ timezoneId: "" });
 
-test("a later study day @review", async ({ app, account, runId }) => {
+test("a later study day @review", async ({ app, account, otherApp, runId }) => {
   const deck = `Deck ${runId}`;
+  const leeches = [`Sun ${runId}`, `Moon ${runId}`];
   const cards = 4;
   const night = offsetWhereItIs(new Date(), 2);
 
@@ -170,7 +174,7 @@ test("a later study day @review", async ({ app, account, runId }) => {
   );
 
   await app.step(
-    "09 · Study the deck's other two cards, both Good",
+    "09 · Study the deck's other two cards, both Good: the day is done, and celebrated",
     async () => {
       await app.decks.study(deck);
       await app.study.expectPosition(1, 2);
@@ -180,8 +184,9 @@ test("a later study day @review", async ({ app, account, runId }) => {
       await app.study.endSession();
       await app.decks.expectDoneForToday(deck);
       await app.decks.expectAnsweredToday(cards);
+      await app.decks.expectDayDone({ celebrated: true });
     },
-    { screen: "decks" },
+    { screen: "decks.day-done" },
   );
 
   await app.step(
@@ -256,12 +261,47 @@ test("a later study day @review", async ({ app, account, runId }) => {
   );
 
   await app.step(
-    "12 · Reload: the deck list's counts still agree",
+    "11b · Two of the cards forgotten on four days two months ago are leeches: cram them from the statistics",
+    async () => {
+      const { answers } = await writeEarlierLapses(
+        otherApp,
+        `${account.pod}solid-memo/main/`,
+        leeches,
+      );
+      expect(answers).toBe(4 * leeches.length);
+      // The statistics read the answer log afresh, its new month with it.
+      await app.chrome.reload();
+      await app.statistics.open();
+      await app.statistics.expectLeechesAmong(leeches);
+      await app.statistics.cramLeeches(leeches.length, deck);
+    },
+    { screen: "cram" },
+  );
+
+  await app.step(
+    "11c · Cram both Good, cram them again, and end it: they are leeches still",
+    async () => {
+      await app.study.answer("good");
+      await app.study.answer("good");
+      await app.study.cramAgain(leeches.length);
+      await app.study.answer("good");
+      await app.study.endCram();
+      // Nothing recorded: no review brought their lapses down.
+      await app.statistics.expectLeechesAmong(leeches);
+    },
+    { screen: "statistics" },
+  );
+
+  await app.step(
+    "12 · Reload: the deck list's counts still agree, no cram among today's answers, and no celebration again",
     async () => {
       await app.chrome.breadcrumb("breadcrumbs.decks");
+      // Back from elsewhere, with no session just ended: done, not celebrated.
+      await app.decks.expectDayDone({ celebrated: false });
       await app.chrome.reload();
       await app.decks.expectDoneForToday(deck);
       await app.decks.expectAnsweredToday(cards);
+      await app.decks.expectDayDone({ celebrated: false });
     },
     { screen: "decks" },
   );

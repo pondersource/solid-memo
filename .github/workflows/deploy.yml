@@ -32,6 +32,12 @@ permissions:
   # To download the user journeys' report from the CI run.
   actions: read
 
+# No job may read or write GitHub's cache: the build restores nothing
+# from it, and runs packages that in a run on main could otherwise write
+# main's cache entries for another job to restore
+# (docs/deployment.md#the-build-ci-tested).
+cache-mode: none
+
 # A deploy waiting its turn is replaced by a newer one in its group. Only
 # a run that may deploy (one by hand, or one after CI on a release
 # commit) shares the group pages, so a newer run that deploys nothing
@@ -108,7 +114,7 @@ jobs:
       # Node, for the next step's script, which imports no package; not
       # npm's cache, as nothing is installed.
       - if: steps.tag.outputs.tag != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -123,8 +129,8 @@ jobs:
       # commit titled as a release, is not deployed; and its GitHub
       # release must be made, so the site never runs a version the
       # releases page does not list.
-      # semantic-release makes the release seconds after it pushes the
-      # tag, so it is looked for a few times. A version that is not the
+      # The release workflow's publish job makes the release soon after
+      # the tag is pushed, so it is looked for a few times. A version that is not the
       # newest is a notice; anything else fails the run, as it should not
       # happen (docs/deployment.md).
       - name: The tag is the newest release
@@ -165,10 +171,10 @@ jobs:
       contents: read
       # To download the site from the CI run on the release commit.
       actions: read
-      # To check the site's attestation (gh attestation verify).
+      # To check the site's attestation (gh attestation verify). No
+      # pages: write: this job installs packages and runs the build, so
+      # GitHub Pages is set up in the deploy job, which loads none.
       attestations: read
-      # To set up GitHub Pages, before the artifact is uploaded.
-      pages: write
     # A run by hand checks and builds first, with no Turbo cache: as long
     # as CI's check and site jobs, with room for Ubuntu's mirror to stall
     # (actions/playwright-deps gives each apt-get four tries of three
@@ -183,7 +189,7 @@ jobs:
       # deploys is made or stated here (docs/deployment.md#the-build-ci-tested):
       # any job on main can write main's cache entries. npm's cache neither,
       # which setup-node would restore for packageManager in package.json.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -213,8 +219,11 @@ jobs:
       # manifest, made again here as that job made it, must be attested
       # by CI's workflow in the merge queue or on main, for the release
       # commit or its parent (docs/deployment.md#the-build-ci-tested).
-      # Only the site job may attest, so a site any other job of a run
-      # uploaded in its place, or an older one, is refused. A version
+      # The attestation names the workflow, not the job: the site job is
+      # the only job of ci.yml granted the permission to attest, and it
+      # runs nothing after it attests and uploads the site
+      # (releaseWorkflow.test.ts holds both). So a site any other job of a
+      # run uploaded in its place, or an older one, is refused. A version
       # released before sites were attested fails here: deploy it by hand,
       # which builds it.
       - name: The site is the one CI's site job attested
@@ -277,23 +286,20 @@ jobs:
       # (docs/markdown.md), so a build under DOCS_DIAGRAMS=skip is not
       # deployed. Each only when the checked-out version's build writes it:
       # a version from before (no siteMap.ts, no clientId.ts, no
-      # publishDocs.ts, in packages/site/ or before that in vocab's and
+      # publishDocs.ts, in packages/build-tools/ or before that in vocab's and
       # markdown's tooling/) can still be deployed.
       - name: The vocabulary, the deck library, robots.txt, the sitemap, the Client ID Document and the docs are in the artifact
         run: >-
           test -f apps/web/dist/ns/vocab/v1.ttl && test -f apps/web/dist/decks/index.ttl
-          && { { [ ! -f packages/site/src/siteMap.ts ] && [ ! -f packages/vocab/tooling/siteMap.ts ]; } || {
+          && { { [ ! -f packages/build-tools/src/siteMap.ts ] && [ ! -f packages/lib/vocab/tooling/siteMap.ts ]; } || {
           test -f apps/web/dist/robots.txt
           && { [ ! -s CNAME ] || test -f apps/web/dist/sitemap.xml; }; }; }
-          && { [ ! -f packages/site/src/clientId.ts ] || [ ! -s CNAME ] || test -f apps/web/dist/clientid.jsonld; }
-          && { { [ ! -f packages/site/src/publishDocs.ts ] && [ ! -f packages/markdown/tooling/publishDocs.ts ]; } || {
+          && { [ ! -f packages/build-tools/src/clientId.ts ] || [ ! -s CNAME ] || test -f apps/web/dist/clientid.jsonld; }
+          && { { [ ! -f packages/build-tools/src/publishDocs.ts ] && [ ! -f packages/lib/markdown/tooling/publishDocs.ts ]; } || {
           test -f apps/web/dist/docs/index.html
           && test -f apps/web/dist/docs/diagrams/OFL-Fredoka.txt
           && compgen -G 'apps/web/dist/docs/diagrams/*.svg' > /dev/null; }; }
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: apps/web/dist
 
@@ -335,6 +341,11 @@ jobs:
             echo "::error::$TAG is no longer the newest version on main ($newest is), so the site is not deployed (docs/deployment.md)."
             exit 1
           fi
+      # GitHub Pages set up here, not in the build job, which loads the
+      # packages: only this job's token can write Pages.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        with:
+          enablement: true
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
@@ -471,3 +482,127 @@ jobs:
             -m "The user journeys' report of the CI run on $TAG in $GITHUB_REPOSITORY ($RUN_URL). Each release replaces main with one commit, so this repository keeps only the newest report."
           git push --force "git@github.com:$JOURNEYS_REPO.git" main
           echo "Published the journeys' report of $TAG at https://$JOURNEYS_HOST/."
+
+  # The Storybook of the UI's components, as the CI run deployed from
+  # built it, published at storybook.solid-memo.com from the repository
+  # solid-memo/storybook (docs/storybook.md#where-it-is-published): a
+  # site of its own, as the journeys' report is, so Storybook's scripts
+  # do not run on the app's origin. Each release replaces that
+  # repository's main with one commit, so it keeps only the newest
+  # version's. A run by hand has no CI run, so no Storybook.
+  storybook:
+    needs: [version, deploy]
+    if: github.event_name == 'workflow_run'
+    runs-on: ubuntu-latest
+    # To download the Storybook from the CI run.
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 15
+    # Its secret is the storybook repository's deploy key, with write
+    # access; the environment admits only main.
+    environment:
+      name: storybook
+      url: https://storybook.solid-memo.com/
+    env:
+      STORYBOOK_REPO: solid-memo/storybook
+      STORYBOOK_HOST: storybook.solid-memo.com
+    steps:
+      # A copy without the key, such as a fork, publishes no Storybook,
+      # and says so.
+      - name: The deploy key is set
+        id: key
+        env:
+          KEY: ${{ secrets.STORYBOOK_DEPLOY_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::No STORYBOOK_DEPLOY_KEY secret (in the storybook environment), so the Storybook is not published (docs/storybook.md#where-it-is-published)."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+      # As in the deploy job: re-running this job alone of an older run
+      # must not put an older version's Storybook back.
+      - if: steps.key.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          # .github for the tags.
+          sparse-checkout: .github
+          persist-credentials: false
+      - name: The tag is still the newest version
+        if: steps.key.outputs.set == 'true'
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          newest=$(git tag --merged origin/main --list 'v[0-9]*' --sort=-v:refname |
+            grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          if [ "$TAG" != "$newest" ]; then
+            echo "::error::$TAG is no longer the newest version on main ($newest is), so its Storybook is not published (docs/deployment.md)."
+            exit 1
+          fi
+      - if: steps.key.outputs.set == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: storybook
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/storybook
+      # Any job of the CI run could have uploaded the artifact in the
+      # Storybook's place, so it is published only as plain files and
+      # folders, with no name that starts with a dot, as the journeys'
+      # report is (docs/deployment.md#the-journeys-report). Storybook's
+      # build has none, and the upload leaves hidden files out. Checked
+      # before the key is on disk.
+      - name: The Storybook is plain files
+        if: steps.key.outputs.set == 'true'
+        run: |
+          cd "$RUNNER_TEMP/storybook"
+          test -f index.html
+          odd="$(find . -mindepth 1 \( -name '.*' -o ! \( -type f -o -type d \) \) -print)"
+          if [ -n "$odd" ]; then
+            printf '%s\n' "$odd"
+            echo "::error::The storybook artifact holds a hidden entry or one that is neither a file nor a folder (listed above), so it is not published (docs/storybook.md#where-it-is-published)."
+            exit 1
+          fi
+      # The Storybook, with the files Pages needs beside it: CNAME, which
+      # keeps the custom domain, .nojekyll, so Pages serves the files as
+      # they are, and robots.txt, which keeps search engines out. One
+      # commit with no parent, force-pushed over main, as the journeys'
+      # report is: the key in a file for this step alone, GitHub's host
+      # keys from its API, git's repository in a folder of its own, no
+      # hooks and no file system monitor.
+      - name: Publish the Storybook to the storybook repository
+        if: steps.key.outputs.set == 'true'
+        env:
+          KEY: ${{ secrets.STORYBOOK_DEPLOY_KEY }}
+          TAG: ${{ needs.version.outputs.tag }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ssh="$(mktemp -d "$RUNNER_TEMP/storybook-ssh.XXXXXX")"
+          trap 'rm -rf "$ssh"' EXIT
+          (umask 077 && printf '%s\n' "$KEY" > "$ssh/key")
+          unset KEY
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$ssh/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh/known_hosts -o StrictHostKeyChecking=yes"
+          GIT_DIR="$(mktemp -d "$RUNNER_TEMP/storybook-git.XXXXXX")"
+          export GIT_DIR GIT_WORK_TREE="$RUNNER_TEMP/storybook"
+          export GIT_CONFIG_COUNT=2
+          export GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
+          export GIT_CONFIG_KEY_1=core.fsmonitor GIT_CONFIG_VALUE_1=false
+          cd "$GIT_WORK_TREE"
+          test -f index.html
+          echo "$STORYBOOK_HOST" > CNAME
+          touch .nojekyll
+          printf 'User-agent: *\nDisallow: /\n' > robots.txt
+          git init --quiet -b main
+          git add -A
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet \
+            -m "chore: publish the Storybook of $TAG" \
+            -m "The Storybook of the UI's components, built by the CI run on $TAG in $GITHUB_REPOSITORY ($RUN_URL). Each release replaces main with one commit, so this repository keeps only the newest Storybook."
+          git push --force "git@github.com:$STORYBOOK_REPO.git" main
+          echo "Published the Storybook of $TAG at https://$STORYBOOK_HOST/."

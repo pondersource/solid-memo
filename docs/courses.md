@@ -11,8 +11,8 @@ the learner's copy is an ordinary deck, typed `schema:Course` like its
 release. A course published elsewhere, such as in its creator's pod, is
 added [from a link](deck-library.md#from-a-link) to its release and
 plays like one from the library. The pure parts are in
-[domain/course.ts](../packages/domain/src/course.ts), and the use cases
-in [courses.ts](../packages/application/src/courses.ts).
+[domain/course.ts](../packages/core/domain/src/course.ts), and the use cases
+in [courses.ts](../packages/core/application/src/courses.ts).
 
 ## The model
 
@@ -85,7 +85,7 @@ terms are in [vocab.md](vocab.md#courses), the shapes in
 [shapes.md](shapes.md), and the rules the shapes can't state in
 [deck-library.md](deck-library.md#course-rules). Those rules are the
 domain's
-([`courseRules.ts`](../packages/domain/src/release/courseRules.ts)):
+([`courseRules.ts`](../packages/core/domain/src/release/courseRules.ts)):
 `npm run library:check` runs them, and so can the Studio.
 
 ### Order
@@ -99,7 +99,9 @@ domain's
   chapter's steps check, plus its review questions, each once, shuffled
   (`finalReviewQueue`).
 - The options of a question are the card's back and each of its
-  distractors, shuffled (`choicesOf`). Their text is in the reader's
+  distractors, shuffled (`choicesOf`). A release can give a card any
+  number of distractors, so a question offers at most 5 of them, picked
+  at random when there are more. Their text is in the reader's
   language, or first in the course's language (the deck's card language)
   when the learner chose one. On the course's screens, its title,
   description, chapters' titles and descriptions and steps' theory
@@ -146,7 +148,9 @@ new type-index entries ([data-model.md](data-model.md#courses)):
   state. Study never shows a card the learner hasn't reached, and an
   older app sees a plain deck.
 - **Progress is derived, not stored** (`courseProgress`):
-  - A card is answered when it has a front→back review state.
+  - A card is answered when it has a front→back review state. Only
+    the cards the outline asks count: a course whose answered cards
+    have all left the outline of its release isn't started.
   - A step is done when every card that checks it is answered. The
     learner resumes at the first step that isn't done.
   - A chapter is open once every chapter before it is completed, and
@@ -157,6 +161,13 @@ new type-index entries ([data-model.md](data-model.md#courses)):
     release the deck follows: after an upgrade from `v1.ttl` to
     `v2.ttl`, `sm:completedChapter <v1.ttl#ch-…>` marks the chapter
     `v2.ttl` keeps under that id done.
+
+- **A course pauses with its deck** ([srs.md](srs.md#pausing-a-deck)).
+  While the deck is paused, the course leaves the courses to continue
+  above the deck list, its page says it's paused and offers no way on,
+  and `answerCourseQuestion` refuses an answer (`deckPaused`), so no
+  chapter or question is introduced. Resuming the deck resumes the
+  course where it stopped: the pause touches none of its progress.
 
 ## The learner's flow
 
@@ -184,7 +195,9 @@ new type-index entries ([data-model.md](data-model.md#courses)):
      every course is finished. It depends only on the instance's decks.
    - Each course in the strip has its deck's title, and is read only as
      far as the strip needs (`getCourseSummary`), once the deck list's
-     arrangement is in. The library's index is read beside the
+     arrangement is in. The review states of three courses are read at
+     a time, so a long list never reads all of them at once. The
+     library's index is read beside the
      arrangement, not after it. A course's progress is worked out once
      for each summary and value of its completed chapters, not on each
      render, as the strip renders again with each summary that arrives.
@@ -255,6 +268,16 @@ new type-index entries ([data-model.md](data-model.md#courses)):
    The learner can't pick an earlier step to reread: the step a chapter
    opens at comes from the progress.
 
+A release can state any number of chapters, so the course's page lists
+at most `LIST_LIMIT` (50) of them (`boundedAround`). They're the
+chapter to go on with, the 5 before it and those after, or the last 50
+when it's near the end. A finished course lists its first 50. A line
+above the list
+says how many chapters come before it, and one below how many come
+after. The table of the course in the statistics shows the same
+chapters ([statistics.md](statistics.md)), and the course preview the
+first 50, with how many more there are.
+
 How each answer is graded, and when, is in
 [srs.md](srs.md#multiple-choice-answers-in-a-course), and the screens
 and their routes in [routing.md](routing.md). The chapter player is
@@ -292,8 +315,9 @@ its current release is a course; anything else offers nothing.
 - **Which course** is the library's choice: the app names no course. A
   contributor names another course, or `undefined` for none, in
   `NEWCOMER_COURSE`
-  ([deckLibrary.ts](../packages/shacl/node/deckLibrary.ts)) and runs
-  `npm run library`, which writes it into the index. The app needs no
+  ([deckLibrary.ts](../packages/adapters/shacl/node/deckLibrary.ts)) and runs
+  `npm run library`, which checks it: the index the site's build makes
+  names it ([deck-library.md](deck-library.md#the-index)). The app needs no
   change. With none named, two journeys ([testing.md](testing.md)) are
   retired or moved to another way in: `newcomer-course.journey.ts`,
   which expects an offer, and `course-chapter.journey.ts`, which works
@@ -316,19 +340,20 @@ its current release is a course; anything else offers nothing.
 | `setCompletedChapters(deck, edit)` | The Studio's change of the chapters completed: one marked not done (in any release, by its fragment id), or the course restarted, none completed. Answers and review states stay. |
 
 Two ports have methods for courses
-([ports.ts](../packages/application/src/ports.ts)):
+([ports/library.ts](../packages/core/application/src/ports/library.ts),
+[ports/pod.ts](../packages/core/application/src/ports/pod.ts)):
 
 - **`DeckLibrary.fetchCourseOutline(releaseUrl)`** reads the chapters
   and steps of a release (`toCourseOutline` in
-  [libraryMapper.ts](../packages/solid/src/mappers/libraryMapper.ts)),
+  [libraryMapper.ts](../packages/adapters/solid/src/mappers/libraryMapper.ts)),
   each with its shape and brought up to its latest format. The adapter
-  ([solidDeckLibrary.ts](../packages/solid/src/solidDeckLibrary.ts))
+  ([solidDeckLibrary.ts](../packages/adapters/solid/src/solidDeckLibrary.ts))
   reads each release document once for its cards and outline. It takes
   any address: `getCourse` reads the release the deck names
   (`prov:wasDerivedFrom`) wherever it is, and nothing in the player
   knows where a course came from.
 - **`DeckRepository.completeChapter(deck, chapterUrl)`**
-  ([solidDeckRepository.ts](../packages/solid/src/solidDeckRepository.ts))
+  ([solidDeckRepository.ts](../packages/adapters/solid/src/solidDeckRepository.ts))
   adds the one triple to `catalog.ttl` with an If-Match PATCH, retried
   on a 412 ([data-model.md](data-model.md#courses)); a chapter completed
   already writes nothing. The write isn't shape-checked:
@@ -339,14 +364,14 @@ Two ports have methods for courses
   guest completed, the same way.
 - **`DeckRepository.setCompletedChapters(deck, edit)`** writes the
   chapters the edit keeps (`editCompletedChapters` in
-  [course.ts](../packages/domain/src/course.ts)) the same way, all in
+  [course.ts](../packages/core/domain/src/course.ts)) the same way, all in
   one go, in time that grows with them. It's the Studio's edit of the
-  entry, so it passes the shape check. The entry is read with at most
-  `MAX_COMPLETED_CHAPTERS` of them, as `data-model.md` says.
+  entry, so it passes the shape check. The entry is read within the
+  count and length bounds of them that `data-model.md` gives.
 
 A deck's distractors are written and removed with its cards
 (`withDistractors` and `distractorsOf` in
-[deckMapper.ts](../packages/solid/src/mappers/deckMapper.ts)). An edit
+[deckMapper.ts](../packages/adapters/solid/src/mappers/deckMapper.ts)). An edit
 that states no distractors keeps the card's; the card editor states none
 while its wrong options are unchanged. The card editor and the Studio
 edit them ([studio.md](studio.md#card-inspector)).
@@ -448,7 +473,7 @@ answered are kept.
   that don't know Solid Memo.
 - **They're extra types, not the shape's class.** A shape is picked by a
   Solid Memo class (`CLASS_NAMESPACES` in
-  [packages/vocab/tooling/shapes.ts](../packages/vocab/tooling/shapes.ts)),
+  [packages/lib/vocab/tooling/shapes.ts](../packages/lib/vocab/tooling/shapes.ts)),
   so each subject has an `sm:` class too: `sm:Chapter` is a subclass of
   `schema:Syllabus`, `sm:Step` of `schema:LearningResource`, and
   `sm:Distractor` of `schema:Answer`. A course has no `sm:Course`: the

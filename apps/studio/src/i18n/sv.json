@@ -177,7 +177,9 @@
         "course": "Kurs",
         "invalid": "Ogiltiga data",
         "unreadable": "Oläslig",
-        "from": "Från {host}"
+        "from": "Från {host}",
+        "paused": "Pausad",
+        "pausedUntil": "Pausad till {day}"
       },
       "healthOf": "i {deck}"
     },
@@ -252,7 +254,7 @@
         "other": "Tog bort {count} kortlekar."
       },
       "export": "Exportera",
-      "moveSetAside": "Ordningen av kortlekarna har ogiltiga data, så kortlekar kan inte flyttas in i grupper förrän den är reparerad.",
+      "moveSetAside": "Ordningen av kortlekarna har ogiltiga data, så kortlekar kan inte flyttas in i grupper förrän den är rättad.",
       "groups": {
         "edit": "Redigera",
         "editCards": "Redigera de valda korten",
@@ -383,8 +385,7 @@
         "chapter": "Ta bort kapitlet",
         "step": "Ta bort steget",
         "card": "Ta bort kortet"
-      },
-      "removeData": "Ta bort det ur din pod"
+      }
     },
     "schedule": {
       "loading": "Läser in schemat…",
@@ -467,6 +468,10 @@
       "noAnswers": "Inga svar är loggade än.",
       "leechHint": "En blodigel är ett kort som glömts {count} gånger eller fler. Det kostar repetition efter repetition: skriv om det, dela upp det eller ta det ur bruk.",
       "noLeeches": "Inga blodiglar.",
+      "moreLeeches": {
+        "one": "Och {count} blodigel till, som inte listas här.",
+        "other": "Och {count} blodiglar till, som inte listas här."
+      },
       "leechLapses": {
         "one": "glömt {count} gång",
         "other": "glömt {count} gånger"
@@ -539,6 +544,18 @@
         "distractorNote": "Anteckning till ett felaktigt alternativ"
       },
       "removed": "(borttagen)",
+      "moreCards": {
+        "one": "{count} kort till ändras.",
+        "other": "{count} kort till ändras."
+      },
+      "moreChanges": {
+        "one": "{count} ändring till i kortet.",
+        "other": "{count} ändringar till i kortet."
+      },
+      "moreSkipped": {
+        "one": "{count} kort till lämnas som det är.",
+        "other": "{count} kort till lämnas som de är."
+      },
       "confirmReplace": {
         "one": "Ersätt i {count} kort",
         "other": "Ersätt i {count} kort"
@@ -701,13 +718,11 @@
       "allWell": "Inget är fel med den här kortleken.",
       "dataHeading": "Datakontroll",
       "dataHint": "Kortlekens post i katalogen och dess dokument, kontrollerade mot Solid Memos former.",
-      "held": "Inget i kortleken kan ändras förrän data är reparerade, så problemen nedan namnges men länkas inte till sina formulär. Reparera det som kan repareras här, och ta bort det som ingen reparation täcker.",
+      "held": "Inget i kortleken kan ändras förrän dess data är rättade, så problemen nedan namnges men länkas inte till sina formulär.",
       "instanceDataHint": "Instansens dokument, kontrollerade mot Solid Memos former. Dokument som inte ändrats sedan de senast godkändes kontrolleras inte igen.",
       "deckEntry": "Kortlekens post",
       "deckDistribution": "Kortlekens distribution",
       "inDeck": "i {deck}",
-      "remove": "Ta bort {subject}",
-      "removeHint": "Ingen reparation täcker det här: rätta det i dokumentet eller ta bort det.",
       "decksHeading": "Kortlekar",
       "decksHint": "Varje kortlek kontrolleras när den syns på skärmen.",
       "languagesHeading": "Språk",
@@ -751,6 +766,10 @@
         },
         "healthy": "Inga problem",
         "failed": "Inte kontrollerad"
+      },
+      "moreCards": {
+        "one": "och {count} kort till",
+        "other": "och {count} kort till"
       }
     },
     "library": {
@@ -877,12 +896,11 @@
     "readOnly": {
       "checking": "Instansens data kontrolleras. Inget kan ändras förrän kontrollen är klar.",
       "unchecked": "Instansens data kunde inte kontrolleras, så inget kan ändras förrän de kan kontrolleras. Välj ”Varna bara” i Solid Memos inställningar för att ändra dem okontrollerade.",
-      "blocked": "Instansen har ogiltiga data, och dina inställningar håller den stängd tills de är reparerade, så inget kan ändras här. {repair}",
-      "deck": "Kortleken har ogiltiga data, så den är lagd åt sidan: den visas här, men inget i den kan ändras förrän den är reparerad. {repair}",
-      "decks": "Kortlekar med ogiltiga data är lagda åt sidan: de kan inte väljas eller ändras förrän de är reparerade. {repair}",
-      "catalogue": "Instansens katalog eller en av dess grupper har ogiltiga data, så den är lagd åt sidan: inget kan läggas till i den eller ändras i den förrän den är reparerad. {repair}",
-      "repair": "Reparera den på skärmen Hälsa.",
-      "repairDecks": "Reparera dem på skärmen Hälsa."
+      "blocked": "Instansen har ogiltiga data, och dina inställningar håller den stängd tills de är rättade utanför Solid Memo, så inget kan ändras här. {health}",
+      "deck": "Kortleken har ogiltiga data, så den är lagd åt sidan: den visas här, men inget i den kan ändras förrän den är rättad utanför Solid Memo. {health}",
+      "decks": "Kortlekar med ogiltiga data är lagda åt sidan: de kan inte väljas eller ändras förrän de är rättade utanför Solid Memo. {health}",
+      "catalogue": "Instansens katalog eller en av dess grupper har ogiltiga data, så den är lagd åt sidan: inget kan läggas till i den eller ändras i den förrän den är rättad utanför Solid Memo. {health}",
+      "health": "Se vad som inte uppfyller formerna på skärmen Hälsa."
     },
     "drafts": {
       "crumb": "Utkast",
@@ -972,6 +990,14 @@
         "one": "{count} steg",
         "other": "{count} steg"
       },
+      "moreSteps": {
+        "one": "{count} steg till",
+        "other": "{count} steg till"
+      },
+      "moreQuestions": {
+        "one": "{count} fråga till",
+        "other": "{count} frågor till"
+      },
       "actions": "Åtgärder för {name}",
       "moveTo": "Flytta till kapitel",
       "inChapter": "i {chapter}",
@@ -1010,6 +1036,16 @@
       "retired": "Ur bruk",
       "place": "Ställs",
       "nowhere": "Ingenstans än",
+      "chapter": "Kapitel",
+      "elsewhere": "Inte i det här kapitlet",
+      "moreChapters": {
+        "one": "Visa {count} kapitel till",
+        "other": "Visa {count} kapitel till"
+      },
+      "moreSteps": {
+        "one": "Visa {count} steg till",
+        "other": "Visa {count} steg till"
+      },
       "atStep": "{chapter}, steg {step}",
       "atReview": "{chapter}, slutrepetition",
       "preview": "Så som kursen ställer den",
@@ -1075,6 +1111,10 @@
       "notAskedThere": "Det här id:t sorteras inte där, så frågan skulle inte ställas där ”Ställ den” säger: skriv ett som gör det.",
       "retire": "Ta ur bruk",
       "restore": "Återställ",
+      "showMore": {
+        "one": "Visa {count} till",
+        "other": "Visa {count} till"
+      },
       "delete": "Ta bort",
       "published": "En tidigare utgåva gav ut det här, så en elevs framsteg kan nämna det: det kan tas ur bruk, aldrig tas bort.",
       "life": {
@@ -1118,6 +1158,10 @@
       },
       "errors": "Fel",
       "warnings": "Varningar",
+      "more": {
+        "one": "Och {count} problem till, inte listat här.",
+        "other": "Och {count} problem till, inte listade här."
+      },
       "shapesHeading": "Former",
       "shapesHint": "Formerna, och profilerna DCAT-AP och SKOS, kontrollerar utgåvan som publicerade data. De tar en stund på ett stort utkast, så de körs bara när du ber om det.",
       "shapesRun": "Kontrollera mot formerna",
@@ -1227,6 +1271,10 @@
       "textFormatMisplaced": "Anger ett textformat, vilket bara ett kort, ett steg eller ett kapitel gör.",
       "textFormatUnknown": "Anger ett textformat som appen inte känner till, {format}: dess text visas som vanlig text.",
       "markdown": "{field}, {language}: {finding}",
+      "markdownMore": {
+        "one": "{count} Markdown-problem till, som inte visas: rätta dem som visas och kontrollera igen.",
+        "other": "{count} Markdown-problem till, som inte visas: rätta dem som visas och kontrollera igen."
+      },
       "theoryEmptyChunk": "{field}, {language}: ett tematiskt avbrott först, sist eller direkt efter ett annat ger en tom del, som appen hoppar över. Ett stegs teori visas en del i taget, delad vid sina tematiska avbrott: skriv text mellan varje två.",
       "theoryChunks": "{field}: i {counts}. Ett stegs teori har lika många delar på varje språk, så att den som byter språk inte tappar sin plats.",
       "theoryChunkCount": {
@@ -1238,6 +1286,7 @@
       "missingTheme": "Teman: saknar {theme}.",
       "missingContact": "Kontakt: bibliotekets, {contact}, anges inte. En utgåva för biblioteket anger den, inte en e-postadress.",
       "emailNamed": "Anger en e-postadress: en utgåva för biblioteket anger ingens e-postadress, bara bibliotekets kontakt.",
+      "contactAmbiguous": "Kontakt: anger mer än en kontakt, eller en kontakt med mer än en webbsida, så elever får ingen att rapportera ett fel till. Ange kontakten igen för att behålla en.",
       "required": "{field}: inte angivet än.",
       "previousUnread": "Utgåvan den följer, {previous}, kunde inte läsas, så inget kontrolleras mot den. Kontrollera igen senare.",
       "libraryUnread": "Bibliotekets index kunde inte läsas, så utkastets plats i biblioteket kontrolleras inte. Kontrollera igen senare.",
@@ -1377,6 +1426,14 @@
       "authorsHint": "De som sammanställde utgåvan, sparade i själva utgåvan.",
       "noAuthors": "Inga upphovspersoner än.",
       "otherAuthors": "Nämns också, bara med adress, och behålls som de är: {authors}",
+      "authorsMore": {
+        "one": "Och {count} upphovsperson till som utgåvan anger, inte listad här; den finns kvar i utgåvan.",
+        "other": "Och {count} upphovspersoner till som utgåvan anger, inte listade här; de finns kvar i utgåvan."
+      },
+      "otherAuthorsMore": {
+        "one": "Och {count} till som nämns bara med adress, inte listad här; den finns kvar i utgåvan.",
+        "other": "Och {count} till som nämns bara med adress, inte listade här; de finns kvar i utgåvan."
+      },
       "authorName": "Namn",
       "authorEmail": "E-post (valfritt)",
       "saveAuthor": "Spara",
@@ -1402,6 +1459,10 @@
       "used": "Den här versionens framtagning använde den",
       "usedEarlier": "En tidigare versions framtagning använde den.",
       "sourceMoreCreators": "Dess övriga upphovspersoner, som behålls som de är: {names}.",
+      "sourceCreatorsMore": {
+        "one": "{names} och {count} till",
+        "other": "{names} och {count} till"
+      },
       "sourceOthers": {
         "one": "{count} uppgift till om den behålls som den är.",
         "other": "{count} uppgifter till om den behålls som de är."
@@ -1470,6 +1531,8 @@
       "releasedAt": "Utkastet gavs ut på {url}.",
       "askingPublic": "Frågar om vem som helst kan läsa den…",
       "public": "Alla som har dess adress kan läsa den.",
+      "copyTryLink": "Kopiera en länk för att prova den",
+      "tryLinkHint": "Vem som helst kan öppna den i Solid Memo, utan konto, och lägga till den.",
       "private": "Bara du kan läsa den: din Pod gjorde den inte offentlig. Försök igen, eller gör den läsbar för alla med verktygen hos din Pod-leverantör.",
       "makePublic": "Gör den offentlig",
       "makePublicConfirm": "Alla som har adressen kommer att kunna läsa {release}. Studion kan inte göra den privat igen.",
@@ -1481,10 +1544,10 @@
       "downloaded": "Sparade {file}, som utgåvan på {url}.",
       "stepsIntro": "För att föreslå den till biblioteket, i en kopia av Solid Memos kodförråd:",
       "stepCopy": "Lägg filen i decks/ som {file}.",
-      "stepLibrary": "Formatera den, och för in den i bibliotekets index:",
+      "stepLibrary": "Formatera den, och kontrollera biblioteket med den:",
       "stepCheck": "Kontrollera den mot bibliotekets regler:",
       "stepAll": "Kör alla kontroller:",
-      "stepPullRequest": "Öppna en pull request med den nya filen och indexet.",
+      "stepPullRequest": "Öppna en pull request med den nya filen.",
       "libraryCheck": "Kontrollera utkastet för biblioteket först"
     },
     "releases": {
@@ -1562,7 +1625,7 @@
         "one": "{count} kant till en vokabulärterm ritas bara för den valda noden eller den som pekas på.",
         "other": "{count} kanter till vokabulärtermer ritas bara för den valda noden eller den som pekas på."
       },
-      "tooLarge": "Det här skulle rita {nodes} noder och {edges} kanter, fler än sidan ritar smidigt. Dölj några med filtren, visa den som tabell eller rita den ändå.",
+      "tooLarge": "Grafen har {nodes} noder och {edges} kanter, fler än sidan placerar ut och ritar smidigt, vad filtren än döljer. Visa den som tabell eller rita den ändå.",
       "drawAnyway": "Rita ändå",
       "placing": "Placerar noderna",
       "prompt": "Peka på en nod, eller använd piltangenterna, för att se vad den är; Enter eller ett klick öppnar den, och ett klick på bakgrunden avmarkerar den. +, − och 0 zoomar in, ut och till hela grafen, och att dra flyttar den.",
@@ -1588,6 +1651,10 @@
         "kind": "Typ av nod",
         "document": "Definieras i",
         "types": "Klasser",
+        "moreTypes": {
+          "one": "och {count} till",
+          "other": "och {count} till"
+        },
         "pages": "Sidor med noder"
       },
       "edges": {
@@ -1614,10 +1681,6 @@
         "showAll": {
           "one": "Visa {count} länk",
           "other": "Visa alla {count} länkar"
-        },
-        "showAllTypes": {
-          "one": "Visa {count} klass",
-          "other": "Visa alla {count} klasser"
         },
         "showAllValues": {
           "one": "Visa {count} värde",

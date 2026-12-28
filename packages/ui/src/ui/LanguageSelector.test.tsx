@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/preact";
+import { act, fireEvent, render, screen } from "@testing-library/preact";
 import { I18nProvider } from "./i18n";
 import { LanguageSelector } from "./LanguageSelector";
 
@@ -65,5 +65,42 @@ describe("LanguageSelector", () => {
     expect(list).toHaveValue("en");
     fireEvent.input(list, { target: { value: "sv" } });
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
+  });
+
+  it("shows the language chosen last while its messages load, and the language spoken once they are here", async () => {
+    const loads: Partial<Record<string, () => void>> = {};
+    const onChoose = vi.fn(
+      (chosen: string) => new Promise<void>((resolve) => (loads[chosen] = resolve)),
+    );
+    const selector = (locale: "en" | "ko") => (
+      <I18nProvider locale={locale} onChoose={onChoose}>
+        <LanguageSelector />
+      </I18nProvider>
+    );
+    const { rerender } = render(selector("en"));
+    const list = screen.getByRole("combobox", { name: "Language" });
+    fireEvent.input(list, { target: { value: "sv" } });
+    expect(list).toHaveValue("sv");
+    fireEvent.input(list, { target: { value: "ko" } });
+    rerender(selector("en"));
+    expect(list).toHaveValue("ko");
+
+    // The first choice's messages, come after the second's choosing, change nothing shown.
+    await act(async () => loads.sv!());
+    expect(list).toHaveValue("ko");
+
+    // The app speaks the second once its messages are here.
+    rerender(selector("ko"));
+    await act(async () => loads.ko!());
+    expect(screen.getByRole("combobox", { name: "언어" })).toHaveValue("ko");
+  });
+
+  it("shows the language spoken where none can be chosen", () => {
+    render(
+      <I18nProvider locale="sv">
+        <LanguageSelector />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("combobox", { name: "Språk" })).toHaveValue("sv");
   });
 });

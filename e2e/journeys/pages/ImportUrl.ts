@@ -13,12 +13,12 @@ import { Screen } from "./Screen.ts";
  * imported or, a course, started.
  */
 export class ImportUrl extends Screen {
-  /** Opens the screen from the deck list's "Add from a link". */
+  /** Opens the screen from "Add from a link", in the deck list's Add deck menu. */
   async openFromDeckList(): Promise<void> {
     await this.intent("Open Add from a link", async () => {
+      await this.app.decks.openAddDeckMenu();
       await this.page
-        .getByRole("main")
-        .getByRole("link", { name: this.t("deckList.fromLink"), exact: true })
+        .getByRole("menuitem", { name: this.t("deckList.fromLink"), exact: true })
         .click();
       await expect(
         this.page.getByRole("heading", { level: 2, name: this.t("importUrl.heading") }),
@@ -50,9 +50,62 @@ export class ImportUrl extends Screen {
     });
   }
 
+  /**
+   * Opens a link to a release (`#/try?url=`) in a browser where no one is
+   * logged in: no landing page, but the release shown on this screen, a
+   * course, in a guest's study, in place of the link, so Back leaves the
+   * app rather than returning to the link, which would go on to it again.
+   */
+  async followLinkToCourse(link: string, url: string, title: string): Promise<void> {
+    await this.intent(`Follow the link to ${title}`, async () => {
+      // The page the link was followed from; not the browser's blank
+      // first page, which Firefox drops from the history.
+      const from = new URL("robots.txt", link).href;
+      await this.page.goto(from);
+      await this.page.goto(link);
+      await this.expectShown(url, title, "kindCourse");
+      await this.app.chrome.expectGuest();
+      await expect(this.page).toHaveURL(/#\/import-url\?/);
+      await this.page.goBack();
+      await expect(this.page).toHaveURL(from);
+      await this.page.goForward();
+      await this.expectShown(url, title, "kindCourse");
+    });
+  }
+
+  /**
+   * Opens a link to a release (`#/try?url=`) where the learner already
+   * studies, in one instance: no guest's study started, but this screen
+   * in that instance, the release shown, a deck. The link is replaced, so
+   * Back goes to where the learner was and Forward to this screen again,
+   * never to the link, which would go on to it once more.
+   */
+  async followLinkToDeck(link: string, url: string, title: string): Promise<void> {
+    await this.intent(`Follow the link to ${title}`, async () => {
+      const from = this.page.url();
+      await this.page.goto(link);
+      await this.expectShown(url, title, "kindDeck");
+      await expect(this.page).toHaveURL(/#\/import-url\?/);
+      await this.app.chrome.expectBreadcrumbHere("breadcrumbs.importUrl");
+      await this.page.goBack();
+      await expect(this.page).toHaveURL(from);
+      await this.page.goForward();
+      await this.expectShown(url, title, "kindDeck");
+    });
+  }
+
   private async show(url: string, title: string, kind: "kindCourse" | "kindDeck"): Promise<void> {
     await this.page.getByRole("textbox", { name: this.t("importUrl.label") }).fill(url);
     await this.page.getByRole("button", { name: this.t("importUrl.show"), exact: true }).click();
+    await this.expectShown(url, title, kind);
+  }
+
+  /** The release at `url` shown: its title, the host it is on, and what it is. */
+  private async expectShown(
+    url: string,
+    title: string,
+    kind: "kindCourse" | "kindDeck",
+  ): Promise<void> {
     await expect(
       this.page.getByRole("heading", { level: 2, name: title, exact: true }),
     ).toBeVisible();

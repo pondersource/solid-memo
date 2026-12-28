@@ -14,7 +14,7 @@ import { BRIGHTEST_STARS } from "../pages/Library.ts";
  * still logged in, create an instance, make two decks, one with two
  * cards studied once, import a deck from the library, and open the
  * instance in the Studio from the
- * instance bar: the same page and the same session, so no second
+ * masthead: the same page and the same session, so no second
  * login. They see the
  * instance's decks in its table. In the card workbench they find a card
  * by its back (accents aside), sort the cards and select them with the

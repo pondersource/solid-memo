@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, type Locator } from "@playwright/test";
-import { escapeRegExp } from "../harness/strings.ts";
+import { escapeRegExp, type Locale } from "../harness/strings.ts";
 import type { Palette } from "../harness/accessibility.ts";
 import type { Theme } from "./Chrome.ts";
+import { APP_LANGUAGES } from "./languages.ts";
 import { Screen } from "./Screen.ts";
 
 /**
@@ -210,6 +211,31 @@ export class Preferences extends Screen {
     return this.form
       .getByRole("group", { name: this.t("preferences.theme.legend") })
       .getByRole("radio", { name: this.t(`theme.${choice}`), exact: true });
+  }
+
+  /**
+   * Chooses the language under Language, by its name in itself: the page
+   * speaks it at once, before anything is saved, Preferences' own heading
+   * with it, and it is kept on this device, not in the pod.
+   */
+  async chooseLanguage(locale: Locale): Promise<void> {
+    const name = APP_LANGUAGES[locale];
+    await this.intent(`Choose the language ${name}`, async () => {
+      await this.form
+        .getByRole("group", { name: this.t("preferences.language.legend") })
+        .getByRole("radio", { name, exact: true })
+        .check();
+      this.app.locale = locale;
+      await this.app.chrome.expectLanguage(locale);
+      await expect(
+        this.page.getByRole("heading", { name: this.t("preferences.heading") }),
+      ).toBeVisible();
+      await expect(
+        this.form
+          .getByRole("group", { name: this.t("preferences.language.legend") })
+          .getByRole("radio", { name, exact: true }),
+      ).toBeChecked();
+    });
   }
 
   /** Chooses the theme under Appearance, which the page takes on at once (its root's data-theme). */

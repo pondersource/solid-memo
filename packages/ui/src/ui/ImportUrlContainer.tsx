@@ -2,14 +2,16 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { Deck } from "@solid-memo/domain/deck";
 import type { Instance } from "@solid-memo/domain/instance";
 import { isCopyOf, releaseUrlOf, type LibraryDeck } from "@solid-memo/domain/library";
 import { useI18n } from "./i18n";
 import { ImportUrlScreen } from "./ImportUrlScreen";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
+import { changes, useWrite } from "./writeEffects";
+import { tryReleaseHref } from "./router";
 
 /**
  * Owns adding a release from a link (UseCases.readReleaseFromLink, then
@@ -17,7 +19,7 @@ import { queryKeys } from "./queryKeys";
  * each time the screen opens (and the same link shown again), as an
  * address may hold anything; then the release shown is added: a deck
  * imported, which returns to the deck list, or a course started, which
- * opens it.
+ * opens it. Its link to copy is the one shown, for anyone (#/try?url=).
  */
 export function ImportUrlContainer({
   useCases,
@@ -39,35 +41,21 @@ export function ImportUrlContainer({
   onCourseStarted: (deck: Deck) => void;
 }) {
   const { errorText } = useI18n();
-  const queryClient = useQueryClient();
 
-  const releaseQuery = useQuery({
-    queryKey: queryKeys.releaseFromLink(url),
-    queryFn: () => useCases.readReleaseFromLink(url!),
-    enabled: url !== undefined,
-    refetchOnWindowFocus: false,
-  });
+  const releaseQuery = useQuery(queries.releaseFromLink(useCases, url));
   const release = url === undefined ? undefined : releaseQuery.data;
 
   // A library release reached by its link is still the library's to fix (UseCases.reportPlace).
-  const reportQuery = useQuery({
-    queryKey: queryKeys.reportPlace(release?.url),
-    queryFn: () => useCases.reportPlace(release!.url),
-    enabled: release !== undefined,
-    staleTime: Infinity,
-  });
+  const reportQuery = useQuery(queries.reportPlace(useCases, release?.url));
 
-  const decksQuery = useQuery({
-    queryKey: queryKeys.decks(instance.url),
-    queryFn: () => useCases.listDecks(instance.url),
-  });
+  const decksQuery = useQuery(queries.decks(useCases, instance.url));
   const imported =
     release !== undefined && (decksQuery.data ?? []).some((deck) => isCopyOf(deck, release));
 
-  const addMutation = useMutation({
+  const addMutation = useWrite({
     mutationFn: (shown: LibraryDeck) => useCases.importReleaseFromUrl(instance.url, shown),
-    onSuccess: async (added, shown) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.decks(instance.url) });
+    changes: () => [changes.decks(instance.url)],
+    onSuccess: (added, shown) => {
       if (shown.isCourse === true) onCourseStarted(added);
       else onDone();
     },
@@ -93,6 +81,11 @@ export function ImportUrlContainer({
       }}
       onAdd={() => addMutation.mutate(release!)}
       reportPlace={reportQuery.data}
+      shareUrl={
+        url === undefined
+          ? undefined
+          : `${window.location.origin}${window.location.pathname}${tryReleaseHref(url)}`
+      }
     />
   );
 }

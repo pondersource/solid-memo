@@ -23,13 +23,13 @@
   <meta name="theme-color" content="#11171e" media="(prefers-color-scheme: dark)" />
   <!-- The theme, the palette and the text size before the first paint,
        so the page does not flash in other colors or at another size: the
-       choices kept on this device (under the keys of the browser
-       package's localStorage{Theme,Palette,TextSize}Preference.ts), else
+       choices kept on this device (under the keys of the application
+       package's ports/device.ts, kept as its deviceChoices.ts says), else
        the browser's. A palette or a text size is set as it is stored, if
        it is in the form every one is, so a later one needs no change here
        (or to the hash above). A palette of the user's own has its colors
        for the theme set on the root (key solid-memo:palette-colors, of
-       localStorageCustomPalettePreference.ts), each only for a role it may
+       deviceChoices.ts), each only for a role it may
        set and only if it is #rrggbb. The app takes over from here
        (src/ui/theme.tsx). -->
   <script>

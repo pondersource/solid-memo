@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useState } from "preact/hooks";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { Deck } from "@solid-memo/domain/deck";
 import type { DeckUpgradeOutcome } from "@solid-memo/domain/deckUpgrade";
@@ -12,7 +12,8 @@ import type { LibraryUpgradePlan } from "@solid-memo/domain/libraryUpgrade";
 import { useDataCheck } from "@solid-memo/ui/dataCheck";
 import { ErrorMessage } from "@solid-memo/ui/ErrorMessage";
 import { useI18n } from "@solid-memo/ui/i18n";
-import { libraryUpgradeQuery, refreshUpgradedDeck } from "@solid-memo/ui/LibraryUpgradeContainer";
+import { upgradeChanges } from "@solid-memo/ui/LibraryUpgradeContainer";
+import { useWrite } from "@solid-memo/ui/writeEffects";
 import { Loading } from "@solid-memo/ui/Loading";
 import {
   LibraryCopiesScreen,
@@ -22,8 +23,7 @@ import {
   type CopyRow,
   type PlanState,
 } from "./LibraryCopiesScreen";
-import { libraryUpdatesQuery } from "./UpdateBadge";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /**
  * The library copies screen's data: the instance's copies of library
@@ -52,21 +52,23 @@ export function LibraryCopiesContainer({
   instance: Instance;
   deckHref: (deck: Deck) => string;
   libraryHref: string;
-  /** The instance's health, where data set aside is repaired. */
+  /** The instance's health, which names what does not conform. */
   healthHref: string;
   /** The copy shown beside the table, by its deck's URL. */
   current?: string;
   onCursor: (deck: Deck) => void;
 }) {
   const { t, errorText } = useI18n();
-  const queryClient = useQueryClient();
   const check = useDataCheck(useCases, instance.url);
   const { copiesQuery, rows } = useCopyRows(useCases, instance.url);
   const copies = copiesQuery.data ?? [];
   const [running, setRunning] = useState<BatchRun | null>(null);
   const [results, setResults] = useState<BatchResult[]>([]);
 
-  const batchMutation = useMutation({
+  // Each plan is made again for the deck as it now is; an upgraded deck's documents are read afresh.
+  // A failed deck is read again too: it may have changed in another tab, and its plan with it; one the
+  // upgrade changed in part has its documents read afresh as well.
+  const batchMutation = useWrite({
     mutationFn: async (chosen: readonly { deck: Deck; plan: LibraryUpgradePlan }[]) => {
       setResults([]);
       const ended: BatchResult[] = [];
@@ -83,22 +85,10 @@ export function LibraryCopiesContainer({
         setResults([...ended]);
       }
       setRunning(null);
-      // Each plan is made again for the deck as it now is; an upgraded deck's documents are read afresh.
-      // A failed deck is read again too: it may have changed in another tab, and its plan with it; one the
-      // upgrade changed in part has its documents read afresh as well.
-      await Promise.all(
-        ended.map(({ deck, outcome }) =>
-          outcome.ok
-            ? refreshUpgradedDeck(queryClient, instance.url, deck)
-            : Promise.all([
-                outcome.changed
-                  ? refreshUpgradedDeck(queryClient, instance.url, deck)
-                  : queryClient.invalidateQueries({ queryKey: queryKeys.allDecks() }),
-                queryClient.invalidateQueries({ queryKey: queryKeys.libraryUpgrade(deck.url) }),
-              ]),
-        ),
-      );
+      return ended;
     },
+    changes: (_, { data = [] }) =>
+      data.flatMap(({ deck, outcome }) => upgradeChanges(instance.url, deck, outcome)),
   });
 
   if (copiesQuery.error) return <ErrorMessage error={errorText(copiesQuery.error)} />;
@@ -111,10 +101,8 @@ export function LibraryCopiesContainer({
       results={results}
       deckHref={deckHref}
       libraryHref={libraryHref}
-      readOnly={
-        check.readOnly() ?? (copies.some((copy) => check.isSetAside(copy.deck)) ? "setAside" : null)
-      }
-      selectable={(deck) => check.readOnly(deck) === null}
+      readOnly={check.hold({ kind: "decks", decks: copies.map((copy) => copy.deck) })}
+      selectable={(deck) => check.hold({ kind: "deck", deck: deck }) === null}
       healthHref={healthHref}
       onUpgrade={(chosen) => batchMutation.mutate(chosen)}
       current={current}
@@ -144,16 +132,19 @@ export function LibraryPlanContainer({
 
 /**
  * The instance's copies of library releases, and for each with a newer
- * release what upgrading it would do, as each is planned.
+ * release what upgrading it would do, as each is planned. Copies that
+ * name one cards document and one indexed release are planned of its
+ * cards once (planLibraryUpgrade), each with what its own deck's entry
+ * changes; a copy from a link, whose releases each plan reads anew, is
+ * compared against those it read.
  */
 function useCopyRows(useCases: UseCases, instanceUrl: string) {
-  const copiesQuery = useQuery(libraryUpdatesQuery(useCases, instanceUrl));
+  const copiesQuery = useQuery(queries.libraryUpdates(useCases, instanceUrl));
   const copies = copiesQuery.data ?? [];
   const planQueries = useQueries({
+    // A copy with a newer release has its series, as the copies found it: it is not looked for again.
     queries: copies.map((copy) => ({
-      ...libraryUpgradeQuery(useCases, copy.deck),
-      // A copy with a newer release has its series, as the copies found it: it is not looked for again.
-      queryFn: () => useCases.planLibraryUpgrade(copy.deck, copy),
+      ...queries.libraryUpgradePlan(useCases, copy.deck, copy),
       enabled: copy.newer === true,
     })),
   });

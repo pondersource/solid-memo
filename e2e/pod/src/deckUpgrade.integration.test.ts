@@ -21,7 +21,7 @@ import { Parser, Writer } from "n3";
 import { SHAPE_SOURCES, shapesFetch } from "@solid-memo/vocab/tooling/testing/shapeSources";
 import { createUseCases, type UseCases } from "@solid-memo/application/useCases";
 import { NO_PORTS } from "@solid-memo/application/testing/noPorts";
-import type { DeckLibrary } from "@solid-memo/application/ports";
+import type { DeckLibrary } from "@solid-memo/application/ports/library";
 import type { Deck } from "@solid-memo/domain/deck";
 import type { LibraryCard, LibraryDeckContent } from "@solid-memo/domain/library";
 import { librarySeriesUrlOf } from "@solid-memo/domain/libraryLayout";
@@ -31,7 +31,6 @@ import { createSolidDeckRepository } from "@solid-memo/solid/solidDeckRepository
 import { createSolidInstanceCopier } from "@solid-memo/solid/solidInstanceCopier";
 import { createSolidInstanceRepository } from "@solid-memo/solid/solidInstanceRepository";
 import { createSolidPreferencesRepository } from "@solid-memo/solid/solidPreferencesRepository";
-import { createSolidRepairRepository } from "@solid-memo/solid/solidRepairRepository";
 import { createSolidReviewStateRepository } from "@solid-memo/solid/solidReviewStateRepository";
 import { createSolidWebIdDocumentRepository } from "@solid-memo/solid/solidWebIdDocumentRepository";
 import { createWriteFence } from "@solid-memo/solid/writeFence";
@@ -227,7 +226,6 @@ function app(
     preferencesRepository: createSolidPreferencesRepository(deps),
     reviewStateRepository,
     shapeValidator,
-    repairRepository: createSolidRepairRepository({ fetch: podFetch }),
     instanceCopier: createSolidInstanceCopier({ fetch: podFetch }),
     writeFence,
   });
@@ -304,7 +302,9 @@ const instanceOf = (deck: Deck) => deck.url.slice(0, deck.url.lastIndexOf("/") +
 /**
  * Every write to one of the documents was held to the version it was read
  * at: If-Match the ETag the server gave the last read of it, where the
- * server enforces If-Match; else made right after a read of it.
+ * server enforces If-Match; else made after a read of it, with no other
+ * write of it in between: the upgrade reads each document it writes
+ * before it sends the first write.
  */
 function expectConditional(
   sent: Recorded[],
@@ -315,7 +315,12 @@ function expectConditional(
     if (!isWrite(request) || !documents.includes(request.url)) continue;
     const named = `${request.method} ${request.url}`;
     if (!conditional.edits) {
-      expect(sent[index - 1], named).toMatchObject({ method: "GET", url: request.url });
+      // The requests to this document before it, newest first: a read of it comes before any write of it.
+      const before = sent
+        .slice(0, index)
+        .filter((earlier) => earlier.url === request.url)
+        .reverse();
+      expect(before[0], named).toMatchObject({ method: "GET", url: request.url });
       continue;
     }
     const read = sent

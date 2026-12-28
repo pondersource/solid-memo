@@ -4,17 +4,24 @@
 
 /**
  * semantic-release's settings (docs/releasing.md): after CI passes on a
- * push to main, .github/workflows/release.yml runs it on main's tip. It
- * reads the commits since the last tag, written as Conventional Commits
+ * push to main, .github/workflows/release.yml runs it on main's tip, in
+ * a job that holds no key and no token that can write. It reads the
+ * commits since the last tag, written as Conventional Commits
  * (CONTRIBUTING.md#commit-messages), merge commits aside, and when one
  * of them is releasable it chooses the next version from their types,
- * writes it into the files that name it, commits them to main, tags the
- * commit vX.Y.Z and makes a GitHub release of it, from which Zenodo
- * mints a DOI.
+ * writes it into the files that name it, commits them and tags the
+ * commit vX.Y.Z. It pushes both to a bare copy of the checkout, which
+ * git's url.<copy>.insteadOf puts in place of GitHub's URL, so the
+ * notes still link to GitHub (docs/releasing.md#the-deploy-key).
  *
- * The GitHub release carries the version's docs, as pages in an archive
- * (scripts/docsArchive.ts, docs/deployment.md#a-releases-docs-as-an-archive),
- * for whoever wants a release's docs as it had them.
+ * The workflow's push job checks the commit and pushes it and its tag
+ * to main with the deploy key; its publish job makes the GitHub
+ * release, from which Zenodo mints a DOI, with the version's
+ * changelog entry as its notes and the version's docs as pages in an
+ * archive (scripts/docsArchive.ts,
+ * docs/deployment.md#a-releases-docs-as-an-archive), for whoever wants a
+ * release's docs as it had them. So no plugin here makes the GitHub
+ * release.
  *
  * The release commit is not marked [skip ci]: CI runs on it, and the
  * deploy that follows, which deploys only a commit a version tag names,
@@ -74,17 +81,6 @@ export const assets = [
 ];
 
 /**
- * The archive of the version's docs, which prepareCmd writes with
- * `npm run docs:archive` (scripts/docsArchive.ts's archivePath), and the
- * GitHub release carries. A glob, as the plugin does not fill in the
- * version in a path; the release job's checkout holds no other archive.
- */
-export const docsArchive = {
-  path: "release-assets/docs-*.tar.gz",
-  label: "Documentation ${nextRelease.version} (HTML)",
-};
-
-/**
  * How the commit analyzer and the release-notes generator find a
  * breaking change's footer: `BREAKING CHANGE:` or `BREAKING-CHANGE:` at
  * the start of a line, in capitals and with its colon, as commitlint
@@ -113,6 +109,23 @@ export const parserOpts = {
   fieldPattern: null,
 };
 
+/**
+ * The notes' sections, in this order, and the types each one lists: the
+ * preset's own, but for `fix`, which it heads "Bug Fixes". The list
+ * replaces the preset's whole: a type it leaves out, such as docs: or
+ * ci:, is left out of the notes, as the preset hides those too. The
+ * version chosen does not depend on it.
+ */
+export const presetConfig = {
+  types: [
+    { type: "feat", section: "Features" },
+    { type: "feature", section: "Features" },
+    { type: "fix", section: "Fixes" },
+    { type: "perf", section: "Performance Improvements" },
+    { type: "revert", section: "Reverts" },
+  ],
+};
+
 export default {
   branches: ["main"],
   tagFormat: "v${version}",
@@ -125,13 +138,28 @@ export default {
     // change (`!` or a BREAKING CHANGE: footer) a major one; the other
     // types release nothing. The preset counts a revert only by the
     // "This reverts commit <sha>." line that git revert writes, so the
-    // rule makes a revert: commit without it release too.
+    // first rule makes a revert: commit without it release too. The
+    // analyzer reads the preset's own rules only when none of these
+    // matches, and takes the largest of those that do, so the second
+    // keeps a revert: commit that says it breaks a major one, as npm
+    // run check:breaking counts it.
+    //
+    // The plugins leave out a commit that such a line names, and the
+    // revert with it, but read only the message: the wrapper lets a
+    // revert name a commit only when its change undoes that commit's
+    // (scripts/reverts.ts), so a message alone cannot take a breaking
+    // change out of the release. npm run check:breaking reads the
+    // commits the same way, from its base and from the last release tag.
     [
       "./scripts/releaseWithoutMerges.ts",
       {
         preset: "conventionalcommits",
         parserOpts,
-        releaseRules: [{ type: "revert", release: "patch" }],
+        presetConfig,
+        releaseRules: [
+          { type: "revert", release: "patch" },
+          { type: "revert", breaking: true, release: "major" },
+        ],
       },
     ],
     ["@semantic-release/changelog", { changelogFile: "CHANGELOG.md", changelogTitle }],
@@ -141,14 +169,16 @@ export default {
     // workspace is private, and nothing is published to npm.
     ["@semantic-release/npm", { npmPublish: false }],
     // publiccode.yml's and CITATION.cff's version and date; then the
-    // version's docs, drawn in Chromium, as an archive the GitHub release
-    // carries. A failure here stops the release before anything is
-    // pushed.
+    // version's docs, as an archive the GitHub release carries, with the
+    // drawings release.yml's prepare job made in Chromium before
+    // semantic-release ran: --drawn takes them from the drawings' cache
+    // and starts no browser. A failure here stops the release before
+    // anything is committed.
     [
       "@semantic-release/exec",
       {
         prepareCmd:
-          "npm run release:version -- ${nextRelease.version} && npm run docs:archive -- ${nextRelease.version}",
+          "npm run release:version -- ${nextRelease.version} && npm run docs:archive -- ${nextRelease.version} --drawn",
       },
     ],
     [
@@ -156,21 +186,6 @@ export default {
       {
         assets,
         message: "chore(release): ${nextRelease.version}",
-      },
-    ],
-    // No comments on the issues and pull requests a release includes, and
-    // no issue opened when a release fails: the workflow's run says so,
-    // and the token needs no more than to write the repository's contents.
-    // With an asset, the plugin makes the release as a draft, uploads the
-    // asset, and only then publishes it, so the deploy, which refuses a
-    // draft, never finds the release without its docs.
-    [
-      "@semantic-release/github",
-      {
-        assets: [docsArchive],
-        releaseNameTemplate: "Solid Memo ${nextRelease.version}",
-        successCommentCondition: false,
-        failCommentCondition: false,
       },
     ],
   ],

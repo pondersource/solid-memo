@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { describe, expect, it, vi } from "vitest";
-import type { InstanceRepository } from "@solid-memo/application/ports";
+import type { InstanceRepository } from "@solid-memo/application/ports/pod";
 import { createModuleInstanceRepository, moduleStorageRoots } from "./moduleInstanceRepository";
 
 const native = { webId: "https://pod.example/profile#me", root: "https://pod.example/owner/" };
@@ -30,7 +30,7 @@ function repository() {
       "removeOldRegistrations",
       "renameRegistrations",
       "readMeta",
-      "saveMeta",
+      "editMeta",
       "upgradeMeta",
     ].map((name) => [name, vi.fn()]),
   ) as unknown as InstanceRepository;
@@ -147,7 +147,7 @@ describe("module sources", () => {
       title: "Renamed",
     });
     expect(current.readMeta).toBe(repo.readMeta);
-    expect(current.saveMeta).toBe(repo.saveMeta);
+    expect(current.editMeta).toBe(repo.editMeta);
     expect(current.getRegistrationOptions).toBe(repo.getRegistrationOptions);
   });
 });

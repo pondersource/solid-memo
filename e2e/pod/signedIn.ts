@@ -5,7 +5,7 @@
 import { createHash, generateKeyPairSync, randomUUID, sign, type KeyObject } from "node:crypto";
 import dns from "node:dns";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
-import type { SessionClient } from "@solid-memo/solid/client/session";
+import type { SessionClient } from "@solid-memo/solid-client/session";
 
 /**
  * The signed-in tests' way in (docs/testing.md): a server's two accounts,
@@ -106,6 +106,8 @@ export function sessionClient(session: Session): SessionClient {
     forgetSession: never,
     sessionIssuer: async () => session.issuer,
     webId: () => session.webId,
+    // A test's token outlives the test.
+    renewalOverdue: () => false,
     fetch: (input, init) => {
       const request = input instanceof Request ? input : undefined;
       const url = request?.url ?? String(input);

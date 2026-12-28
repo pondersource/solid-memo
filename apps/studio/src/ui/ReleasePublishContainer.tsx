@@ -11,10 +11,13 @@ import { useDataCheck } from "@solid-memo/ui/dataCheck";
 import { catalogScope } from "@solid-memo/ui/deckTreeEditor";
 import { useI18n } from "@solid-memo/ui/i18n";
 import type { DraftEditor } from "./draftEditor";
-import { markdownCheckOf, publishErrors, useReleaseCheck } from "./releaseCheck";
+import { markdownCheckOf } from "./draftVersions";
+import { publishErrors, useReleaseCheck } from "./releaseCheck";
 import { useMakePublic, useStartNextVersion } from "./releaseActions";
 import { ReleasePublishScreen, type ReleasePublishLinks } from "./ReleasePublishScreen";
+import { changes, useWrite } from "@solid-memo/ui/writeEffects";
 import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /**
  * The release screen's publishing, over the draft as its editor keeps it
@@ -29,14 +32,11 @@ import { queryKeys } from "./queryKeys";
  */
 export function ReleasePublishContainer({
   useCases,
-  webId,
   editor,
   links,
   onStarted,
 }: {
   useCases: UseCases;
-  /** Who makes the release public again (useMakePublic), or starts its next version (useStartNextVersion). */
-  webId: string;
   editor: DraftEditor;
   links: ReleasePublishLinks;
   /** A next version started: its draft. */
@@ -51,39 +51,36 @@ export function ReleasePublishContainer({
   const rules = useReleaseCheck(useCases, draft, "pod");
   const released = draft.root.releasedAs;
   const publicQuery = useQuery({
-    queryKey: queryKeys.releasePublic(released ?? ""),
-    queryFn: () => useCases.isReleasePublic(released!),
+    ...queries.releasePublic(useCases, released),
     // Asked of an address a release may have only: the draft is data anyone may have written.
     enabled: released !== undefined && isPublishedReleaseUrl(released),
   });
   const shareLinkQuery = useQuery({
-    queryKey: queryKeys.releaseShareLink(released, publicQuery.data),
-    queryFn: async () =>
-      (await useCases.listPublishedReleases(instanceUrl)).find((item) => item.url === released)
-        ?.shareUrl ?? null,
+    ...queries.releaseShareLink(useCases, instanceUrl, released, publicQuery.data),
     enabled: released !== undefined && publicQuery.data === true,
   });
-  const publishMutation = useMutation({
+  const publishMutation = useWrite({
     scope: { id: catalogScope(instanceUrl) },
     mutationFn: (url: string) =>
       useCases.publishRelease(draft.url, url, markdownCheckOf(draft.url)),
+    changes: () => [
+      changes.reads(
+        queryKeys.releaseDraft(draft.url),
+        queryKeys.releaseDrafts(instanceUrl),
+        queryKeys.publishedReleases(instanceUrl),
+      ),
+    ],
     onSuccess: (published) =>
       queryClient.setQueryData(queryKeys.releasePublic(published.url), published.public),
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.releaseDraft(draft.url) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.releaseDrafts(instanceUrl) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.publishedReleases(instanceUrl) }),
-      ]),
   });
-  const publicMutation = useMakePublic(useCases, instanceUrl, webId);
-  const nextMutation = useStartNextVersion(useCases, instanceUrl, webId, onStarted);
+  const publicMutation = useMakePublic(useCases, instanceUrl);
+  const nextMutation = useStartNextVersion(useCases, instanceUrl, onStarted);
   const downloadMutation = useMutation({ mutationFn: () => useCases.downloadRelease(draft.url) });
   const errors = rules.data === undefined ? undefined : publishErrors(rules.data);
   return (
     <ReleasePublishScreen
       draft={draft}
-      hold={check.readOnly() ?? (check.arrangementSetAside ? "setAside" : null)}
+      hold={check.hold({ kind: "catalogue" })}
       saving={editor.saving}
       errors={errors}
       links={links}

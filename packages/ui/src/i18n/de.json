@@ -32,6 +32,10 @@
     "translationUnstated": "Übersetzung, Sprache nicht gewählt",
     "remove": "Text auf {language} entfernen",
     "removeUnstated": "Diese Übersetzung entfernen",
+    "moreTranslations": {
+      "one": "Und {count} weitere Sprache, die hier nicht angezeigt und unverändert behalten wird.",
+      "other": "Und {count} weitere Sprachen, die hier nicht angezeigt und unverändert behalten werden."
+    },
     "field": {
       "deckName": "den Namen des Stapels",
       "description": "die Beschreibung",
@@ -101,7 +105,11 @@
     "advisory": "Mehr dazu in der {link}.",
     "advisoryLink": "Sicherheitsmeldung {id} (auf Englisch)",
     "opensInNewTab": "(öffnet sich in einem neuen Tab)",
-    "reportMistake": "Fehler melden"
+    "reportMistake": "Fehler melden",
+    "moreDecks": {
+      "one": "Und {count} weiterer Stapel, der hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Stapel, die hier nicht aufgeführt sind."
+    }
   },
   "footer": {
     "createdBy": "Erstellt von {author}",
@@ -304,6 +312,18 @@
     "picks": {
       "one": "{count}-mal gewählt",
       "other": "{count}-mal gewählt"
+    },
+    "earlier": {
+      "one": "{count} frühere falsche Antwortmöglichkeit, die hier nicht aufgeführt ist.",
+      "other": "{count} frühere falsche Antwortmöglichkeiten, die hier nicht aufgeführt sind."
+    },
+    "more": {
+      "one": "Und {count} weitere falsche Antwortmöglichkeit, die hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere falsche Antwortmöglichkeiten, die hier nicht aufgeführt sind."
+    },
+    "moreIssues": {
+      "one": "Und {count} weiterer Punkt, der einen Blick wert ist und hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Punkte, die einen Blick wert sind und hier nicht aufgeführt sind."
     }
   },
   "cardCreator": {
@@ -334,6 +354,7 @@
     "continue": "Weiter",
     "finished": "Du hast diesen Kurs abgeschlossen. Seine Karten sind in deinem Stapel und lassen sich wie alle anderen lernen. Was du als Nächstes lernen möchtest, findest du in der Stapelbibliothek.",
     "backToDecks": "Zurück zu den Stapeln",
+    "paused": "Dieser Kurs ist mit seinem Stapel pausiert. Setze den Stapel in deiner Stapelliste fort, um dort weiterzumachen, wo du aufgehört hast.",
     "chapterCompleted": "Gut gemacht! Du hast das Kapitel „{chapter}“ abgeschlossen.",
     "courseCompleted": "Glückwunsch! Das war das letzte Kapitel: Du hast den ganzen Kurs abgeschlossen.",
     "continueOrStop": "Mach mit dem nächsten Kapitel weiter, wenn du so weit bist, oder hör hier erst einmal auf: Dein Fortschritt bleibt erhalten. In der Zwischenzeit kannst du Stapel aus der Stapelbibliothek hinzufügen und sie ebenfalls lernen.",
@@ -417,6 +438,10 @@
     "characterReference": "{source} wird als das Zeichen angezeigt, für das es steht. Schreibe \\{source}, um es wie eingegeben anzuzeigen.",
     "notOneParagraph": "Die Rückseite dieser Karte ist eine Antwortmöglichkeit einer Frage: Beschränke sie wie die anderen auf einen Absatz.",
     "dashHeading": "Eine Zeile mit --- direkt darunter wird als Überschrift angezeigt. Für eine Trennlinie lass eine Leerzeile vor dem ---; für eine Überschrift beginne die Zeile mit ##.",
+    "more": {
+      "one": "Und {count} weiteres Problem, hier nicht aufgeführt.",
+      "other": "Und {count} weitere Probleme, hier nicht aufgeführt."
+    },
     "noText": "Als Markdown gelesen, wird hier kein Text angezeigt."
   },
   "multipleChoice": {
@@ -429,17 +454,40 @@
   "dataCheckNotice": {
     "region": "Datenprüfung",
     "heading": "Einige Daten in der Instanz „{name}“ haben nicht das Format, das Solid Memo erwartet.",
-    "blockInstance": "Solid Memo verwendet diese Instanz erst wieder, wenn sie repariert ist.",
+    "blockInstance": "Solid Memo verwendet diese Instanz erst wieder, wenn die Daten korrigiert sind.",
     "restKeepsWorking": "Alles andere funktioniert weiter.",
     "setAside": {
-      "one": "{names} wird bis zur Reparatur zurückgestellt; alles andere funktioniert weiter.",
-      "other": "{names} werden bis zur Reparatur zurückgestellt; alles andere funktioniert weiter."
+      "one": "{names} wird zurückgestellt, bis die Daten korrigiert sind; alles andere funktioniert weiter.",
+      "other": "{names} werden zurückgestellt, bis die Daten korrigiert sind; alles andere funktioniert weiter."
+    },
+    "setAsideMore": {
+      "one": "und {count} weiterer",
+      "other": "und {count} weitere"
     },
     "keepsWorking": "Solid Memo arbeitet trotzdem damit weiter.",
-    "arrangementSetAside": "Die Stapelliste lässt sich erst wieder neu anordnen, wenn ihre Anordnung repariert ist.",
+    "arrangementSetAside": "Die Stapelliste lässt sich erst wieder neu anordnen, wenn ihre Anordnung korrigiert ist.",
     "policyHint": "Was mit ungültigen Daten geschieht, legst du unter {preferences} fest.",
     "preferences": "Einstellungen",
-    "repair": "Reparieren"
+    "leftAsItIs": "Solid Memo lässt diese Daten, wie sie sind: Sie müssen außerhalb der App mit einem anderen Werkzeug korrigiert werden."
+  },
+  "dataCheckLists": {
+    "problems": "Die Probleme, Dokument für Dokument",
+    "moreDocuments": {
+      "one": "Und {count} weiteres Dokument, das hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Dokumente, die hier nicht aufgeführt sind."
+    },
+    "moreEntries": {
+      "one": "Und {count} weiteres Subjekt oder Dokument, das hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Subjekte oder Dokumente, die hier nicht aufgeführt sind."
+    },
+    "moreResults": {
+      "one": "Und {count} weiteres Ergebnis, das hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Ergebnisse, die hier nicht aufgeführt sind."
+    },
+    "showMore": {
+      "one": "{count} weiteres anzeigen",
+      "other": "{count} weitere anzeigen"
+    }
   },
   "unclaimedDecks": {
     "region": "Zu bestätigende Stapel",
@@ -513,18 +561,19 @@
     "startCourseNamed": "Kurs {course} starten",
     "courseProgress": "Erledigte Kapitel",
     "loading": "Stapel werden geladen…",
-    "setAside": "Zurückgestellt: Die Daten müssen repariert werden",
+    "setAside": "Zurückgestellt: Die Daten müssen korrigiert werden",
     "heading": "Stapel",
     "deckCount": {
       "one": "{count} Stapel",
       "other": "{count} Stapel"
     },
-    "empty": "Noch keine Stapel. Erstelle unten deinen ersten Stapel oder importiere einen aus der Stapelbibliothek.",
+    "empty": "Noch keine Stapel. Füge oben einen aus der Stapelbibliothek hinzu oder erstelle einen eigenen.",
     "createButton": "Stapel erstellen",
     "libraryLink": "Stapelbibliothek",
+    "addDeck": "Stapel hinzufügen",
     "emptyGroup": "Diese Gruppe ist noch leer.",
-    "readOnly": "Eine neuere Version von Solid Memo hat diese Stapel angeordnet, daher lassen sie sich hier nicht umsortieren. Lade die Seite neu, um die neueste Version zu erhalten.",
-    "arrangementSetAside": "Die Anordnung dieser Stapel enthält ungültige Daten, daher lassen sie sich erst umsortieren, wenn sie repariert ist.",
+    "readOnly": "Eine neuere Version von Solid Memo hat diese Stapel angeordnet, daher lassen sie sich hier nicht umsortieren. Verwende stattdessen eine neuere Version von Solid Memo.",
+    "arrangementSetAside": "Die Anordnung dieser Stapel enthält ungültige Daten, daher lassen sie sich erst umsortieren, wenn sie korrigiert ist.",
     "newGroupName": "Neue Gruppe",
     "groupName": "Gruppenname",
     "saveName": "Namen speichern",
@@ -560,7 +609,41 @@
     "continueCourse": "Kurs fortsetzen",
     "fromHost": "von {host}",
     "newerRelease": "Neue Ausgabe",
-    "fromLink": "Über einen Link hinzufügen"
+    "fromLink": "Über einen Link hinzufügen",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "paused": "Pausiert",
+    "pausedUntil": "Pausiert bis {day}",
+    "courseCompleted": "Kurs abgeschlossen"
+  },
+  "dialog": {
+    "close": "Schließen"
+  },
+  "pauseDeck": {
+    "heading": "{deck} pausieren",
+    "intro": "Seine Karten bleiben aus deinem täglichen Lernen und deinen Zahlen heraus, bis er fortgesetzt wird. Dein Fortschritt bleibt erhalten, und an den Karten ändert sich nichts.",
+    "until": "Pausieren",
+    "untilResumed": "Bis ich ihn fortsetze",
+    "resumeOn": "Bis zu einem Tag:",
+    "day": "Tag zum Fortsetzen",
+    "dayInvalid": "Wähle einen Tag nach heute.",
+    "outlookOn": "Wenn du am {day} fortsetzt, erinnerst du dich wahrscheinlich noch an etwa {percent} dieses Stapels.",
+    "outlookAfter": "Nach {days} Tagen erinnerst du dich wahrscheinlich noch an etwa {percent} dieses Stapels.",
+    "nothingStudied": "In diesem Stapel wurde noch nichts gelernt, also gibt es nichts zu vergessen.",
+    "pause": "Pausieren"
+  },
+  "comeback": {
+    "label": "Willkommen zurück",
+    "left": "Willkommen zurück bei {deck}. Etwa {percent} davon ist wahrscheinlich noch da.",
+    "waiting": {
+      "one": "{count} Wiederholung wartet.",
+      "other": "{count} Wiederholungen warten."
+    },
+    "days": {
+      "one": "Bei seinem Tageslimit ist das die Arbeit eines Tages.",
+      "other": "Bei seinem Tageslimit verteilen sie sich auf {count} Tage."
+    },
+    "feelNew": "Karten, die du kurz vor der Pause gelernt hast, können sich wieder neu anfühlen: Das ist zu erwarten."
   },
   "studyPace": {
     "startSmall": "Jede neue Karte kommt in den folgenden Tagen zur Wiederholung zurück. Eine hohe Zahl jetzt bedeutet also später einen Berg von Wiederholungen. Fang lieber klein an und bleib dran: Erhöhen kannst du jederzeit."
@@ -652,6 +735,40 @@
     "close": "Schließen",
     "highlight": {}
   },
+  "dailyMessage": {
+    "label": "Nachricht des Tages",
+    "dismiss": "Für heute ausblenden",
+    "link": {
+      "donate": "Wofür Spenden verwendet werden (auf Englisch)",
+      "discussions": "Diskussionen",
+      "repository": "Quellcode"
+    },
+    "message": {
+      "donate": "Wenn dir Solid Memo etwas wert ist, kannst du gern an seinen Maintainer spenden.",
+      "discussions": "Hast du eine Idee für Solid Memo? Teile sie in den Diskussionen der Community.",
+      "star": "Gefällt dir Solid Memo? Ein Stern für den Quellcode hilft anderen, es zu finden.",
+      "noServers": "Schon gewusst? Solid Memo hat keine eigenen Server: Was du lernst, bleibt in deinem Pod, oder als Gast in diesem Browser.",
+      "undo": "Schon gewusst? Beim Lernen den falschen Knopf gedrückt? U nimmt deine letzte Antwort zurück.",
+      "pause": "Schon gewusst? Pausieren, im Menü eines Stapels, legt den Stapel für eine Reise oder eine Prüfung beiseite, und dein Fortschritt bleibt.",
+      "reportMistake": "Schon gewusst? Fehler melden, unter einer Karte aus der Bibliothek, öffnet eine Meldung mit Stapel und Karte schon ausgefüllt.",
+      "courses": "Schon gewusst? Die Stapelbibliothek hat nicht nur Stapel, sondern auch Kurse.",
+      "statistics": "Schon gewusst? Die Statistik zeigt, wie dein Lernen läuft, Stapel für Stapel."
+    }
+  },
+  "cramSuggestion": {
+    "label": "Problemkarten zum Pauken",
+    "dismiss": "Für heute ausblenden",
+    "text": {
+      "one": "Du hast {count} Problemkarte: eine Karte, die du immer wieder vergisst.",
+      "other": "Du hast {count} Problemkarten: Karten, die du immer wieder vergisst."
+    },
+    "hint": "Übe jetzt, so oft du willst. Pauken ändert nicht, wann deine Karten als Nächstes fällig sind.",
+    "link": "Problemkarten pauken",
+    "doneLabel": "Problemkarten gepaukt",
+    "done": "Pauken geschafft!",
+    "doneText": "Du bist alle Problemkarten durchgegangen. Gut gemacht! Deine Fälligkeiten bleiben, wie sie waren.",
+    "again": "Noch einmal pauken"
+  },
   "deckPreferences": {
     "loading": "Einstellungen werden geladen…",
     "heading": "Einstellungen: {deck}",
@@ -725,6 +842,12 @@
       "stopped": "Bilder von {host} sind wieder ausgeblendet."
     }
   },
+  "authorNames": {
+    "more": {
+      "one": "und {count} weitere",
+      "other": "und {count} weitere"
+    }
+  },
   "deckProvenance": {
     "by": "Von {authors}",
     "updated": "Aktualisiert am {date}"
@@ -735,13 +858,14 @@
     "studyLabel": "{deck} lernen",
     "studyButton": "Lernen"
   },
-  "instanceBar": {
+  "masthead": {
+    "label": "Instanz",
     "statistics": "Statistik",
+    "studio": "Studio",
+    "menu": "Menü",
     "preferences": "Einstellungen",
-    "switch": "Instanz wechseln",
-    "inBrowser": "In diesem Browser gespeichert",
     "openInPod": "In deinem Pod öffnen",
-    "label": "Instanz"
+    "switch": "Instanz wechseln"
   },
   "instanceCreator": {
     "heading": "Neue Instanz von Solid Memo",
@@ -773,7 +897,9 @@
     "deleted": "Instanz „{name}“ gelöscht.",
     "removed": "Instanz „{name}“ aus deiner Liste entfernt.",
     "outsidePod": "Außerhalb deines Pods, daher kann Solid Memo sie nicht löschen.",
-    "listFull": "Solid Memo listet höchstens {limit} Instanzen auf, daher sind hier vielleicht nicht alle deine zu sehen."
+    "listFull": "Solid Memo listet höchstens {limit} Instanzen auf, daher sind hier vielleicht nicht alle deine zu sehen.",
+    "inBrowser": "In diesem Browser gespeichert",
+    "openInPod": "In deinem Pod öffnen"
   },
   "keptFolder": {
     "text": "Solid Memo hat seine eigenen Daten gelöscht und {link} behalten: Eine andere App hat dort Dateien abgelegt.",
@@ -945,6 +1071,10 @@
       "one": "{count} Quelle",
       "other": "{count} Quellen"
     },
+    "sourcesMore": {
+      "one": "Und {count} weitere Quelle, die hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Quellen, die hier nicht aufgeführt sind."
+    },
     "import": "Stapel importieren",
     "importing": "Wird importiert…",
     "preview": "Vorschau",
@@ -1060,6 +1190,14 @@
     },
     "removedCards": "Karten, die das Update entfernt",
     "retiredCards": "Karten, die das Update ausmustert",
+    "moreCards": {
+      "one": "Und {count} weitere Karte, die hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Karten, die hier nicht aufgeführt sind."
+    },
+    "moreNotes": {
+      "one": "Und die Hinweise zu {count} weiteren Ausgabe, die hier nicht aufgeführt sind.",
+      "other": "Und die Hinweise zu {count} weiteren Ausgaben, die hier nicht aufgeführt sind."
+    },
     "releaseNote": "Ausgabe {version}: {notes}",
     "update": "Auf Ausgabe {version} aktualisieren",
     "updating": "Wird aktualisiert…"
@@ -1067,36 +1205,19 @@
   "migrationNotice": {
     "region": "Formataktualisierung",
     "heading": "Deine Daten brauchen eine Formataktualisierung.",
-    "stored": {
-      "one": "In einem älteren Format gespeichert: {outdated}.",
-      "other": "In einem älteren Format gespeichert: {outdated}."
-    },
-    "writes": "Solid Memo schreibt jetzt {formats}.",
-    "howItWorks": "Die Aktualisierung bringt jedes Dokument einzeln auf den neuesten Stand, dort, wo es liegt, eines nach dem anderen, jedes in einem einzigen Schreibvorgang, den dein Pod ganz oder gar nicht ausführt. Jedes Dokument bleibt dabei lesbar, ob aktualisiert oder nicht; eines, das sich gerade nicht aktualisieren lässt, bleibt, wie es ist, und du kannst es erneut versuchen. Alle Adressen bleiben gleich; Stapelnamen, Kartentexte, Lernrichtungen, dein Wiederholungsverlauf und deine Einstellungen bleiben, wie sie sind.",
+    "body": "Solid Memo speichert einen Teil deiner Daten jetzt auf eine neuere Weise. Deine Karten, dein Wiederholungsverlauf und deine Einstellungen bleiben, wie sie sind, und es ändert sich nichts, bis du die Aktualisierung startest.",
+    "whatsNew": "Was die neuen Formate bringen",
     "newDescriptions": "Ein Stapel ohne Beschreibung bekommt eine kurze, die du ändern kannst.",
     "listAnd": "{rest} und {last}",
-    "instanceRecord": "der Instanzeintrag",
-    "instanceCatalogue": "der Katalog der Instanz",
-    "yourPreferences": "deine Einstellungen",
-    "deckEntries": {
-      "one": "{count} Stapeleintrag",
-      "other": "{count} Stapeleinträge"
-    },
     "reviewStates": {
       "one": "{count} Wiederholungsstand",
       "other": "{count} Wiederholungsstände"
     },
-    "inDecks": {
-      "one": "einem Stapel",
-      "other": "{count} Stapeln"
-    },
-    "countIn": "{what} in {decks}",
-    "instanceFormat": "das Instanzformat {version}",
-    "catalogueFormat": "einen Katalog der Stapel jeder Instanz, den andere Apps als DCAT-Katalog lesen",
-    "preferencesFormat": "das Einstellungsformat {version}, das {added} speichert",
-    "deckFormat": "das Stapelformat {version}, das {added}",
-    "cardFormat": "das Kartenformat {version}, das {added}",
-    "reviewFormat": "das Format {version} für Wiederholungsstände, das {added}",
+    "catalogueFormat": "Neu ist ein Katalog der Stapel jeder Instanz, den andere Apps als DCAT-Katalog lesen.",
+    "preferencesFormat": "Neu im Einstellungsformat ist, dass es {added} speichert.",
+    "deckFormat": "Neu im Stapelformat ist, dass es {added}.",
+    "cardFormat": "Neu im Kartenformat ist, dass es {added}.",
+    "reviewFormat": "Neu im Format für Wiederholungsstände ist, dass es {added}.",
     "deckAdded": {
       "direction": "festhält, in welche Richtung ein Stapel gelernt wird",
       "dcat": "Stapel mit den Standards DCAT und SKOS beschreibt",
@@ -1462,30 +1583,19 @@
     "private": "Privater Typindex",
     "privateCreated": "Privater Typindex (wird erstellt)",
     "public": "Öffentlicher Typindex",
-    "publicCreated": "Öffentlicher Typindex (wird erstellt)"
-  },
-  "repair": {
-    "removeConfirm": "<{url}> aus deinem Pod entfernen? Das lässt sich nicht rückgängig machen.",
-    "canRepair": "Solid Memo kann diese reparieren:",
-    "repairing": "Wird repariert…",
-    "repairButton": {
-      "one": "{count} Problem reparieren",
-      "other": "{count} Probleme reparieren"
-    },
-    "needDecision": "Über diese musst du entscheiden: Korrigiere sie im Dokument oder entferne sie.",
-    "problem": "{subject} in {document}: {messages}",
-    "removeButton": "Entfernen",
-    "fullReport": "Vollständiger Bericht",
-    "action": {
-      "describeDeck": "Dem Stapel die Standardbeschreibung geben",
-      "directDeck": "Den Stapel von der Vorderseite zur Rückseite lernen",
-      "dropSnapshot": "Halb geschriebenen Schnappschuss zum Rückgängigmachen der Wiederholung verwerfen",
-      "recomputeDue": "Fälligkeitstag der Wiederholung neu berechnen",
-      "nameAgent": "Person oder Organisation nach ihrer Adresse benennen",
-      "dropDanglingMembers": "Links zu nicht mehr vorhandenen Stapeln und Gruppen entfernen",
-      "dropUnreadableDate": "Daten entfernen, die Solid Memo nicht lesen kann",
-      "removeSubject": "Entfernen"
-    }
+    "publicCreated": "Öffentlicher Typindex (wird erstellt)",
+    "both": "Privater und öffentlicher Typindex",
+    "recommended": "Empfohlen",
+    "holdsInstances": "Enthält schon Instanzen von Solid Memo.",
+    "linkedAsBoth": "Dein Profil verweist auf ihn als privaten und als öffentlichen Typindex, daher ist unklar, wer ihn lesen darf.",
+    "typedPublic": "Er gibt an, ein öffentlicher Typindex zu sein.",
+    "typedPrivate": "Er gibt an, ein privater Typindex zu sein.",
+    "hiddenPublic": "Nur du kannst ihn lesen, also finden andere Apps nicht, was darin eingetragen ist.",
+    "exposedPrivate": "Alle können ihn lesen, also kann jede Person alles sehen, was darin eingetragen ist.",
+    "another": "Ein anderer Typindex in deinem Pod",
+    "anotherUrl": "Adresse des Typindex",
+    "anotherHint": "Er muss in deinem Pod liegen und angeben, ein Typindex zu sein. Solid Memo verweist in deinem Profil auf ihn, falls das noch nicht geschieht.",
+    "publicMeans": "Öffentlich: Alle können sehen, dass es diese Instanz gibt, wie sie heißt und wo sie liegt. Wer sie öffnen darf, bestimmen weiterhin ihre Zugriffseinstellungen."
   },
   "retiredCards": {
     "showToggle": "Ausgemusterte Karten anzeigen",
@@ -1615,7 +1725,7 @@
       "DeckPlace": "Der Eintrag des Stapels steht nicht im Katalog seiner Instanz, oder er nennt ein Dokument unter einer Adresse, die kein Dokument eines Stapels haben darf, etwa die Zugriffskontrolle einer anderen Ressource oder eines der eigenen Dokumente der Instanz. Solid Memo verwendet ihn nicht.",
       "DateTimeRange": "Solid Memo kann dieses Datum nicht lesen: Es liegt zu weit in der Zukunft oder Vergangenheit oder ist länger als ein Zeitpunkt, daher gilt es als kein Datum.",
       "FormatVersionRange": "Kein Format von Solid Memo hat diese Version: Sie ist kleiner als 1, daher kann Solid Memo das Subjekt nicht lesen.",
-      "ResultLimit": "Dieses Subjekt hat in einer Prüfung mehr Ergebnisse, als Solid Memo auflistet: Es zeigt die 1.000 schwerwiegendsten. Repariere sie, dann findet die Prüfung den Rest."
+      "ResultLimit": "Dieses Subjekt hat in einer Prüfung mehr Ergebnisse, als Solid Memo auflistet: Es zeigt die 1.000 schwerwiegendsten. Korrigiere sie, dann findet die Prüfung den Rest."
     }
   },
   "webIdDocument": {
@@ -1638,14 +1748,23 @@
     "developerModeOff": "Der Entwicklermodus ist aus. Schalte ihn unter {preferences} ein, um diese Instanz anhand der Formen von Solid Memo zu prüfen.",
     "preferencesLink": "Einstellungen",
     "checkingData": "Daten dieser Instanz werden geprüft…",
-    "deckSetAside": "Dieser Stapel ist zurückgestellt: Seine Daten entsprechen nicht den Formen. Repariere ihn oben, um ihn wieder zu verwenden.",
+    "deckSetAside": "Dieser Stapel ist zurückgestellt: Seine Daten entsprechen nicht den Formen. Sie müssen außerhalb von Solid Memo korrigiert werden, bevor der Stapel wieder verwendet werden kann.",
     "checkFailed": "Die Daten dieser Instanz konnten nicht geprüft werden: {error}",
     "checkFailedHeld": "Bis die Prüfung möglich ist, hält Solid Memo zurück, was es während der Prüfung zurückhält. Um die Daten ungeprüft zu verwenden, wähle „Nur warnen“ in den {preferences}.",
     "developerTools": "Entwicklerwerkzeuge",
     "validateInstance": "Diese Instanz prüfen",
     "loadingCourse": "Kurs wird geladen…",
     "tryChooseInstance": "In welcher Instanz soll „{deck}“ geöffnet werden?",
+    "tryReleaseChooseInstance": "In welcher Instanz soll der auf {host} veröffentlichte Stapel geöffnet werden?",
     "triedUnknown": "Der Stapel, zu dem der Link führt, ist nicht in der Bibliothek. Das hier hat die Bibliothek."
+  },
+  "podWait": {
+    "asked": "Der Server {host} hat Solid Memo gebeten, langsamer zu machen. Neuer Versuch in {seconds} s.",
+    "unanswered": "Der Server {host} antwortet gerade nicht. Neuer Versuch in {seconds} s.",
+    "others": {
+      "one": "{count} weiterer Server hat Solid Memo gebeten, langsamer zu machen, oder antwortet gerade nicht.",
+      "other": "{count} weitere Server haben Solid Memo gebeten, langsamer zu machen, oder antworten gerade nicht."
+    }
   },
   "errors": {
     "cardFrontImageNotWebUrl": "Das Bild auf der Vorderseite muss eine http(s)-URL sein.",
@@ -1662,6 +1781,8 @@
     "distractorIdRepeated": "Zwei falsche Antwortmöglichkeiten einer Karte haben dieselbe ID, sodass eine die andere ersetzen würde. Es wurde nichts gespeichert. Lösche eine davon aus der Karte oder gib in einer Stapeldatei jeder ihre eigene ID.",
     "dailyLimitInvalid": "Ein Tageslimit ist eine ganze Zahl ab 0.",
     "dueDayInvalid": "„{day}“ ist kein Tag. Wähle den Tag, an dem die Karte fällig ist.",
+    "deckPaused": "Der Stapel „{deck}“ ist pausiert. Setze ihn in deiner Stapelliste fort, um weiterzumachen.",
+    "resumeDayInvalid": "„{day}“ ist kein Tag nach heute. Wähle einen späteren Tag zum Fortsetzen.",
     "cardTransferSameDeck": "Die Karten sind schon in diesem Stapel. Wähle einen anderen Stapel.",
     "licenseUnknown": "Wähle eine der angebotenen Lizenzen.",
     "authorEmpty": "Jede Person braucht einen Namen.",
@@ -1670,17 +1791,19 @@
     "paletteNameEmpty": "Eine Palette braucht einen Namen.",
     "paletteUnreadable": "Der Text ist zu blass, um ihn auf dem Hintergrund zu lesen (weniger als 3:1). Wähle Farben, die sich stärker unterscheiden.",
     "paletteContrastLow": "Einige Farben haben weniger Kontrast, als sie brauchen. Wähle andere oder verwende sie trotzdem.",
+    "paletteLimit": "Diese Instanz hat schon so viele Paletten, wie Solid Memo liest ({limit}), deshalb kann sie keine weitere haben. Bearbeite stattdessen eine davon.",
     "catalogNeedsDescription": "Der Katalog braucht eine Beschreibung.",
     "noCatalogToUpdate": "Diese Instanz hat noch keinen Katalog. Aktualisiere die Instanz zuerst in Solid Memo.",
     "preferencesMisfit": "Deine gespeicherten Einstellungen passen nicht zu der Form, die Solid Memo liest, deshalb wurden sie nicht geändert. Um stattdessen diese zu speichern, wähle „Gespeicherte Einstellungen ersetzen“ und speichere erneut.",
     "catalogMisfit": "Der Katalog dieser Instanz passt nicht zu der Form, die Solid Memo liest, deshalb lässt Solid Memo ihn, wie er ist. Die Datenprüfung der Instanz zeigt, was daran nicht stimmt.",
-    "catalogTooManyLinks": "Der Katalog dieser Instanz listet mehr Stapel, Entwürfe oder Ausgaben, als Solid Memo liest (höchstens {limit} von jeder Art). Entferne die Instanz, wenn du nicht weißt, wer sie pflegt.",
-    "catalogFull": "Der Katalog dieser Instanz listet schon so viele Stapel, Entwürfe oder Ausgaben, wie Solid Memo liest (je {limit}), deshalb kann er keine weiteren listen.",
+    "catalogTooManyLinks": "Der Katalog dieser Instanz listet mehr Stapel, Gruppen, Entwürfe oder Ausgaben, als Solid Memo liest (höchstens {limit} von jeder Art). Entferne die Instanz, wenn du nicht weißt, wer sie pflegt.",
+    "catalogFull": "Der Katalog dieser Instanz listet schon so viele Stapel, Gruppen, Entwürfe oder Ausgaben, wie Solid Memo liest (je {limit}), deshalb kann er keine weiteren listen.",
     "draftTooManyDocuments": "Dieser Entwurf oder diese Datei hat zu viele Kapitel, oder die Entwürfe dieser Instanz haben zusammen zu viele Dokumente, als dass Solid Memo sie lesen könnte (höchstens {limit} Dokumente), daher wurde das nicht gemacht. Verwende weniger Kapitel oder lösche im Studio Entwürfe, die du nicht mehr brauchst. Entferne die Instanz nur, wenn die Entwürfe nicht deine sind und du nicht weißt, wer sie pflegt.",
+    "reviewsReadTooManyWays": "Zu viele Stapel im Katalog dieser Instanz lesen das Wiederholungsdokument dieses Stapels auf verschiedene Weise (höchstens {limit}), daher liest Solid Memo es für diesen Stapel nicht. Entferne den Stapel, wenn du nicht weißt, wer die Instanz pflegt.",
     "noMetaToUpdate": "Diese Instanz hat keine Beschreibung, die sich aktualisieren lässt. Lade die Seite neu und versuche es erneut.",
     "webIdEmpty": "Gib deine WebID ein.",
     "webIdInvalidUrl": "Das ist keine gültige URL. Eine WebID sieht z. B. so aus: https://you.example/profile/card#me.",
-    "webIdNotHttps": "Eine WebID muss mit https:// beginnen.",
+    "webIdNotHttps": "Eine WebID muss mit https:// beginnen, oder mit http:// für einen Pod auf diesem Gerät (localhost).",
     "webIdWithCredentials": "Eine WebID darf keinen Benutzernamen und kein Passwort enthalten.",
     "providerNotHttps": "Ein Identitätsanbieter muss eine https://-URL sein.",
     "webIdNoSubject": "Dein WebID-Profil beschreibt dich nicht. Prüfe, ob du deine WebID genau eingegeben hast, mit dem Teil nach #, oder wähle stattdessen deinen Anbieter.",
@@ -1692,6 +1815,7 @@
     "loginProviderRefused": "Die Einstellungen deines Anbieters nennen eine Adresse, die Solid Memo nicht sicher verwenden kann, deshalb hat es die Anmeldung abgebrochen. Wähle einen anderen Anbieter.",
     "restoreTimedOut": "Dein Anbieter hat nicht rechtzeitig geantwortet, deshalb hat Solid Memo die Wiederherstellung deiner Sitzung abgebrochen. Melde dich erneut an oder wähle einen anderen Anbieter.",
     "restoreNotReturned": "Dein Anbieter hat dich nicht zurückgeschickt, deshalb hat Solid Memo die Wiederherstellung deiner Sitzung abgebrochen. Geh zurück zu deinem Anbieter, melde dich erneut an oder wähle einen anderen Anbieter.",
+    "sessionNotRecovered": "Deine Sitzung ist abgelaufen, und dein Anbieter hat dich nicht wieder angemeldet. Melde dich erneut an.",
     "webIdIssuerNotListed": "Dein WebID-Profil nennt den Anbieter nicht, bei dem du dich angemeldet hast, deshalb hat Solid Memo die Sitzung zur Sicherheit beendet. Füge den Anbieter deinem Profil hinzu oder melde dich bei einem an, den es nennt.",
     "webIdTooLong": "Dein Anbieter nennt eine WebID, die länger ist, als Solid Memo annimmt (höchstens {limit} Zeichen), deshalb hat Solid Memo die Sitzung zur Sicherheit beendet. Melde dich bei einem anderen Anbieter an.",
     "webIdUnusable": "Dein Anbieter nennt eine WebID, die Solid Memo nicht prüfen kann, weil sie keine sichere https://-Adresse eines Pods ist, deshalb hat Solid Memo die Sitzung zur Sicherheit beendet. Melde dich bei einem anderen Anbieter an.",
@@ -1699,6 +1823,8 @@
     "privateTypeIndexNotLinked": "Solid Memo konnte sein privates Verzeichnis deiner Daten nicht mit deinem Profil verknüpfen. Prüfe, ob Solid Memo dein Profil bearbeiten darf, und versuche es dann erneut.",
     "publicTypeIndexNotLinked": "Solid Memo konnte sein öffentliches Verzeichnis deiner Daten nicht mit deinem Profil verknüpfen. Prüfe, ob Solid Memo dein Profil bearbeiten darf, und versuche es dann erneut.",
     "typeIndexNoStorage": "Dein Profil nennt keinen eigenen Speicherort, also kann Solid Memo sein Verzeichnis deiner Daten nirgends ablegen. Bitte deinen Pod-Anbieter, den Speicherort deines Pods in dein Profil einzutragen, und versuche es dann erneut.",
+    "typeIndexOutsidePod": "Dieser Typindex liegt nicht in deinem Pod, also trägt Solid Memo deine Instanz dort nicht ein. Gib die Adresse eines Typindex in deinem eigenen Pod ein.",
+    "notATypeIndex": "Solid Memo kann diese Adresse nicht als Typindex verwenden: Sie lässt sich nicht lesen, oder das Dokument gibt nicht an, ein Typindex zu sein. Prüfe die Adresse und versuche es dann erneut.",
     "storageInaccessible": "Solid Memo kann diesen Speicherort nicht öffnen. Prüfe die Adresse und ob du mit dem Konto angemeldet bist, dem er gehört.",
     "notAnInstanceNoMeta": "Diese Adresse ist keine Instanz von Solid Memo. Prüfe, ob du die Adresse des Ordners einer Instanz eingefügt hast (sie endet auf /).",
     "notAnInstanceNoSubject": "Dieser Ordner ist keine Instanz von Solid Memo: Seine Beschreibung lässt sich nicht lesen. Prüfe, ob du die richtige Adresse eingefügt hast.",
@@ -1709,6 +1835,9 @@
     "guestUrlsLeft": "Die Kopie {url} in deinem Pod verweist noch auf den Lernstand als Gast, daher bleibt dein Lernstand unverändert. Versuche es erneut.",
     "guestDeckCopyUrlsLeft": "Die Kopie des Stapels „{deck}“ in deinem Pod verweist noch auf den Lernstand als Gast, daher bleibt dein Lernstand unverändert. Entferne diesen Stapel aus dem Lernstand als Gast und versuche es erneut.",
     "guestDeckUrlsLeft": "Der Stapel „{deck}“ verweist noch auf den Lernstand als Gast, daher wurde er nicht zu deinem Pod hinzugefügt. Lass ihn weg und versuche es erneut.",
+    "guestDeckTooLong": "Der Stapel „{deck}“ enthält eine Adresse oder einen Autorennamen, der für die Adresse deines Pods zu lang ist, daher wurde er nicht zu deinem Pod hinzugefügt. Entferne ihn aus dem Lernstand als Gast und versuche es erneut.",
+    "draftCopyTooLong": "Der Entwurf „{draft}“ enthält eine Adresse, die für die Adresse deines Pods zu lang ist, daher wurde er nicht in deinen Pod kopiert. Lösche diesen Entwurf im Studio des Lernstands als Gast und versuche es erneut.",
+    "draftCopyUnwritable": "Der Entwurf „{draft}“ enthält eine Adresse, die sich nicht so, wie sie ist, in einen Pod schreiben lässt, daher wurde er nicht in deinen Pod kopiert. Lösche diesen Entwurf im Studio des Lernstands als Gast und versuche es erneut.",
     "guestStudyInvalid": {
       "one": "Ein Teil deines Lernstands in diesem Browser hat nicht das Format, das Solid Memo erwartet ({count} Problem), daher wurde nichts davon in deinen Pod übertragen. Dein Lernstand ist weiterhin hier.",
       "other": "Ein Teil deines Lernstands in diesem Browser hat nicht das Format, das Solid Memo erwartet ({count} Probleme), daher wurde nichts davon in deinen Pod übertragen. Dein Lernstand ist weiterhin hier."
@@ -1730,13 +1859,15 @@
     "deckChangedDuringUpgrade": "Der Stapel hat sich während der Aktualisierung geändert, vielleicht in einem anderen Tab oder einer anderen App. Versuche es erneut.",
     "changedElsewhere": "Dies wurde anderswo geändert, vielleicht in einem anderen Tab oder einer anderen App, nachdem Solid Memo es gelesen hatte, daher wurde nichts gespeichert. Lade die Seite neu und versuche es erneut.",
     "deckTreeChanged": "Deine Stapel wurden anderswo neu angeordnet, vielleicht in einem anderen Tab oder einer anderen App, daher wurde diese Änderung nicht vorgenommen. Die Liste zeigt sie jetzt so, wie sie sind.",
-    "writtenByNewerApp": "Eine neuere Version von Solid Memo hat diese Daten aktualisiert, daher überschreibt diese Version sie nicht. Lade die Seite neu, um die neueste Version zu erhalten.",
+    "writtenByNewerApp": "Eine neuere Version von Solid Memo hat diese Daten aktualisiert, daher überschreibt diese Version sie nicht. Verwende stattdessen eine neuere Version von Solid Memo.",
     "idTakenInDeck": "Solid Memo hat dies nicht gespeichert: Es hätte die Karten und falschen Antwortmöglichkeiten dieses Stapels durcheinandergebracht. Es wurde nichts geändert.",
-    "deckTreeTooNew": "Eine neuere Version von Solid Memo hat diese Stapel angeordnet, daher kann diese Version sie nicht neu anordnen. Lade die Seite neu, um die neueste Version zu erhalten.",
+    "deckTreeTooNew": "Eine neuere Version von Solid Memo hat diese Stapel angeordnet, daher kann diese Version sie nicht neu anordnen. Verwende stattdessen eine neuere Version von Solid Memo.",
     "createdElsewhere": "Dies wurde anderswo erstellt, vielleicht in einem anderen Tab oder einer anderen App, gerade als Solid Memo es erstellen wollte, daher wurde nichts gespeichert. Lade die Seite neu und versuche es erneut.",
     "alreadyExists": "An dieser Stelle in deinem Pod liegt bereits etwas. Wähle eine andere Stelle.",
     "cannotCheck": "Solid Memo konnte deinen Pod nicht prüfen. Prüfe deine Verbindung und versuche es erneut.",
     "podNoAnswer": "Der Server hat nicht rechtzeitig geantwortet. Prüfe deine Verbindung und versuche es erneut.",
+    "podBusy": "Der Server ist ausgelastet und hat Solid Memo gebeten, langsamer zu machen, deshalb wurde das nicht ausgeführt. Warte ein paar Minuten und versuche es dann erneut.",
+    "documentCheckTooLong": "Solid Memo hat nach {seconds} Sekunden Arbeit aufgehört, dieses Dokument zu lesen und zu prüfen. Versuche es später erneut oder prüfe es mit einem anderen Werkzeug.",
     "dataNotConforming": "Solid Memo hat dies nicht gespeichert: Es hat nicht das Format, das Solid Memo erwartet. Es wurde nichts geändert. Lade die Seite neu und versuche es erneut.",
     "deckGone": "Den Stapel „{deck}“ gibt es nicht mehr. Vielleicht wurde er in einem anderen Tab oder einer anderen App entfernt.",
     "cardsDocumentGone": "Die Karten von „{deck}“ lassen sich nicht mehr finden. Lade die Seite neu und versuche es erneut.",
@@ -1746,13 +1877,14 @@
     "notADeck": "Das ist kein Stapel von Solid Memo, daher kann er nicht hinzugefügt werden. Wähle einen anderen Stapel.",
     "libraryIdsRepeat": "Dieser Stapel gibt zwei seiner Karten oder falschen Antwortmöglichkeiten dieselbe ID, daher kann Solid Memo ihn nicht lesen. Bitte die Person, die ihn erstellt hat, ihn zu prüfen.",
     "releaseLinksGuestPod": "Diese Ausgabe verlinkt auf den Lernstand als Gast in diesem Browser, was keine Ausgabe darf, daher liest Solid Memo sie nicht. Bitte die Person, die sie erstellt hat, sie zu prüfen.",
-    "libraryDeckTooNew": "Dieser Stapel hat ein neueres Format, als diese Version von Solid Memo lesen kann. Lade die Seite neu, um die neueste Version zu erhalten.",
-    "libraryCardTooNew": "Eine Karte in diesem Stapel hat ein neueres Format, als diese Version von Solid Memo lesen kann. Lade die Seite neu, um die neueste Version zu erhalten.",
+    "libraryDeckTooNew": "Dieser Stapel hat ein neueres Format, als diese Version von Solid Memo lesen kann. Verwende stattdessen eine neuere Version von Solid Memo.",
+    "libraryCardTooNew": "Eine Karte in diesem Stapel hat ein neueres Format, als diese Version von Solid Memo lesen kann. Verwende stattdessen eine neuere Version von Solid Memo.",
     "deckFileUnreadable": "Solid Memo kann diese Datei nicht lesen. Wähle eine Turtle- oder JSON-LD-Datei, die aus Solid Memo exportiert wurde.",
     "notADeckFile": "Diese Datei enthält nicht genau einen Stapel von Solid Memo. Wähle eine Datei, die aus Solid Memo exportiert wurde.",
     "deckFileLinksGuestPod": "Diese Datei verlinkt auf den Lernstand als Gast in diesem Browser, was kein Stapel darf, daher wurde sie nicht importiert. Wähle eine andere Datei.",
-    "deckFileTooNew": "Diese Datei wurde von einer neueren Version von Solid Memo geschrieben, deshalb kann diese Version sie nicht importieren. Lade die Seite neu, um die neueste Version zu erhalten.",
+    "deckFileTooNew": "Diese Datei wurde von einer neueren Version von Solid Memo geschrieben, deshalb kann diese Version sie nicht importieren. Verwende stattdessen eine neuere Version von Solid Memo.",
     "deckFileTooLarge": "Diese Datei ist größer als jeder Stapel, den Solid Memo liest, deshalb wurde sie nicht gelesen. Wähle eine kleinere Datei.",
+    "cardIdTooLong": "Eine Karte oder falsche Antwortmöglichkeit in diesem Stapel hat eine ID, die länger als {limit} Zeichen ist, mehr als Solid Memo in einem Stapel annimmt, den es hinzufügt oder aktualisiert. Deshalb wurde nichts geändert. Frag die Person, die den Stapel erstellt hat.",
     "noGuestPod": "Auf diesem Gerät gibt es keinen Lernstand als Gast.",
     "guestPodStartFailed": "Der Lernstand als Gast auf diesem Gerät konnte nicht geöffnet werden. Lade die Seite neu und versuche es erneut.",
     "guestStorageAborted": "Dieser Browser hat sich geweigert, eine Änderung am Lernstand als Gast zu speichern. Prüfe, ob er genug Platz für Daten hat, und versuche es dann erneut.",
@@ -2035,8 +2167,8 @@
     "whatIsHard": "Was schwerfällt",
     "hardest": "Schwierigste Karten",
     "hardestHint": {
-      "one": "Die Karten, die du in den letzten 12 Monaten in ihren Wiederholungen am häufigsten vergessen hast, in beiden Richtungen. Eine Karte, die {count}-mal oder öfter vergessen wurde, ist eine Problemkarte: Sie kostet immer wieder Wiederholungen. Öffne sie, um sie klarer zu formulieren oder eine Notiz hinzuzufügen.",
-      "other": "Die Karten, die du in den letzten 12 Monaten in ihren Wiederholungen am häufigsten vergessen hast, in beiden Richtungen. Eine Karte, die {count}-mal oder öfter vergessen wurde, ist eine Problemkarte: Sie kostet immer wieder Wiederholungen. Öffne sie, um sie klarer zu formulieren oder eine Notiz hinzuzufügen."
+      "one": "Die Karten, die du in den letzten 12 Monaten in ihren Wiederholungen am häufigsten vergessen hast, in beiden Richtungen. Eine Karte, die {count}-mal oder öfter vergessen wurde, ist eine Problemkarte: Sie kostet immer wieder Wiederholungen. Öffne sie, um sie klarer zu formulieren oder eine Notiz hinzuzufügen. Eine Karte ist keine Problemkarte mehr, sobald du sie seit dem letzten Vergessen {recalls}-mal hintereinander gewusst hast, in jeder Richtung.",
+      "other": "Die Karten, die du in den letzten 12 Monaten in ihren Wiederholungen am häufigsten vergessen hast, in beiden Richtungen. Eine Karte, die {count}-mal oder öfter vergessen wurde, ist eine Problemkarte: Sie kostet immer wieder Wiederholungen. Öffne sie, um sie klarer zu formulieren oder eine Notiz hinzuzufügen. Eine Karte ist keine Problemkarte mehr, sobald du sie seit dem letzten Vergessen {recalls}-mal hintereinander gewusst hast, in jeder Richtung."
     },
     "noHardest": "In den letzten 12 Monaten wurde keine Karte in einer Wiederholung vergessen.",
     "forgottenTimes": {
@@ -2053,10 +2185,18 @@
     },
     "leeches": "Problemkarten in all deinen Stapeln",
     "leechesHint": {
-      "one": "Karten, die in den letzten 12 Monaten {count}-mal oder öfter in ihren Wiederholungen vergessen wurden, in jedem Stapel. Sie kosten immer wieder Wiederholungen: Öffne eine, um sie klarer zu formulieren oder eine Notiz hinzuzufügen.",
-      "other": "Karten, die in den letzten 12 Monaten {count}-mal oder öfter in ihren Wiederholungen vergessen wurden, in jedem Stapel. Sie kosten immer wieder Wiederholungen: Öffne eine, um sie klarer zu formulieren oder eine Notiz hinzuzufügen."
+      "one": "Karten, die in den letzten 12 Monaten {count}-mal oder öfter in ihren Wiederholungen vergessen wurden, in jedem Stapel. Sie kosten immer wieder Wiederholungen: Öffne eine, um sie klarer zu formulieren oder eine Notiz hinzuzufügen. Eine Karte ist keine Problemkarte mehr, sobald du sie seit dem letzten Vergessen {recalls}-mal hintereinander gewusst hast, in jeder Richtung.",
+      "other": "Karten, die in den letzten 12 Monaten {count}-mal oder öfter in ihren Wiederholungen vergessen wurden, in jedem Stapel. Sie kosten immer wieder Wiederholungen: Öffne eine, um sie klarer zu formulieren oder eine Notiz hinzuzufügen. Eine Karte ist keine Problemkarte mehr, sobald du sie seit dem letzten Vergessen {recalls}-mal hintereinander gewusst hast, in jeder Richtung."
     },
     "noLeeches": "Keine Problemkarten: Keine Karte wurde so oft vergessen.",
+    "moreLeeches": {
+      "one": "Und {count} weitere Problemkarte, die hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Problemkarten, die hier nicht aufgeführt sind."
+    },
+    "showMoreLeeches": {
+      "one": "{count} weiteres anzeigen",
+      "other": "{count} weitere anzeigen"
+    },
     "leechIn": "{forgotten}, in {deck}",
     "cramLeeches": "Problemkarten pauken",
     "cramLeechesHint": "Übe sie jetzt, so oft du willst. Nichts wird gespeichert: Die Karten bleiben an denselben Tagen fällig.",
@@ -2196,5 +2336,15 @@
     "reading": "Die Ausgabe wird gelesen und geprüft…",
     "notLibrary": "Das ist nicht in der Bibliothek von Solid Memo: Es ist auf {host} veröffentlicht. Solid Memo hat geprüft, dass es sich lesen lässt, nicht was darin steht. Deine Kopie merkt sich, woher sie stammt, und dort wird nichts geschrieben.",
     "picturesHidden": "Bilder auf den Karten bleiben ausgeblendet, bis du sie anzeigen lässt, denn jedes Bild ist eine Anfrage an den Server, auf dem es liegt."
+  },
+  "courseChapters": {
+    "earlier": {
+      "one": "{count} früheres Kapitel, das hier nicht aufgeführt ist.",
+      "other": "{count} frühere Kapitel, die hier nicht aufgeführt sind."
+    },
+    "more": {
+      "one": "Und {count} weiteres Kapitel, das hier nicht aufgeführt ist.",
+      "other": "Und {count} weitere Kapitel, die hier nicht aufgeführt sind."
+    }
   }
 }

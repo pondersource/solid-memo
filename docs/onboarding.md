@@ -113,7 +113,7 @@ device:
 
 ## Pod providers
 
-[packages/domain/src/podProvider.ts](../packages/domain/src/podProvider.ts)
+[packages/core/domain/src/podProvider.ts](../packages/core/domain/src/podProvider.ts)
 lists the suggested providers (`POD_PROVIDERS`), each a list entry: a
 name, its Solid-OIDC issuer and an optional sign-up link. A build can
 set its own list in `VITE_POD_PROVIDERS`
@@ -142,9 +142,8 @@ invite and no waiting list (checked on 2026-10-24).
 | --- | --- |
 | solidcommunity.net | <https://solidcommunity.net/.account/login/password/register/> |
 | Inrupt PodSpaces | <https://start.inrupt.com/> |
-| solidweb.me | <https://solidweb.me/.account/login/password/register/> |
 
-solidcommunity.net and solidweb.me run the Community Solid Server: its
+solidcommunity.net runs the Community Solid Server: its
 "Create account" page makes the account, and the Pod is then created
 from the account's page. Inrupt PodSpaces is a Developer Preview,
 which Inrupt says isn't for production use or for sensitive or personal data.
@@ -160,20 +159,34 @@ Every URL that steers authentication passes `isSecureUrl` in its use
 case: a chosen provider's issuer, and the discovered OIDC issuer before
 the browser is sent there.
 
-`validateWebId` ([packages/domain/src/webId.ts](../packages/domain/src/webId.ts))
+`validateWebId` ([packages/core/domain/src/webId.ts](../packages/core/domain/src/webId.ts))
 accepts only absolute `https:` URLs without embedded credentials. It
 runs in the form (for the message) and in the `loginWithWebId` use
 case (no caller skips it).
 
+Plain `http:` passes on a loopback host only, at any port, so a learner
+can try Solid Memo with a Pod run on their own device, such as
+Community Solid Server at `http://localhost:3000/`. Requests to these
+hosts never leave the device, and browsers count them as secure:
+
+- `localhost`, and any name under `.localhost`
+- an address in `127.0.0.0/8`, such as `127.0.0.1`
+- `[::1]`
+
+A profile's `http:` issuer counts only for a WebID on a loopback host
+too (`isSecureIssuerOf`), so a profile on the web can't send the
+browser to a server on the learner's device.
+
 ## Pod discovery
 
 `discoverAccount(session)` returns a
-[SolidAccount](../packages/domain/src/account.ts) `{ webId, name?, podUrl?, oidcIssuer? }`:
+[SolidAccount](../packages/core/domain/src/account.ts) `{ webId, name?, podUrl?, oidcIssuer? }`:
 
 - `podUrl`: the first result of `StorageGateway.discoverStorages`, from
-  the profile's `pim:storage` (`http://www.w3.org/ns/pim/space#storage`)
-  links, falling back to the Solid Protocol's storage `Link`-header
-  walk-up. The user never types it, and the app never assumes it from
+  the WebID document's `pim:storage`
+  (`http://www.w3.org/ns/pim/space#storage`) links, falling back to the
+  Solid Protocol's storage `Link`-header walk-up. An extended profile
+  adds a storage only inside one already found. The user never types it, and the app never assumes it from
   the provider or the WebID's origin.
 - `oidcIssuer`: the profile's `solid:oidcIssuer`, informational: a
   failed lookup doesn't fail discovery.

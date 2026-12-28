@@ -1,0 +1,5 @@
+sessionStorage: solid-memo:login-hash
+sessionStorage: solid-memo:login-issuer
+sessionStorage: solid-memo:restore-attempt
+sessionStorage: solid-memo:session-recovered
+sessionStorage: solid-memo:session-recovery

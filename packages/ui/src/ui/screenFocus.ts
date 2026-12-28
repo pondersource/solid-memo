@@ -18,7 +18,10 @@ import type { RouteChange } from "./routerCore";
  * first), so focus waits for it: the returned ref goes on the element
  * holding the screen, and the first h2 to appear in it is focused. A
  * screen without one, once it shows something that is not loading, is focused itself.
- * Any app's routes will do: a new route object is a new screen.
+ * Any app's routes will do: a new route object is a new screen. If the
+ * user takes focus somewhere outside the screen while it loads (opens
+ * the masthead's menu, say), it stays there: the heading would pull it
+ * out from under them.
  * A screen opened at one of its parts (a link to a section, or to a
  * field) marks that part's heading, or the field, `data-arrival`, and
  * that is focused instead.
@@ -26,10 +29,15 @@ import type { RouteChange } from "./routerCore";
 export function useScreenFocus(route: unknown, change: RouteChange) {
   const screenRef = useRef<HTMLDivElement>(null);
   const pending = useRef(false);
+  /** What had focus as the user left the last screen: the control they used, or the page. */
+  const left = useRef<Element | null>(null);
 
   useLayoutEffect(() => {
     if (change === "push") window.scrollTo(0, 0);
-    if (change === "push" || change === "pop") pending.current = true;
+    if (change === "push" || change === "pop") {
+      pending.current = true;
+      left.current = document.activeElement;
+    }
   }, [route]);
 
   // Every render: the screen's element itself may only now have appeared.
@@ -37,6 +45,11 @@ export function useScreenFocus(route: unknown, change: RouteChange) {
     const screen = screenRef.current;
     if (!pending.current || screen === null) return;
     const arrive = () => {
+      const active = document.activeElement;
+      if (active !== document.body && active !== left.current && !screen.contains(active)) {
+        pending.current = false;
+        return true;
+      }
       const target =
         screen.querySelector<HTMLElement>("[data-arrival]") ??
         screen.querySelector<HTMLElement>("h2") ??

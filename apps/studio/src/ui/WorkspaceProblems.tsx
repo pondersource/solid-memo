@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "preact/hooks";
 import type { UseCases } from "@solid-memo/application/useCases";
 import type { Deck } from "@solid-memo/domain/deck";
 import { healthProblemCount, type CardSpot, type DeckHealth } from "@solid-memo/domain/deckHealth";
@@ -18,9 +19,8 @@ import { ErrorMessage } from "@solid-memo/ui/ErrorMessage";
 import { useI18n, type I18n } from "@solid-memo/ui/i18n";
 import { Loading } from "@solid-memo/ui/Loading";
 import { problemText, type MarkdownProblem } from "@solid-memo/ui/MarkdownEditing";
-import { deckHealthQuery } from "./HealthBadge";
 import { placeText } from "./HealthScreen";
-import { listedProblems, ProblemList } from "./ProblemList";
+import { listedProblems, PROBLEM_LIMIT, ProblemList, shownProblems } from "./ProblemList";
 import { publishErrors, useReleaseCheck } from "./releaseCheck";
 import {
   isDraftRoute,
@@ -30,7 +30,7 @@ import {
   type StudioRoute,
 } from "./router";
 import type { WorkspaceProblems } from "./shell/BottomDock";
-import { queryKeys } from "./queryKeys";
+import { queries } from "./queries";
 
 /** A deck's health as the badges and its health screen check it, with what its Markdown check finds. */
 type Health = DeckHealth<MarkdownProblem>;
@@ -50,10 +50,11 @@ type Health = DeckHealth<MarkdownProblem>;
  * pod, as its release screen counts them; undefined while it is made),
  * or that it is published already.
  *
- * A deck's are what its health found (deckHealthQuery), as the badges
+ * A deck's are what its health found (queries.deckHealth), as the badges
  * and its health screen check it: read here only from what they found,
  * and checked only when the dock shows them (DeckProblems), so a deck's
- * screens make no check of their own.
+ * screens make no check of their own. Its routes are those the dock
+ * lists (deckProblemsOf), worked out once for each health found.
  */
 export function useWorkspaceProblems(
   useCases: UseCases,
@@ -64,8 +65,8 @@ export function useWorkspaceProblems(
   draft: ReleaseProblem[] | undefined;
   publish: PublishReadiness | null;
 } {
-  const i18n = useI18n();
-  const queryClient = useQueryClient();
+  // Its text, kept from one drawing to the next (I18nProvider), not the context's object.
+  const { t, cardReader } = useI18n();
   const draftRoute = route !== null && isDraftRoute(route) ? route : null;
   const draft = draftRoute === null ? null : shown.draft;
   const check = useReleaseCheck(
@@ -76,13 +77,14 @@ export function useWorkspaceProblems(
   // A pod's, as publishing checks it: the one above but where the check shows the library's.
   const podCheck = useReleaseCheck(useCases, draft, "pod");
   const deck = shown.deck;
-  const health = useQuery<Health>({
-    queryKey:
-      deck === null
-        ? queryKeys.validation(null)
-        : deckHealthQuery(useCases, queryClient, instanceUrlOfDeck(deck.url), deck).queryKey,
-    queryFn: skipToken,
-  });
+  const health = useQuery(queries.foundDeckHealth(deck));
+  const deckRoutes = useMemo(
+    () =>
+      deck === null || health.data === undefined
+        ? []
+        : deckProblemsOf(deck, health.data, { t, cardReader }).shown.map((one) => one.route),
+    [deck, health.data, t, cardReader],
+  );
 
   if (draft !== null) {
     const found = check.data === undefined ? undefined : listedProblems(checkProblems(check.data));
@@ -92,7 +94,8 @@ export function useWorkspaceProblems(
       problems: {
         count: found?.length,
         blocking,
-        routes: (found ?? []).map((problem) =>
+        // Only those the list shows: a draft can have any number.
+        routes: shownProblems(found ?? []).map((problem) =>
           targetRoute(draft.url, problemTarget(draft, problem)),
         ),
         list: (
@@ -115,10 +118,8 @@ export function useWorkspaceProblems(
     return {
       problems: {
         count: health.data === undefined ? undefined : healthProblemCount(health.data),
-        routes:
-          health.data === undefined
-            ? []
-            : deckProblemsOf(deck, health.data, i18n).map((one) => one.route),
+        // Only those the list shows: a deck's health can find any number.
+        routes: deckRoutes,
         list: <DeckProblems useCases={useCases} deck={deck} />,
       },
       draft: undefined,
@@ -189,13 +190,15 @@ export interface DeckProblem {
  * of its data in one line, at the deck's health; then each side whose
  * language is not stated, each group of cards that say the same (at its
  * first card) and each finding in its Markdown, at its field of the card
- * inspector.
+ * inspector. A deck's health can find any number, so only the first
+ * PROBLEM_LIMIT are worked out (`shown`), and `more` counts the rest, the
+ * Markdown findings the health does not hold too.
  */
 export function deckProblemsOf(
   deck: Deck,
   health: Health,
   { t, cardReader }: Pick<I18n, "t" | "cardReader">,
-): DeckProblem[] {
+): { shown: DeckProblem[]; more: number } {
   const at = (spot: CardSpot) => spotRoute(deck.url, spot);
   // Its cards named as its screens show them: in its card language first.
   const { cardText } = cardReader(deck.cardLanguage);
@@ -206,49 +209,58 @@ export function deckProblemsOf(
     instanceUrl: instanceUrlOfDeck(deck.url),
     deckUrl: deck.url,
   };
-  const data: DeckProblem[] =
-    violationCount === 0
-      ? []
-      : [{ text: t("studio.dock.deckData", { count: violationCount }), route: atHealth }];
-  return [
-    ...data,
-    ...(health.unstated ?? []).map((spot) => ({
-      text: t("studio.dock.unstated", { place: place(spot) }),
-      route: at(spot),
-    })),
-    ...health.duplicates.map((group) => {
-      const spot: CardSpot = { card: group[0]!, place: { tab: "content" } };
-      return { text: t("studio.dock.duplicate", { place: place(spot) }), route: at(spot) };
-    }),
-    ...health.markdown.map((problem) => ({
-      text: `${place(problem)}: ${problemText(problem.finding, t)}`,
-      route: at(problem),
-    })),
-  ];
+  const shown: DeckProblem[] = [];
+  let all = 0;
+  const take = <T,>(list: readonly T[], one: (item: T) => DeckProblem) => {
+    all += list.length;
+    for (const item of list.slice(0, PROBLEM_LIMIT - shown.length)) shown.push(one(item));
+  };
+  take(violationCount === 0 ? [] : [violationCount], (count) => ({
+    text: t("studio.dock.deckData", { count }),
+    route: atHealth,
+  }));
+  take(health.unstated ?? [], (spot) => ({
+    text: t("studio.dock.unstated", { place: place(spot) }),
+    route: at(spot),
+  }));
+  take(health.duplicates, (group) => {
+    const spot: CardSpot = { card: group[0]!, place: { tab: "content" } };
+    return { text: t("studio.dock.duplicate", { place: place(spot) }), route: at(spot) };
+  });
+  take(health.markdown, (problem) => ({
+    text: `${place(problem)}: ${problemText(problem.finding, t)}`,
+    route: at(problem),
+  }));
+  return { shown, more: all + health.markdownMore - shown.length };
 }
 
-/** A deck's problems in the dock: its health, checked if no screen has yet, each a link to where it is fixed. */
+/** A deck's problems in the dock: its health, checked if no screen has yet, each a link to where it is fixed; at most PROBLEM_LIMIT, and how many more there are. */
 function DeckProblems({ useCases, deck }: { useCases: UseCases; deck: Deck }) {
-  const i18n = useI18n();
-  const { t, errorText } = i18n;
+  const { t, cardReader, errorText } = useI18n();
   const health = useQuery(
-    deckHealthQuery(useCases, useQueryClient(), instanceUrlOfDeck(deck.url), deck),
+    queries.deckHealth(useCases, useQueryClient(), instanceUrlOfDeck(deck.url), deck),
   );
-  if (health.data === undefined)
+  const found = useMemo(
+    () => (health.data === undefined ? null : deckProblemsOf(deck, health.data, { t, cardReader })),
+    [deck, health.data, t, cardReader],
+  );
+  if (found === null)
     return health.error ? (
       <ErrorMessage error={errorText(health.error)} />
     ) : (
       <Loading label={t("studio.dock.checking")} />
     );
-  const found = deckProblemsOf(deck, health.data, i18n);
-  if (found.length === 0) return <p class="hint">{t("studio.dock.none")}</p>;
+  if (found.shown.length === 0) return <p class="hint">{t("studio.dock.none")}</p>;
   return (
-    <ul class="studio-health-list" aria-label={t("studio.dock.problems")}>
-      {found.map((one, index) => (
-        <li key={index}>
-          <a href={studioRouteToHash(one.route)}>{one.text}</a>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul class="studio-health-list" aria-label={t("studio.dock.problems")}>
+        {found.shown.map((one, index) => (
+          <li key={index}>
+            <a href={studioRouteToHash(one.route)}>{one.text}</a>
+          </li>
+        ))}
+      </ul>
+      {found.more > 0 && <p class="hint">{t("studio.check.more", { count: found.more })}</p>}
+    </>
   );
 }

@@ -18,7 +18,7 @@ const session = { webId: "https://alice.example/profile/card#me" };
 function FakeStudioWorkspace({ banner }: WorkspaceProps) {
   return (
     <>
-      <header>{banner}</header>
+      <header>{banner()}</header>
       <main>
         <h2>The Studio's screens</h2>
       </main>
@@ -155,7 +155,10 @@ describe("App", () => {
     let arrive!: (module: StudioModule) => void;
     renderApp(useCases, () => new Promise((resolve) => (arrive = resolve)));
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent("Opening the Studio…"),
+      // The other status above every screen is the servers' waits' (PodWaitStatus), empty here.
+      expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain(
+        "Opening the Studio…",
+      ),
     );
     expect(screen.getByRole("link", { name: "Solid Memo Studio" })).toBeInTheDocument();
     expect(screen.getByRole("main")).toHaveAttribute("id");
@@ -178,7 +181,7 @@ describe("App", () => {
         "The Studio could not be opened. Reload the page to try again.",
       ),
     );
-    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Menu" })).toBeInTheDocument();
   });
 
   it("says so when the Studio's messages cannot be fetched", async () => {

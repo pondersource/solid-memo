@@ -7,8 +7,8 @@ remembered it, by the SM-2 method or, when the preferences name it, by
 FSRS-6 ([FSRS-6](#fsrs-6)), and builds each day's study session.
 
 The domain layer implements all of the scheduling, as pure functions
-([sm2.ts](../packages/domain/src/sm2.ts), [fsrs.ts](../packages/domain/src/fsrs.ts),
-[scheduling.ts](../packages/domain/src/scheduling.ts)).
+([sm2.ts](../packages/core/domain/src/sm2.ts), [fsrs.ts](../packages/core/domain/src/fsrs.ts),
+[scheduling.ts](../packages/core/domain/src/scheduling.ts)).
 
 **Reference.** SM-2 is the algorithm of SuperMemo 2, first described in
 Woźniak, P. A. (1990). *Optimization of learning*. Master's thesis,
@@ -22,7 +22,7 @@ follows.
 ## Prompts and directions
 
 A session asks *prompts*: a card seen from one side (`Prompt` in
-[deck.ts](../packages/domain/src/deck.ts)). A deck's direction decides which
+[deck.ts](../packages/core/domain/src/deck.ts)). A deck's direction decides which
 prompts its cards make — front→back, back→front, or both (a
 *bidirectional* deck, two prompts per card). Each prompt is scheduled on
 its own: knowing "Sweden → Stockholm" says nothing about knowing
@@ -107,14 +107,14 @@ Decisions fixed in code (and tests):
   card's state of its own.
 - Every grade below 3 resets the card. The statistics and the Studio
   count a **lapse** only for a *scored review* graded below 3 (`isLapse`
-  in [answerChain.ts](../packages/domain/src/answerChain.ts),
+  in [answerChain.ts](../packages/core/domain/src/answerChain.ts),
   [statistics.md](statistics.md#what-the-figures-count)): not a first
   answer, a repeat the same day or a course answer.
 
 ### Worked examples
 
 Each row is one answer: the state before it, the grade, and the state
-after. [sm2.test.ts](../packages/domain/src/sm2.test.ts) parses the
+after. [sm2.test.ts](../packages/core/domain/src/sm2.test.ts) parses the
 header and the three number columns and checks the code against every
 row. A change to the rules or a row that leaves the two apart fails
 the tests. Keep the header and the three number columns as they are.
@@ -139,7 +139,7 @@ FSRS-6, the Free Spaced Repetition Scheduler, version 6, is a second
 scheduler beside SM-2. It keeps each prompt's *stability* (how long its
 memory lasts) and *difficulty*, and picks the due day on which the
 chance of recall falls to the *desired retention*, 90% by default.
-[fsrs.ts](../packages/domain/src/fsrs.ts) has the formulas, and `gradePrompt` in [grading.ts](../packages/domain/src/grading.ts)
+[fsrs.ts](../packages/core/domain/src/fsrs.ts) has the formulas, and `gradePrompt` in [grading.ts](../packages/core/domain/src/grading.ts)
 applies a grade to both schedulers. The preferences name the scheduler
 that sets the due days (`sm:studyScheduler`, preferences format 5);
 SM-2's state is updated on every review either way. FSRS-6 is
@@ -167,7 +167,7 @@ Solid Memo fixes what FSRS leaves to the app.
 ### FSRS-6 state
 
 A prompt scheduled with FSRS-6 has an `FsrsState`
-([review.ts](../packages/domain/src/review.ts)), a subject of its own
+([review.ts](../packages/core/domain/src/review.ts)), a subject of its own
 in the reviews document beside its SM-2 `ReviewState`:
 
 | Field | Meaning |
@@ -342,7 +342,7 @@ default changes no one's scheduler.
 
 - **A new instance** is made with its preferences stated
   (`NEW_INSTANCE_PREFERENCES`,
-  [preferences.ts](../packages/domain/src/preferences.ts)): FSRS-6 and
+  [preferences.ts](../packages/core/domain/src/preferences.ts)): FSRS-6 and
   the device's theme. A guest's instance and a trial's sandbox are made
   the same way (`createInstance`): a guest starts on FSRS-6, and a trial
   then takes the user's scheduler.
@@ -377,14 +377,14 @@ is lost then.
 
 Both the preferences screen and the invitation switch through
 `switchScheduler`
-([preferences.ts](../packages/application/src/preferences.ts)). The
+([preferences.ts](../packages/core/application/src/preferences.ts)). The
 preferences screen lists FSRS-6 first and marks it Recommended. A plain
 save of the preferences (`savePreferences`) keeps the stored scheduler:
 FSRS-6 is never turned on without its states.
 
 - **To FSRS-6.** The answer log is read whole, once. Each deck's
   reviews document gets an FSRS-6 state for every SM-2 state
-  (`switchedStates`, [schedulerSwitch.ts](../packages/domain/src/schedulerSwitch.ts)),
+  (`switchedStates`, [schedulerSwitch.ts](../packages/core/domain/src/schedulerSwitch.ts)),
   in one write per deck, made again from a fresh read on a 412
   (`writeFsrsStates`).
   - **Replayed** when the log holds the prompt's whole history: its
@@ -409,7 +409,8 @@ FSRS-6 is never turned on without its states.
     with why, and the others go on. The preferences are saved last,
     once every deck is written (until then SM-2 sets the due days, and
     the switch can run again), then each deck's digest schedule is
-    updated. A switch that fails, or is closed early, returns to the
+    updated, three decks at a time, each reading its two documents. A
+    switch that fails, or is closed early, returns to the
     form as last saved, FSRS-6 still chosen.
 - **To SM-2.** Only the preferences are saved: SM-2's states are
   updated on every review, so they're current. The digest's schedules
@@ -427,7 +428,7 @@ FSRS-6 is never turned on without its states.
 Each row is one answer, at a desired retention of 90%; the memory
 before is a new prompt, a stability and difficulty, or an SM-2 ease
 and interval to estimate from.
-[fsrs.test.ts](../packages/domain/src/fsrs.test.ts) parses the header
+[fsrs.test.ts](../packages/core/domain/src/fsrs.test.ts) parses the header
 and the five number columns and checks the code against every row, to
 within 0.0001 (the table rounds to 4 decimals). The interval is before
 fuzz ([Fuzz](#fuzz)). A change to the
@@ -461,7 +462,7 @@ header and the five number columns as they are.
 Sessions grade with one of two button sets, chosen per instance in the
 preferences (`sm:answerScale`, default `sm2`). Under FSRS-6 the minimal
 scale is always used, matching FSRS-6's four ratings
-(`effectiveAnswerScale` in [preferences.ts](../packages/domain/src/preferences.ts)),
+(`effectiveAnswerScale` in [preferences.ts](../packages/core/domain/src/preferences.ts)),
 and the stored scale stays for switching back to SM-2:
 
 | Scale | Buttons | Records |
@@ -472,13 +473,13 @@ and the stored scale stays for switching back to SM-2:
 The minimal scale is a view over SM-2. Again stands for 0–1 and records
 1; Hard stands for 2–3 and records **3**, the lowest passing grade, so
 it isn't a lapse. On the minimal scale only Again repeats in the session
-([answerScale.ts](../packages/domain/src/answerScale.ts)).
+([answerScale.ts](../packages/core/domain/src/answerScale.ts)).
 
 ## Multiple-choice answers in a course
 
 A [course](courses.md) asks a card as a multiple-choice question, its
 back among its distractors. The answer is right or wrong, and
-`gradeOfChoice` in [course.ts](../packages/domain/src/course.ts), the
+`gradeOfChoice` in [course.ts](../packages/core/domain/src/course.ts), the
 only place a choice becomes a grade, maps it to SM-2:
 
 | Choice | Grade | Why |
@@ -489,9 +490,9 @@ only place a choice becomes a grade, maps it to SM-2:
 FSRS-6 rates it Good or Again (`ratingOfChoice`, [FSRS-6](#fsrs-6));
 "grade 3" below is SM-2's. The grade goes through the same transition as
 a study review (`gradePrompt` in
-[grading.ts](../packages/domain/src/grading.ts), which the answer
+[grading.ts](../packages/core/domain/src/grading.ts), which the answer
 store's `grade` in
-[answerStore.ts](../packages/application/src/answerStore.ts) applies, as
+[answerStore.ts](../packages/core/application/src/answerStore.ts) applies, as
 `recordReview` does). Course answers are front→back.
 
 Whether an answer is graded at all depends on the card's state and
@@ -545,7 +546,9 @@ prompts: their review states are kept, but never due and never new.
 
 The budgets count prompts: a bidirectional deck spends two of the day's
 new-card budget on a card introduced both ways. Both budgets clamp at
-zero.
+zero. A deck paused today has neither, and one that resumed from a
+pause catches up on its backlog first
+([Pausing a deck](#pausing-a-deck)).
 
 New instances start at 5 new cards per day, with a note beside the
 field that each brings reviews later. A format-1 preferences document
@@ -555,8 +558,18 @@ without the field means 20 ([migrations](migrations.md)).
 the deck's schedule in the instance's [digest](data-model.md#the-digest)
 while neither of its documents has changed (`studyCountsOf` in
 `domain/studyDigest.ts`, tested against `buildStudyQueue` for every
-direction and cap). A schedule holds its counts by study day: a later
-day starts with nothing reviewed or introduced.
+direction and cap). Otherwise it works the schedule out of the
+documents and counts from that the same way. A schedule goes by the
+deck's review states, not by its cards, so decks that name one cards
+document each take time by their own reviews. Decks that name the same
+two documents, read alike, share one schedule, and each deck's counts
+are looked up in the sums of its due days, worked out once
+([data-model.md](data-model.md#write-discipline)). A card id that two
+cards share counts a prompt for each copy, as the queue does. A state
+whose due day is no real day isn't counted, as the digest can't hold
+it, though the session's queue still shows it. A schedule holds its
+counts by study day: a later day starts with nothing reviewed or
+introduced.
 
 The queue is a snapshot taken at session start: the session owns its
 order (below), and a refetch never reshuffles it.
@@ -579,7 +592,7 @@ then it repeats until it passes. The "Card x of y" counter grows with
 each repeat.
 
 Each answer runs the `recordReview` use case
-([study.ts](../packages/application/src/study.ts)):
+([study.ts](../packages/core/application/src/study.ts)):
 
 - It applies the transition (`gradePrompt`: SM-2's, and FSRS-6's while
   it sets the due days) to the card's state as `reviews/<deckId>.ttl`
@@ -596,7 +609,7 @@ caches.
 Under each grade button, and in its name after the grade, is the interval
 `gradePrompt` gives for that grade, a new prompt's from nothing:
 "1 day", "6 days", "15 days"
-(`previewIntervals` in [grading.ts](../packages/domain/src/grading.ts)).
+(`previewIntervals` in [grading.ts](../packages/core/domain/src/grading.ts)).
 It's SM-2's under SM-2, and under FSRS-6 the FSRS-6 interval at the
 desired retention, fuzzed: the study days to the due day the grade
 sets. It depends on the days since the last review.
@@ -615,10 +628,11 @@ applies the grade to the card's state as that document holds it
 its queue read it. A later grade could skip the read only on a write
 answered with the new ETag.
 
-None of the servers the tests measure does that. Community Solid
-Server 6, 7 and 8 (with ACP too) and Pivot answer a PATCH with 205 and
-no ETag. node-solid-server sends no ETag at all, and Nextcloud none on
-a write. JavaScript Solid Server couldn't be measured. So each later
+Of the servers the tests measure, only node-solid-server does that,
+from 6.1.0: there a later grade is one PATCH. Community Solid Server 6,
+7 and 8 (with ACP too) and Pivot answer a PATCH with 205 and no ETag.
+node-solid-server 5 answers with a weak one, and Nextcloud with none.
+JavaScript Solid Server couldn't be measured. So on those each later
 grade reads the document again, whole. On a 412 (another device's
 grade since), it's read once more and the grade applied to the state
 it holds then, building on that grade.
@@ -657,13 +671,28 @@ from its end screen for the last answer.
 ### Cramming the leeches
 
 A deck's leeches are its cards forgotten `LEECH_LAPSES` (4) times or
-more in their reviews of the last 12 months
-([statistics.md](statistics.md#a-decks-own-figures)). The learner can
+more in their reviews of the last 12 months, and not recalled
+`LEECH_RECALLS` (3) times in a row since
+([statistics.md](statistics.md#what-the-figures-count)). The learner can
 cram them now, as often as they like, due or not. **Cram the
 leeches** opens the cram (`#/cram`, [routing.md](routing.md)), shown
 only when there's a leech. It sits under a deck's hardest cards, on
 its page and its statistics' memory tab. Under the leeches across the
 decks, on the memory tab, it crams every deck's leeches together.
+While there's a leech, the deck list suggests the same cram under
+today's strip on about one day in four (`DAYS_PER_CRAM_SUGGESTION`). The
+day is picked as the message of the day's is (`isPickedDay`), but apart
+from it. The suggestion says how many leeches there are and that
+cramming changes no due date
+([CramSuggestion](../packages/ui/src/ui/CramSuggestion.tsx)). It reads
+the cards' progress only on those days, and **Hide for today** puts it
+away on the device until the next day. Its cram
+(`#/cram?instance=…&from=home`) returns to the deck list. Reaching the
+cram's end (`onComplete`) keeps the day on the device
+(`useMarkCramDone`). For the rest of that day the card says the cram is
+complete, in gold, and offers **Cram again**. Back from the cram, the
+card glows and its check pops with sparkles; later visits that day show
+it still.
 
 The cram ([CramContainer](../packages/ui/src/ui/CramContainer.tsx))
 reads the leeches once, from the cards' progress (`getCardProgress`), in
@@ -679,7 +708,8 @@ starts over with the same cards, shuffled afresh.
 A cram records nothing. It never calls `recordReview`, `undoReview` or
 `refreshStudyDigest`: it writes no review state, logs no answer and
 changes no cached review state or queue. The statistics don't count it,
-and a leech stays one until study brings its 12-month lapses below 4.
+and a leech stays one until study recalls it 3 times in a row in each
+direction that lapsed, or its 12-month lapses fall below 4.
 The grades show no interval, there's no undo, and the screen says
 nothing is recorded. The cards' progress read at the start is the
 statistics' read: it may log answers still queued from earlier study and
@@ -708,7 +738,7 @@ preferences share one request, never cached beyond it.
 
 The statistics page and each deck's page show how far along the cards
 are and what falls due next
-([cardProgress.ts](../packages/domain/src/cardProgress.ts)), from the
+([cardProgress.ts](../packages/core/domain/src/cardProgress.ts)), from the
 cards and review states, read afresh each time (`getCardProgress`, two
 GETs a deck), not from the answer log.
 
@@ -725,7 +755,7 @@ GETs a deck), not from the answer log.
   card twice, as the page says; retired cards, and states of a
   direction the deck isn't studied in, don't count.
 - **The forecast** is the Studio's (`forecastOf`,
-  [scheduleInsight.ts](../packages/domain/src/scheduleInsight.ts)),
+  [scheduleInsight.ts](../packages/core/domain/src/scheduleInsight.ts)),
   worked out per deck from its schedule: the digest's while it matches
   the documents read, else `scheduleOf` afresh, then kept in the
   digest. `mergeForecasts` adds the decks up: the reviews due on each
@@ -754,7 +784,7 @@ sessions hadn't happened. (The session undoes a single answer:
 first review**. A second review the same day keeps that snapshot
 (`snapshotBeforeReview`).
 
-`resetStudyDay` (pure, in [scheduling.ts](../packages/domain/src/scheduling.ts)) then
+`resetStudyDay` (pure, in [scheduling.ts](../packages/core/domain/src/scheduling.ts)) then
 decides, per card reviewed today:
 
 | Card | Reset does |
@@ -769,7 +799,10 @@ reviewed today gets its snapshot back. One introduced today is removed,
 as is one first written today from an estimate. So is one with a
 snapshot whose due day isn't a real date or whose last review is
 outside the years 0 to 9999; the next review
-estimates it again from the restored SM-2 state.
+estimates it again from the restored SM-2 state. Neither reset touches
+a state a newer version of the app wrote: it stays as that version
+wrote it, and the other cards still reset
+([migrations.md](migrations.md#versions)).
 
 ```mermaid
 flowchart LR
@@ -784,17 +817,22 @@ flowchart LR
 ```
 
 Restoring `lastReviewedAt` and `firstReviewedAt` frees today's
-budgets. All changes go out in one save of the reviews document
-(`applyReviewChanges`), never half-applied. The deck's answers of the
-day then leave the
+budgets. First the deck's answers of the day leave the
 [answer log](data-model.md#the-answer-log): answers still on their way
 to the log are added first, then removed with the rest. Those of the
 deck and day that still couldn't be added leave the queue, so no later
-add brings them back. "Today" honors
+add brings them back. Then the state changes go out in one save of the
+reviews document, never half-applied. They're made of the states as
+that save reads them (`editReviewStates`), so a card graded on another
+device meanwhile goes back with the rest of the day, rather than being
+written over with what was read before it. The two
+writes aren't one: in this order, a reset that fails at either leaves
+today's states, and with them the reset, and trying again repeats
+both. Removing the day's answers again changes nothing. "Today" honors
 the instance's `dayBoundaryHour`, like the queue.
 
 In the [Studio](studio.md#card-inspector), setting a card's due day (`rescheduleState`, in
-[reviewStateEdits.ts](../packages/domain/src/reviewStateEdits.ts)),
+[reviewStateEdits.ts](../packages/core/domain/src/reviewStateEdits.ts)),
 SM-2's or FSRS-6's, drops its snapshot, so a reset of the day can't
 bring back the state from before the new due day. Forgetting a card (`resetStates`) removes its states,
 SM-2's and FSRS-6's, so a reset of the day has nothing of it to
@@ -811,3 +849,92 @@ answers like study answers:
 - The day's multiple-choice answers leave the answer log.
 - A chapter completed today stays completed: `sm:completedChapter` is
   on the catalog entry, which a reset doesn't touch.
+
+## Pausing a deck
+
+A learner may set one deck aside for a while: an exam is over, a trip
+ends, a course is too much right now. The pause is one record on the
+deck's catalog entry: when it began, and the study day it ends on when
+one was chosen ([data-model.md](data-model.md#decks-and-cards)). Without
+a day, the deck stays paused until the learner resumes it. On its day it
+resumes by itself, at the start of that study day; resuming by hand
+makes today that day. The record stays once the deck resumes, so the
+day it did is known; pausing again replaces it
+([deckPause.ts](../packages/core/domain/src/deckPause.ts)).
+
+Each deck's menu on the deck list offers **Pause**, or **Resume** for a
+deck paused today. Pause opens a small dialog: until the learner
+resumes it, or until a day after today. It shows what the pause is
+likely to cost: the deck's average chance of recall on that day, or
+after 30 days without one (`getPauseOutlook`), by `recallOn`, the
+FSRS-6 estimate of an SM-2 state where there's no fresh FSRS-6 state.
+
+### What a paused deck does
+
+On a study day before its resume day:
+
+- Its cards stay out of the study queue (`getStudyQueue` gives none),
+  and its due and new counts are none (`getStudyCounts`, which reads
+  neither of its documents). So they stay out of the day's study goal
+  and its celebration ([statistics.md](statistics.md#the-today-strip)).
+- A course's deck pauses the course with it
+  ([courses.md](courses.md#the-learners-state)).
+- It stays in its place on the deck list, on the sunken surface with
+  its name in the muted text color, still at the contrast text needs.
+  It says "Paused", with "until" its day when it has one: not by color
+  alone. It still opens in the Browser and the Studio, and its
+  preferences can still be edited.
+
+### Catching up after a pause
+
+A deck that resumed has a backlog: its prompts due before the day it
+resumed (`backlogDayOf`), which fell due during the pause or before it.
+While any are left, `buildStudyQueue` takes them first, then the
+prompts that fell due since, each on its own day, oldest first. The
+review limit caps them all together, so each day takes at most a day's
+reviews of the backlog, and the cards not yet due keep their due days.
+
+- **Order**: the backlog goes highest chance of recall today first,
+  then higher stability (`recallOn` in
+  [fsrs.ts](../packages/core/domain/src/fsrs.ts): a prompt's fresh FSRS-6
+  state, else the FSRS-6 estimate of its SM-2 state, `memoryFromSm2`,
+  whichever scheduler sets the due days). These are the cards a review
+  can still save. Short-stability cards that are probably forgotten cost
+  about the same to relearn a few days later.
+- **No new cards** come from the deck while more of the backlog is left
+  than a day's review limit takes (`holdsNewPrompts`). A limit of 0
+  takes none of it, and holds nothing back.
+
+`studyCountsOf` counts the same from the digest's due days, so the deck
+list's counts match the session.
+
+The deck list welcomes the deck back above the list while any of its
+backlog is due, for up to 30 days after it resumed (`getComeback`). It
+says about how much of the deck is probably still there (the average
+chance of recall today), how many reviews wait, and over how many days
+at its review limit. Cards learned shortly before the pause may feel
+new again, and it says so. Only a deck that resumed in those 30 days
+is read for it, since the pause's record stays. Those decks are read 3
+at a time, each deck's cards and review states together, like the
+study counts. Anyone who shares the catalog can mark every deck
+resumed, and the pod is still never asked for all their documents at once.
+The backlog ends once none of its
+prompts is due; the pause's record stays until the deck is paused again.
+
+### Never rewriting review state
+
+A pause never rewrites review state. Memory keeps fading while a deck
+rests, so no `due`, `lastReviewedAt`, stability or difficulty moves.
+Moving them forward by the length of the pause would:
+
+- give FSRS-6 too few elapsed days (`nextMemory`): a late success
+  would earn too little stability, and a lapse would count as on time;
+- make `recallNow` and the statistics overstate what the learner
+  remembers;
+- break the fuzz factor and the check that an FSRS-6 state is still
+  fresh, which both go by `lastReviewedAt` (`fuzzFactor`, `isFresh`).
+
+With the real elapsed days, FSRS-6 already handles the first review
+after a pause. A forgotten card falls back to a small stability. A card
+still remembered after the long gap gains more stability than one
+reviewed on time.

@@ -4,6 +4,9 @@
   "globalEnv": [
     "SOLID_CLIENT"
   ],
+  "globalPassThroughEnv": [
+    "TURBO_CONCURRENCY"
+  ],
   "globalDependencies": [
     "scripts/solidClient.ts"
   ],
@@ -30,10 +33,11 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/vitest.shared.ts",
-        "$TURBO_ROOT$/api/**"
+        "$TURBO_ROOT$/semver-public-api-declaration/**"
       ],
       "dependsOn": [
-        "transit"
+        "transit",
+        "@solid-memo/shacl#library:index"
       ],
       "outputLogs": "new-only"
     },
@@ -50,6 +54,18 @@
       ],
       "env": [
         "GITHUB_SHA"
+      ]
+    },
+    "build:storybook": {
+      "dependsOn": [
+        "transit"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [
+        "dist/**"
       ]
     },
     "generate:check": {
@@ -79,7 +95,19 @@
         "$TURBO_ROOT$/vitest.shared.ts"
       ],
       "dependsOn": [
-        "transit"
+        "transit",
+        "@solid-memo/shacl#library:index"
+      ],
+      "outputLogs": "new-only"
+    },
+    "test:growth": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/vitest.shared.ts"
+      ],
+      "dependsOn": [
+        "transit",
+        "@solid-memo/shacl#library:index"
       ],
       "outputLogs": "new-only"
     },
@@ -92,7 +120,8 @@
         "E2E_RESULT_JSON"
       ],
       "dependsOn": [
-        "transit"
+        "transit",
+        "@solid-memo/shacl#library:index"
       ]
     }
   }

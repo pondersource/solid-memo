@@ -69,12 +69,13 @@ same, for learners, authors, technologists and decision makers:
 [solid-memo.com/about](https://solid-memo.com/about/).
 It aims to meet [WCAG 2.2](https://www.w3.org/TR/WCAG22/), the W3C's
 accessibility guidelines, at level AA, with a keyboard and a screen
-reader as well: what is checked, the gaps known and how to report a
-barrier are in [docs/accessibility.md](docs/accessibility.md).
+reader as well. [ACCESSIBILITY.md](ACCESSIBILITY.md) says how to report
+a barrier and what happens next; what is checked and the gaps known are
+in [docs/accessibility.md](docs/accessibility.md).
 
 | Your decks | Studying a card | A course's chapter |
 | --- | --- | --- |
-| ![A guest's deck list on a phone: a banner saying the study is kept in this browser only, with buttons to log in and keep it or to discard it, under the heading Your courses, the course Getting started with Solid Memo to continue, then the decks, each with how many cards are left to review and a Study button.](apps/web/public/screenshots/decks.png) | ![A study session of the deck Famous paintings on a phone: Caspar David Friedrich's Wanderer above the Sea of Fog on the card's front, its title, painter and date revealed below it, and buttons from 0 to 5 to grade the answer.](apps/web/public/screenshots/study.png) | ![A question in the chapter How studying works on a phone, step 2 of 3: four answers to What does an ordinary Solid Memo study session hold?, the right one chosen and marked Right answer, and the card it adds to the deck, with its explanation, above a Next button.](apps/web/public/screenshots/course-chapter.png) |
+| ![A guest's deck list on a phone: a banner saying the study is kept in this browser only, with a button to log in and keep it, a 5-day streak with the cards left to study today, under the heading Your courses, the course Getting started with Solid Memo to continue, then the heading Decks with the buttons Deck library and Add deck above the decks.](apps/web/public/screenshots/decks.png) | ![A study session of the deck Famous paintings on a phone: Caspar David Friedrich's Wanderer above the Sea of Fog on the card's front, its title, painter and date revealed below it, and buttons from 0 to 5 to grade the answer.](apps/web/public/screenshots/study.png) | ![A question in the chapter How studying works on a phone, step 2 of 3: four answers to What does an ordinary Solid Memo study session hold?, the right one chosen and marked Right answer, and the card it adds to the deck, with its explanation, above a Next button.](apps/web/public/screenshots/course-chapter.png) |
 | **The deck library** | **Your progress** | **Study activity** |
 | ![The deck library on a phone, searched for famous: the decks found, each with its number of cards and a Preview button, one marked Already imported, two checked, and an Import 2 decks button.](apps/web/public/screenshots/library.png) | ![The statistics' overview on a phone, of the last 3 months: answers, study days, cards studied, cards known, the current and longest streak, and how many of the last 30 days were study days.](apps/web/public/screenshots/statistics.png) | ![The statistics' activity on a phone: a bar chart of what each of the last 30 days held, remembered, new, lapses and repeats, over a chart of answers by weekday.](apps/web/public/screenshots/activity.png) |
 
@@ -87,7 +88,10 @@ To see what the app does without signing in, open the report of its
 [user journeys](https://journeys.solid-memo.com/): tests that use the
 app in a browser as a person would, step by step, from CI's run on the
 version the site runs (none after a deploy by hand)
-([docs/testing.md](docs/testing.md#user-journeys)).
+([docs/testing.md](docs/testing.md#user-journeys)). Its components,
+each in its states, languages, palettes and themes, are in the
+[Storybook](https://storybook.solid-memo.com/) of that version
+([docs/storybook.md](docs/storybook.md)).
 
 ## Status
 
@@ -139,7 +143,7 @@ settings.
 
 ## Develop
 
-You need Node 24 (see [`.nvmrc`](.nvmrc)) and npm; Chromium for
+You need Node 26.13 or later (see [`.nvmrc`](.nvmrc)) and npm; Chromium for
 `npm run check` and `npm run build`, which draw the docs' diagrams in it
 ([docs/markdown.md](docs/markdown.md#diagrams)): `npm run browsers`
 installs it once (on Linux, a machine that lacks the system libraries
@@ -207,10 +211,10 @@ otherwise.
 The ready-made decks carry their own licenses, stated in each deck
 (`dcterms:license`, [docs/deck-library.md](docs/deck-library.md)) and
 shown in the app. The vendored SHACL shapes keep their own: the DCAT-AP
-shapes are CC BY 4.0 ([license](packages/vocab/vendor/dcat-ap/LICENSE))
+shapes are CC BY 4.0 ([license](packages/lib/vocab/vendor/dcat-ap/LICENSE))
 and the SkoHub SKOS shapes Apache 2.0
-([license](packages/vocab/vendor/skohub/LICENSE)); see
-[packages/vocab/vendor](packages/vocab/vendor/README.md).
+([license](packages/lib/vocab/vendor/skohub/LICENSE)); see
+[packages/lib/vocab/vendor](packages/lib/vocab/vendor/README.md).
 
 The repository follows the [REUSE](https://reuse.software/)
 specification: every file states its copyright and license, in an SPDX

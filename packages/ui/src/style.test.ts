@@ -123,6 +123,7 @@ describe("focus styles", () => {
       "a",
     ],
     ["a button", `<header class="masthead"><button>x</button></header>`, "button"],
+    ["a link", `<header class="masthead"><a class="button" href="#/">x</a></header>`, "a"],
   ])("rings %s in the masthead's text color, which shows on its navy", (_, html, selector) => {
     expect(focused(html, selector).outlineColor).toBe("#f7f6f1");
   });
@@ -276,20 +277,11 @@ describe("reflow", () => {
       "a",
     ],
     [
-      "the instance's name",
-      `<div class="instance-bar-identity"><strong>x</strong></div>`,
-      "strong",
+      "a menu's heading, such as the instance's name in the masthead's",
+      `<div class="actions-menu"><div class="menu-group"><div class="menu-heading">x</div></div></div>`,
+      "div.menu-heading",
     ],
-    [
-      "the instance's address",
-      `<div class="instance-bar-identity"><span class="hint">x</span></div>`,
-      "span",
-    ],
-    [
-      "a storage's address",
-      `<ul class="storage-list"><li><span class="hint">x</span></li></ul>`,
-      "span",
-    ],
+    ["a storage's address", `<ul class="storage-list"><li><button>x</button></li></ul>`, "button"],
     [
       "an instance's address",
       `<ul class="instance-list"><li><span class="hint">x</span></li></ul>`,
@@ -313,11 +305,7 @@ describe("reflow", () => {
       `<div class="deck-group-header"><button class="group-toggle"><span class="group-name">x</span></button></div>`,
       "span",
     ],
-    [
-      "a storage's address",
-      `<ul class="storage-list"><li><span class="hint">x</span></li></ul>`,
-      "span",
-    ],
+    ["a storage's address", `<ul class="storage-list"><li><button>x</button></li></ul>`, "button"],
   ])("breaks %s anywhere, so a long WebID or name fits the width", (_, html, selector) => {
     expect(styled(html, selector).overflowWrap).toBe("anywhere");
   });
@@ -667,6 +655,41 @@ describe("contrast", () => {
     },
   );
 
+  // A deck done for today, a course finished (style.css's .deck-row.completed), on the same gold.
+  it.each(EACH_BLOCK)(
+    "keeps a done deck's tick at the ratio graphics need on the gold in %s",
+    (_, block) => {
+      expectContrast(
+        block,
+        "var(--link)",
+        "color-mix(in srgb, var(--accent-yellow) 18%, var(--surface))",
+        3,
+      );
+    },
+  );
+
+  it.each(EACH_BLOCK)(
+    "keeps text and a done deck's tick at their ratios over a completed row's stars in %s",
+    (_, block) => {
+      const gold = colorOf(
+        "color-mix(in srgb, var(--accent-yellow) 18%, var(--surface))",
+        block.roles,
+      );
+      const under = over(colorOf("var(--sparkle)", block.roles), gold);
+      const { text, edge } = contrastTargets(block.palette);
+      // A completed row's words, its deck's name too, are the text's own color, not muted (style.css).
+      for (const role of ["--text"])
+        expect({
+          role,
+          enough: contrast(colorOf(`var(${role})`, block.roles), under) >= text,
+        }).toEqual({ role, enough: true });
+      // Its tick is the link's green, brighter in dark themes than the primary (style.css).
+      expect(contrast(colorOf("var(--link)", block.roles), under)).toBeGreaterThanOrEqual(
+        Math.min(edge, 3),
+      );
+    },
+  );
+
   it.each(EACH_BLOCK)(
     "keeps muted text readable over the background's blue disc and the course card's yellow glow in %s",
     (_, block) => {
@@ -842,6 +865,14 @@ describe("charts", () => {
     expect(drawn(html, "background")).toBe(role);
   });
 
+  it("sets the calendar's days a pixel apart, the empty ones without an edge", () => {
+    document.body.innerHTML = `<div class="calendar-grid"><span class="calendar-day level-0"></span></div>`;
+    expect(lastMatching(document.querySelector(".calendar-grid")!, "gap")).toBe("1px");
+    const day = document.querySelector(".calendar-day")!;
+    expect(lastMatching(day, "background")).toBe("var(--surface-sunken)");
+    expect(lastMatching(day, "box-shadow")).toBeUndefined();
+  });
+
   it("strokes the young cards' line in a step of the green", () => {
     document.body.innerHTML = `<svg class="line-chart"><path class="line-young"></path></svg>`;
     expect(lastMatching(document.querySelector(".line-young")!, "stroke")).toBe("var(--series-1)");
@@ -945,6 +976,27 @@ describe("target size", () => {
     expect(
       parseFloat(getComputedStyle(document.querySelector("button")!).minHeight),
     ).toBeGreaterThanOrEqual(44);
+  });
+
+  // A button lifted or tilted under the pointer leaves a pointer on its
+  // edge, which ends the hover and puts it back under the pointer, over
+  // and over: a flicker for the learner, and a click that never lands.
+  it("moves no button out from under the pointer on its edge", () => {
+    document.body.innerHTML = `
+      <button>b</button><a class="button" href="#/">a</a>
+      <header class="masthead"><button>m</button><a class="button" href="#/">l</a></header>`;
+    const lifts = [...document.querySelectorAll("button, a.button")].flatMap((element) =>
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .filter(
+          (rule): rule is CSSStyleRule =>
+            rule instanceof CSSStyleRule && rule.selectorText.includes(":hover"),
+        )
+        .filter((rule) => element.matches(rule.selectorText.replaceAll(":hover", "")))
+        .map((rule) => rule.style.getPropertyValue("transform"))
+        .filter((transform) => /translate|rotate/.test(transform)),
+    );
+    expect(lifts).toEqual([]);
   });
 });
 
@@ -1330,6 +1382,62 @@ describe("the day's study done", () => {
     expect(burst.position).toBe("absolute");
     expect(burst.pointerEvents).toBe("none");
     expect(getComputedStyle(document.querySelector(".today-burst>span")!).opacity).toBe("0");
+  });
+});
+
+describe("completed deck rows", () => {
+  it("turns a completed row gold, as a day done turns today's strip", () => {
+    // The test DOM keeps no color-mix() as a value, so the stylesheet is read as written.
+    expect(read("style.css")).toContain(
+      ".deck-list > li.deck-row.completed:not(.drop-combine) {\n  isolation: isolate;\n  background-color: color-mix(in srgb, var(--accent-yellow) 18%, var(--surface));",
+    );
+  });
+
+  it("lays the decoration under the row's text, within its bounds, out of the pointer's way, its stars landing with a bounce once seen", () => {
+    document.body.innerHTML = `<ul class="deck-list"><li class="deck-row completed">
+      <span class="row-flair seen" aria-hidden="true"><span class="row-star big"></span></span></li></ul>`;
+    const flair = getComputedStyle(document.querySelector(".row-flair")!);
+    expect(flair.position).toBe("absolute");
+    expect(flair.zIndex).toBe("-1");
+    expect(flair.pointerEvents).toBe("none");
+    // Nothing of it reaches past the row, onto its neighbors.
+    expect(flair.overflow).toBe("hidden");
+    expect(getComputedStyle(document.querySelector(".row-star")!).visibility).not.toBe("hidden");
+    const [stars] = rules(".row-flair.seen .row-star");
+    expect(stars!.style.getPropertyValue("animation")).toMatch(/^row-star-land .* backwards$/);
+  });
+
+  it("hides the stars until the row is seen", () => {
+    document.body.innerHTML = `<span class="row-flair"><span class="row-star small"></span></span>`;
+    expect(getComputedStyle(document.querySelector(".row-star")!).visibility).toBe("hidden");
+  });
+
+  it("places a small star at its own height and sizes it to the room the large star leaves, so on a narrow row the stars shrink rather than overlap", () => {
+    // The test DOM keeps no min() of a sum as a value, so the stylesheet is read as written.
+    expect(read("style.css")).toContain(
+      ".row-star.small {\n  inset-inline-start: calc(var(--x) * (100% - var(--reserve)));\n  top: var(--y);\n  width: min(var(--size), (100% - var(--reserve)) * var(--fit));",
+    );
+  });
+
+  it("leaves out every other small star on a narrow row, letting the rest grow to twice the share, so they stay a size that shows", () => {
+    // The test DOM applies no container query, so the stylesheet is read as written.
+    expect(read("style.css")).toContain(
+      "@container row-flair (max-width: 32rem) {\n  .row-star.small:nth-child(2n + 3) {\n    display: none;\n  }\n\n  .row-star.small {\n    width: min(var(--size), (100% - var(--reserve)) * var(--fit) * 2);",
+    );
+  });
+
+  it("sweeps the glimmer once across the row, resting off it", () => {
+    const [glimmer] = rules(".row-flair.seen::after");
+    expect(glimmer!.style.getPropertyValue("animation")).toMatch(/^row-flair-glimmer 1s /);
+    const [rest] = rules(".row-flair::after");
+    expect(rest!.style.getPropertyValue("transform")).toBe("translateX(-130%) skewX(-18deg)");
+  });
+
+  it("gives a completed row's words the text's own color and its tick the link's green", () => {
+    const [words] = rules(".deck-list > li.deck-row.completed .hint");
+    expect(words!.style.getPropertyValue("color")).toBe("var(--text)");
+    const [tick] = rules(".deck-list > li.deck-row.completed .study-done");
+    expect(tick!.style.getPropertyValue("color")).toBe("var(--link)");
   });
 });
 

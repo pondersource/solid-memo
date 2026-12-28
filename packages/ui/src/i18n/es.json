@@ -32,6 +32,11 @@
     "translationUnstated": "Traducción sin idioma elegido",
     "remove": "Quitar el texto en {language}",
     "removeUnstated": "Quitar esta traducción",
+    "moreTranslations": {
+      "one": "Y {count} idioma más, que no aparece aquí y se conserva tal cual.",
+      "many": "Y {count} de idiomas más, que no aparecen aquí y se conservan tal cual.",
+      "other": "Y {count} idiomas más, que no aparecen aquí y se conservan tal cual."
+    },
     "field": {
       "deckName": "el nombre del mazo",
       "description": "la descripción",
@@ -103,7 +108,12 @@
     "advisory": "Más información en el {link}.",
     "advisoryLink": "aviso de seguridad {id} (en inglés)",
     "opensInNewTab": "(se abre en una pestaña nueva)",
-    "reportMistake": "Informar de un error"
+    "reportMistake": "Informar de un error",
+    "moreDecks": {
+      "one": "Y {count} mazo más, que no aparece aquí.",
+      "many": "Y {count} de mazos más, que no aparecen aquí.",
+      "other": "Y {count} mazos más, que no aparecen aquí."
+    }
   },
   "footer": {
     "createdBy": "Creado por {author}",
@@ -309,6 +319,21 @@
       "one": "Elegida {count} vez",
       "many": "Elegida {count} de veces",
       "other": "Elegida {count} veces"
+    },
+    "earlier": {
+      "one": "{count} opción incorrecta anterior, que no aparece aquí.",
+      "many": "{count} de opciones incorrectas anteriores, que no aparecen aquí.",
+      "other": "{count} opciones incorrectas anteriores, que no aparecen aquí."
+    },
+    "more": {
+      "one": "Y {count} opción incorrecta más, que no aparece aquí.",
+      "many": "Y {count} de opciones incorrectas más, que no aparecen aquí.",
+      "other": "Y {count} opciones incorrectas más, que no aparecen aquí."
+    },
+    "moreIssues": {
+      "one": "Y {count} punto más que conviene revisar, que no aparece aquí.",
+      "many": "Y {count} de puntos más que conviene revisar, que no aparecen aquí.",
+      "other": "Y {count} puntos más que conviene revisar, que no aparecen aquí."
     }
   },
   "cardCreator": {
@@ -340,6 +365,7 @@
     "continue": "Continuar",
     "finished": "Has terminado este curso. Sus tarjetas están en tu mazo, para estudiarlas como cualquier otra. Encuentra qué aprender a continuación en la biblioteca de mazos.",
     "backToDecks": "Volver a los mazos",
+    "paused": "Este curso está en pausa junto con su mazo. Reanuda el mazo en tu lista de mazos para seguir donde lo dejaste.",
     "chapterCompleted": "¡Buen trabajo! Has completado {chapter}.",
     "courseCompleted": "¡Felicidades! Ese era el último capítulo: has completado el curso entero.",
     "continueOrStop": "Sigue con el siguiente capítulo cuando quieras, o déjalo aquí por ahora: tu progreso se conserva. Mientras tanto, puedes añadir mazos desde la biblioteca de mazos y estudiarlos también.",
@@ -425,6 +451,11 @@
     "characterReference": "{source} se muestra como el carácter que nombra. Escribe \\{source} para mostrarlo tal como se escribió.",
     "notOneParagraph": "El reverso de esta tarjeta es una de las opciones de una pregunta: déjalo en un solo párrafo, como las demás.",
     "dashHeading": "Una línea con --- justo debajo se muestra como encabezado. Para una línea horizontal, deja una línea en blanco antes de ---; para un encabezado, empieza la línea con ##.",
+    "more": {
+      "one": "Y {count} problema más, que no se muestra aquí.",
+      "many": "Y {count} problemas más, que no se muestran aquí.",
+      "other": "Y {count} problemas más, que no se muestran aquí."
+    },
     "noText": "Esto no muestra ningún texto como Markdown."
   },
   "multipleChoice": {
@@ -437,18 +468,46 @@
   "dataCheckNotice": {
     "region": "Comprobación de datos",
     "heading": "Algunos datos de {name} no están en el formato que espera Solid Memo.",
-    "blockInstance": "Solid Memo no usará esta instancia hasta que se repare.",
+    "blockInstance": "Solid Memo no usará esta instancia hasta que se corrijan esos datos.",
     "restKeepsWorking": "Lo demás sigue funcionando.",
     "setAside": {
-      "one": "Se aparta {names} hasta que se repare; lo demás sigue funcionando.",
-      "many": "Se apartan {names} hasta que se reparen; lo demás sigue funcionando.",
-      "other": "Se apartan {names} hasta que se reparen; lo demás sigue funcionando."
+      "one": "Se aparta {names} hasta que se corrijan sus datos; lo demás sigue funcionando.",
+      "many": "Se apartan {names} hasta que se corrijan sus datos; lo demás sigue funcionando.",
+      "other": "Se apartan {names} hasta que se corrijan sus datos; lo demás sigue funcionando."
+    },
+    "setAsideMore": {
+      "one": "y {count} más",
+      "many": "y {count} más",
+      "other": "y {count} más"
     },
     "keepsWorking": "Solid Memo sigue trabajando con ellos.",
-    "arrangementSetAside": "La lista de mazos no se puede reordenar hasta que se repare su orden.",
+    "arrangementSetAside": "La lista de mazos no se puede reordenar hasta que se corrija su orden.",
     "policyHint": "Lo que pasa con los datos no válidos se configura en {preferences}.",
     "preferences": "Preferencias",
-    "repair": "Reparar"
+    "leftAsItIs": "Solid Memo deja estos datos tal como están: hay que corregirlos fuera de la aplicación, con otra herramienta."
+  },
+  "dataCheckLists": {
+    "problems": "Los problemas, documento por documento",
+    "moreDocuments": {
+      "one": "Y {count} documento más, que no aparece aquí.",
+      "many": "Y {count} de documentos más, que no aparecen aquí.",
+      "other": "Y {count} documentos más, que no aparecen aquí."
+    },
+    "moreEntries": {
+      "one": "Y {count} sujeto o documento más, que no aparece aquí.",
+      "many": "Y {count} de sujetos o documentos más, que no aparecen aquí.",
+      "other": "Y {count} sujetos o documentos más, que no aparecen aquí."
+    },
+    "moreResults": {
+      "one": "Y {count} resultado más, que no aparece aquí.",
+      "many": "Y {count} de resultados más, que no aparecen aquí.",
+      "other": "Y {count} resultados más, que no aparecen aquí."
+    },
+    "showMore": {
+      "one": "Mostrar {count} más",
+      "many": "Mostrar {count} de más",
+      "other": "Mostrar {count} más"
+    }
   },
   "unclaimedDecks": {
     "region": "Mazos por confirmar",
@@ -525,19 +584,20 @@
     "startCourseNamed": "Empezar el curso {course}",
     "courseProgress": "Capítulos completados",
     "loading": "Cargando mazos…",
-    "setAside": "Apartado: sus datos necesitan reparación",
+    "setAside": "Apartado: sus datos necesitan corrección",
     "heading": "Mazos",
     "deckCount": {
       "one": "{count} mazo",
       "many": "{count} de mazos",
       "other": "{count} mazos"
     },
-    "empty": "Aún no hay mazos. Crea tu primer mazo abajo o importa uno de la biblioteca de mazos.",
+    "empty": "Aún no hay mazos. Añade uno de la biblioteca de mazos de arriba o crea el tuyo.",
     "createButton": "Crear mazo",
     "libraryLink": "Biblioteca de mazos",
+    "addDeck": "Añadir mazo",
     "emptyGroup": "Este grupo aún está vacío.",
-    "readOnly": "Una versión más reciente de Solid Memo ordenó estos mazos, así que aquí no se pueden reordenar. Vuelve a cargar la página para obtener la última versión.",
-    "arrangementSetAside": "El orden de estos mazos tiene datos no válidos, así que no se pueden reordenar hasta que se repare.",
+    "readOnly": "Una versión más reciente de Solid Memo ordenó estos mazos, así que aquí no se pueden reordenar. Usa en su lugar una versión más reciente de Solid Memo.",
+    "arrangementSetAside": "El orden de estos mazos tiene datos no válidos, así que no se pueden reordenar hasta que se corrija.",
     "newGroupName": "Grupo nuevo",
     "groupName": "Nombre del grupo",
     "saveName": "Guardar nombre",
@@ -574,7 +634,43 @@
     "continueCourse": "Continuar el curso",
     "fromHost": "de {host}",
     "newerRelease": "Nueva versión",
-    "fromLink": "Añadir desde un enlace"
+    "fromLink": "Añadir desde un enlace",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "paused": "En pausa",
+    "pausedUntil": "En pausa hasta el {day}",
+    "courseCompleted": "Curso completado"
+  },
+  "dialog": {
+    "close": "Cerrar"
+  },
+  "pauseDeck": {
+    "heading": "Pausar {deck}",
+    "intro": "Sus tarjetas quedan fuera de tu estudio diario y de tus recuentos hasta que se reanude. Tu progreso se conserva y nada de sus tarjetas cambia.",
+    "until": "Pausarlo",
+    "untilResumed": "Hasta que lo reanude",
+    "resumeOn": "Hasta un día:",
+    "day": "Día para reanudar",
+    "dayInvalid": "Elige un día posterior a hoy.",
+    "outlookOn": "Si lo reanudas el {day}, probablemente aún recordarás alrededor del {percent} de este mazo.",
+    "outlookAfter": "Después de {days} días, probablemente aún recordarás alrededor del {percent} de este mazo.",
+    "nothingStudied": "Todavía no se ha estudiado nada de este mazo, así que no hay nada que olvidar.",
+    "pause": "Pausar"
+  },
+  "comeback": {
+    "label": "Bienvenida de vuelta",
+    "left": "Te damos la bienvenida de vuelta a {deck}. Probablemente aún conservas alrededor del {percent}.",
+    "waiting": {
+      "one": "{count} repaso está esperando.",
+      "many": "{count} de repasos están esperando.",
+      "other": "{count} repasos están esperando."
+    },
+    "days": {
+      "one": "Con su límite diario, es el trabajo de un día.",
+      "many": "Con su límite diario, se reparten en {count} de días.",
+      "other": "Con su límite diario, se reparten en {count} días."
+    },
+    "feelNew": "Las tarjetas aprendidas justo antes de la pausa pueden parecer nuevas otra vez: es normal."
   },
   "studyPace": {
     "startSmall": "Cada tarjeta nueva vuelve para repasarse en los días siguientes, así que una cifra alta ahora acumula repasos después. Mejor empieza con poco y mantén el ritmo: siempre puedes subirla."
@@ -677,6 +773,41 @@
     "close": "Cerrar",
     "highlight": {}
   },
+  "dailyMessage": {
+    "label": "Mensaje del día",
+    "dismiss": "Ocultar por hoy",
+    "link": {
+      "donate": "En qué se usan las donaciones (en inglés)",
+      "discussions": "Debates",
+      "repository": "Código fuente"
+    },
+    "message": {
+      "donate": "Si Solid Memo te resulta valioso, puedes hacer una donación a quien lo mantiene.",
+      "discussions": "¿Tienes una idea para Solid Memo? Compártela en los debates de la comunidad.",
+      "star": "¿Te gusta Solid Memo? Una estrella en su código fuente ayuda a que otros lo encuentren.",
+      "noServers": "¿Sabías que Solid Memo no tiene servidores propios? Lo que estudias se queda en tu Pod, o en este navegador mientras eres invitado.",
+      "undo": "¿Pulsaste el botón equivocado al estudiar? La tecla U deshace tu última respuesta.",
+      "pause": "¿Sabías que Pausar, en el menú de un mazo, lo deja a un lado durante un viaje o un examen sin perder tu progreso?",
+      "reportMistake": "¿Sabías que Informar de un error, bajo una tarjeta de la biblioteca, abre un informe con el mazo y la tarjeta ya indicados?",
+      "courses": "¿Sabías que la biblioteca de mazos también tiene cursos?",
+      "statistics": "¿Sabías que Estadísticas muestra cómo va tu estudio, mazo por mazo?"
+    }
+  },
+  "cramSuggestion": {
+    "label": "Sanguijuelas para repasar",
+    "dismiss": "Ocultar por hoy",
+    "text": {
+      "one": "Tienes {count} sanguijuela: una tarjeta que olvidas una y otra vez.",
+      "many": "Tienes {count} de sanguijuelas: tarjetas que olvidas una y otra vez.",
+      "other": "Tienes {count} sanguijuelas: tarjetas que olvidas una y otra vez."
+    },
+    "hint": "Practica ahora, tantas veces como quieras. El repaso intensivo no cambia cuándo te tocan tus tarjetas.",
+    "link": "Repaso intensivo de las sanguijuelas",
+    "doneLabel": "Sanguijuelas repasadas",
+    "done": "¡Repaso intensivo completado!",
+    "doneText": "Has repasado todas las sanguijuelas. ¡Bien hecho! Tus tarjetas siguen tocando el mismo día.",
+    "again": "Repasar otra vez"
+  },
   "deckPreferences": {
     "loading": "Cargando preferencias…",
     "heading": "Preferencias: {deck}",
@@ -757,6 +888,13 @@
       "stopped": "Las imágenes de {host} vuelven a estar ocultas."
     }
   },
+  "authorNames": {
+    "more": {
+      "one": "y {count} más",
+      "many": "y {count} más",
+      "other": "y {count} más"
+    }
+  },
   "deckProvenance": {
     "by": "De {authors}",
     "updated": "Actualizado el {date}"
@@ -767,13 +905,14 @@
     "studyLabel": "Estudiar {deck}",
     "studyButton": "Estudiar"
   },
-  "instanceBar": {
+  "masthead": {
+    "label": "Instancia",
     "statistics": "Estadísticas",
+    "studio": "Studio",
+    "menu": "Menú",
     "preferences": "Preferencias",
-    "switch": "Cambiar de instancia",
-    "inBrowser": "Se guarda en este navegador",
     "openInPod": "Abrir en tu Pod",
-    "label": "Instancia"
+    "switch": "Cambiar de instancia"
   },
   "instanceCreator": {
     "heading": "Nueva instancia de Solid Memo",
@@ -805,7 +944,9 @@
     "deleted": "Se eliminó la instancia «{name}».",
     "removed": "Se quitó la instancia «{name}» de tu lista.",
     "outsidePod": "Fuera de tu Pod, así que Solid Memo no puede eliminarla.",
-    "listFull": "Solid Memo muestra como máximo {limit} instancias, así que puede que no estén aquí todas las tuyas."
+    "listFull": "Solid Memo muestra como máximo {limit} instancias, así que puede que no estén aquí todas las tuyas.",
+    "inBrowser": "Se guarda en este navegador",
+    "openInPod": "Abrir en tu Pod"
   },
   "keptFolder": {
     "text": "Solid Memo eliminó sus propios datos y conservó {link}: otra aplicación guardó archivos allí.",
@@ -995,6 +1136,11 @@
       "many": "{count} de fuentes",
       "other": "{count} fuentes"
     },
+    "sourcesMore": {
+      "one": "Y {count} fuente más, que no aparece aquí.",
+      "many": "Y {count} de fuentes más, que no aparecen aquí.",
+      "other": "Y {count} fuentes más, que no aparecen aquí."
+    },
     "import": "Importar este mazo",
     "importing": "Importando…",
     "preview": "Vista previa",
@@ -1119,6 +1265,16 @@
     },
     "removedCards": "Tarjetas que la actualización elimina",
     "retiredCards": "Tarjetas que la actualización retira",
+    "moreCards": {
+      "one": "Y {count} tarjeta más, que no aparece aquí.",
+      "many": "Y {count} de tarjetas más, que no aparecen aquí.",
+      "other": "Y {count} tarjetas más, que no aparecen aquí."
+    },
+    "moreNotes": {
+      "one": "Y las notas de {count} versión más, que no aparecen aquí.",
+      "many": "Y las notas de {count} de versiones más, que no aparecen aquí.",
+      "other": "Y las notas de {count} versiones más, que no aparecen aquí."
+    },
     "releaseNote": "Versión {version}: {notes}",
     "update": "Actualizar a la versión {version}",
     "updating": "Actualizando…"
@@ -1126,40 +1282,20 @@
   "migrationNotice": {
     "region": "Actualización de formato",
     "heading": "Tus datos necesitan una actualización de formato.",
-    "stored": {
-      "one": "Se guarda en un formato anterior: {outdated}.",
-      "many": "Se guardan en un formato anterior: {outdated}.",
-      "other": "Se guardan en un formato anterior: {outdated}."
-    },
-    "writes": "Solid Memo ahora escribe {formats}.",
-    "howItWorks": "La actualización pone al día cada documento por separado, donde está, uno tras otro, cada uno en una sola escritura que tu Pod aplica entera o no aplica en absoluto. Todos los documentos se pueden leer en todo momento, estén actualizados o no; uno que no se pueda actualizar ahora se deja como está, y puedes intentarlo de nuevo. Todas las direcciones siguen siendo las mismas; los nombres de los mazos, el texto de las tarjetas, los sentidos de estudio, tu historial de repasos y tus ajustes se quedan como están.",
+    "body": "Solid Memo ahora guarda parte de tus datos en un formato más reciente. Tus tarjetas, tu historial de repasos y tus ajustes se quedan como están, y nada cambia hasta que inicies la actualización.",
+    "whatsNew": "Qué añaden los nuevos formatos",
     "newDescriptions": "Un mazo sin descripción recibe una breve que puedes cambiar.",
     "listAnd": "{rest} y {last}",
-    "instanceRecord": "el registro de la instancia",
-    "instanceCatalogue": "el catálogo de la instancia",
-    "yourPreferences": "tus preferencias",
-    "deckEntries": {
-      "one": "{count} entrada de mazo",
-      "many": "{count} de entradas de mazo",
-      "other": "{count} entradas de mazo"
-    },
     "reviewStates": {
       "one": "{count} estado de repaso",
       "many": "{count} de estados de repaso",
       "other": "{count} estados de repaso"
     },
-    "inDecks": {
-      "one": "un mazo",
-      "many": "{count} de mazos",
-      "other": "{count} mazos"
-    },
-    "countIn": "{what} en {decks}",
-    "instanceFormat": "el formato de instancia {version}",
-    "catalogueFormat": "un catálogo de los mazos de cada instancia, que otras aplicaciones leen como un catálogo DCAT",
-    "preferencesFormat": "el formato de preferencias {version}, que guarda {added}",
-    "deckFormat": "el formato de mazo {version}, que {added}",
-    "cardFormat": "el formato de tarjeta {version}, que {added}",
-    "reviewFormat": "el formato de estado de repaso {version}, que {added}",
+    "catalogueFormat": "Solid Memo ahora mantiene un catálogo de los mazos de cada instancia, que otras aplicaciones leen como un catálogo DCAT.",
+    "preferencesFormat": "El formato de preferencias ahora guarda {added}.",
+    "deckFormat": "El formato de mazo ahora {added}.",
+    "cardFormat": "El formato de tarjeta ahora {added}.",
+    "reviewFormat": "El formato de estado de repaso ahora {added}.",
     "deckAdded": {
       "direction": "indica en qué sentido se estudia un mazo",
       "dcat": "describe los mazos con los estándares DCAT y SKOS",
@@ -1531,31 +1667,19 @@
     "private": "Índice de tipos privado",
     "privateCreated": "Índice de tipos privado (se creará)",
     "public": "Índice de tipos público",
-    "publicCreated": "Índice de tipos público (se creará)"
-  },
-  "repair": {
-    "removeConfirm": "¿Eliminar <{url}> de tu Pod? No se puede deshacer.",
-    "canRepair": "Solid Memo puede reparar estos:",
-    "repairing": "Reparando…",
-    "repairButton": {
-      "one": "Reparar {count} problema",
-      "many": "Reparar {count} de problemas",
-      "other": "Reparar {count} problemas"
-    },
-    "needDecision": "Estos necesitan que decidas: corrígelos en el documento o elimínalos.",
-    "problem": "{subject} en {document}: {messages}",
-    "removeButton": "Eliminar",
-    "fullReport": "El informe completo",
-    "action": {
-      "describeDeck": "Dar al mazo la descripción predeterminada",
-      "directDeck": "Estudiar el mazo de anverso a reverso",
-      "dropSnapshot": "Descartar la instantánea para deshacer que el repaso dejó a medio escribir",
-      "recomputeDue": "Volver a calcular el día del próximo repaso",
-      "nameAgent": "Dar a la persona u organización el nombre de su dirección",
-      "dropDanglingMembers": "Quitar los enlaces a mazos y grupos que ya no existen",
-      "dropUnreadableDate": "Quitar las fechas que Solid Memo no puede leer",
-      "removeSubject": "Eliminarlo"
-    }
+    "publicCreated": "Índice de tipos público (se creará)",
+    "both": "Índice de tipos privado y público",
+    "recommended": "Recomendado",
+    "holdsInstances": "Ya contiene instancias de Solid Memo.",
+    "linkedAsBoth": "Tu perfil lo enlaza a la vez como tu índice de tipos privado y como el público, así que no está claro quién puede leerlo.",
+    "typedPublic": "Indica que es un índice de tipos público.",
+    "typedPrivate": "Indica que es un índice de tipos privado.",
+    "hiddenPublic": "Solo tú puedes leerlo, así que otras aplicaciones no encontrarán lo que se registre en él.",
+    "exposedPrivate": "Cualquiera puede leerlo, así que todo lo registrado en él está a la vista de cualquiera.",
+    "another": "Otro índice de tipos de tu Pod",
+    "anotherUrl": "Dirección del índice de tipos",
+    "anotherHint": "Debe estar en tu Pod e indicar que es un índice de tipos. Solid Memo lo enlaza desde tu perfil si aún no lo está.",
+    "publicMeans": "Público: cualquiera puede ver que esta instancia existe, su nombre y dónde está. Quién puede abrirla lo siguen decidiendo sus ajustes de acceso."
   },
   "retiredCards": {
     "showToggle": "Mostrar tarjetas retiradas",
@@ -1690,7 +1814,7 @@
       "DeckPlace": "La entrada del mazo no está en el catálogo de su instancia, o indica un documento en una dirección que ningún documento de un mazo puede tener, como el control de acceso de otro recurso o uno de los documentos propios de la instancia. Solid Memo no lo usa.",
       "DateTimeRange": "Solid Memo no puede leer esta fecha: está demasiado lejos en el futuro o en el pasado, o es más larga que una fecha y hora, así que se lee como si no hubiera fecha.",
       "FormatVersionRange": "Ningún formato de Solid Memo tiene esta versión: es menor que 1, así que Solid Memo no puede leer el sujeto.",
-      "ResultLimit": "Este sujeto tiene en una comprobación más resultados de los que Solid Memo enumera: muestra los 1000 más graves. Repáralos y la comprobación encontrará el resto."
+      "ResultLimit": "Este sujeto tiene en una comprobación más resultados de los que Solid Memo enumera: muestra los 1000 más graves. Corrígelos y la comprobación encontrará el resto."
     }
   },
   "webIdDocument": {
@@ -1713,14 +1837,24 @@
     "developerModeOff": "El modo de desarrollador está desactivado. Actívalo en {preferences} para comprobar esta instancia con las formas de Solid Memo.",
     "preferencesLink": "Preferencias",
     "checkingData": "Comprobando los datos de esta instancia…",
-    "deckSetAside": "Este mazo está apartado: sus datos no se ajustan a su forma. Repáralo arriba para volver a usarlo.",
+    "deckSetAside": "Este mazo está apartado: sus datos no se ajustan a su forma. Hay que corregirlos fuera de Solid Memo para volver a usarlo.",
     "checkFailed": "No se pudieron comprobar los datos de esta instancia: {error}",
     "checkFailedHeld": "Hasta que se pueda hacer la comprobación, Solid Memo retiene lo que retendría mientras comprueba. Para usar los datos sin comprobar, elige «Solo avisar» en {preferences}.",
     "developerTools": "Herramientas de desarrollador",
     "validateInstance": "Validar esta instancia",
     "loadingCourse": "Cargando el curso…",
     "tryChooseInstance": "¿En qué instancia quieres abrir {deck}?",
+    "tryReleaseChooseInstance": "¿En qué instancia quieres abrir el mazo publicado en {host}?",
     "triedUnknown": "El mazo al que lleva el enlace no está en la biblioteca. Esto es lo que tiene la biblioteca."
+  },
+  "podWait": {
+    "asked": "El servidor {host} pidió a Solid Memo que fuera más despacio. Se volverá a intentar en {seconds} s.",
+    "unanswered": "El servidor {host} no responde por ahora. Se volverá a intentar en {seconds} s.",
+    "others": {
+      "one": "{count} servidor más pidió a Solid Memo que fuera más despacio o no responde por ahora.",
+      "many": "{count} de servidores más pidieron a Solid Memo que fuera más despacio o no responden por ahora.",
+      "other": "{count} servidores más pidieron a Solid Memo que fuera más despacio o no responden por ahora."
+    }
   },
   "errors": {
     "cardFrontImageNotWebUrl": "La imagen del anverso debe ser una URL http(s).",
@@ -1737,6 +1871,8 @@
     "distractorIdRepeated": "Dos opciones incorrectas de una tarjeta tienen el mismo id, así que una reemplazaría a la otra. No se ha guardado nada. Elimina una de ellas de la tarjeta o, en un archivo de mazo, dale a cada una su propio id.",
     "dailyLimitInvalid": "Un límite diario es un número entero, 0 o mayor.",
     "dueDayInvalid": "«{day}» no es un día. Elige el día en que toca repasar la tarjeta.",
+    "deckPaused": "El mazo «{deck}» está en pausa. Reanúdalo en tu lista de mazos para seguir.",
+    "resumeDayInvalid": "«{day}» no es un día posterior a hoy. Elige un día más adelante para reanudar.",
     "cardTransferSameDeck": "Las tarjetas ya están en este mazo. Elige otro mazo.",
     "licenseUnknown": "Elige una de las licencias que se ofrecen.",
     "authorEmpty": "Cada persona autora necesita un nombre.",
@@ -1745,17 +1881,19 @@
     "paletteNameEmpty": "Una paleta necesita un nombre.",
     "paletteUnreadable": "El texto es demasiado tenue para leerse sobre el fondo (menos de 3:1). Elige colores más distintos entre sí.",
     "paletteContrastLow": "Algunos colores tienen menos contraste del que necesitan. Elige otros o úsalos de todos modos.",
+    "paletteLimit": "Esta instancia ya tiene tantas paletas como lee Solid Memo ({limit}), así que no puede tener otra. Edita una de ellas en su lugar.",
     "catalogNeedsDescription": "El catálogo necesita una descripción.",
     "noCatalogToUpdate": "Esta instancia aún no tiene catálogo. Actualiza primero la instancia en Solid Memo.",
     "preferencesMisfit": "Tus preferencias guardadas no se ajustan a la forma que lee Solid Memo, así que no se han cambiado. Para guardar estas en su lugar, marca «Sustituir las preferencias guardadas» y vuelve a guardar.",
     "catalogMisfit": "El catálogo de esta instancia no se ajusta a la forma que lee Solid Memo, así que Solid Memo lo deja como está. La comprobación de datos de la instancia indica qué le pasa.",
-    "catalogTooManyLinks": "El catálogo de esta instancia enumera más mazos, borradores o publicaciones de los que Solid Memo lee (como mucho {limit} de cada tipo). Quita la instancia a menos que sepas quién la mantiene.",
-    "catalogFull": "El catálogo de esta instancia ya enumera tantos mazos, borradores o publicaciones como lee Solid Memo ({limit} de cada tipo), así que no puede enumerar otro.",
+    "catalogTooManyLinks": "El catálogo de esta instancia enumera más mazos, grupos, borradores o publicaciones de los que Solid Memo lee (como mucho {limit} de cada tipo). Quita la instancia a menos que sepas quién la mantiene.",
+    "catalogFull": "El catálogo de esta instancia ya enumera tantos mazos, grupos, borradores o publicaciones como lee Solid Memo ({limit} de cada tipo), así que no puede enumerar otro.",
     "draftTooManyDocuments": "Este borrador o archivo tiene demasiados capítulos, o los borradores de esta instancia tienen demasiados documentos en conjunto, para que Solid Memo los lea (como mucho {limit} documentos), así que no se ha hecho. Usa menos capítulos o elimina en el Studio los borradores que ya no necesites. Quita la instancia solo si los borradores no son tuyos y no sabes quién la mantiene.",
+    "reviewsReadTooManyWays": "Demasiados mazos del catálogo de esta instancia leen el documento de repasos de este mazo de formas distintas (como mucho {limit}), así que Solid Memo no lo lee para este mazo. Quita el mazo a menos que sepas quién mantiene la instancia.",
     "noMetaToUpdate": "Esta instancia no tiene ninguna descripción que actualizar. Vuelve a cargar la página e inténtalo de nuevo.",
     "webIdEmpty": "Escribe tu WebID.",
     "webIdInvalidUrl": "Esa URL no es válida. Un WebID tiene este aspecto: https://you.example/profile/card#me.",
-    "webIdNotHttps": "Un WebID debe empezar por https://.",
+    "webIdNotHttps": "Un WebID debe empezar por https://, o por http:// si el Pod está en este dispositivo (localhost).",
     "webIdWithCredentials": "Un WebID no debe contener un nombre de usuario ni una contraseña.",
     "providerNotHttps": "Un proveedor de identidad debe ser una URL https://.",
     "webIdNoSubject": "Tu perfil WebID no te describe. Comprueba que has escrito tu WebID exactamente, con la parte después de #, o elige tu proveedor.",
@@ -1767,6 +1905,7 @@
     "loginProviderRefused": "Los ajustes de tu proveedor indican una dirección que Solid Memo no puede usar de forma segura, así que detuvo el inicio de sesión. Elige otro proveedor.",
     "restoreTimedOut": "Tu proveedor no respondió a tiempo, así que Solid Memo dejó de restaurar tu sesión. Vuelve a iniciar sesión o elige otro proveedor.",
     "restoreNotReturned": "Tu proveedor no te devolvió aquí, así que Solid Memo dejó de restaurar tu sesión. Vuelve a tu proveedor, inicia sesión de nuevo o elige otro proveedor.",
+    "sessionNotRecovered": "Tu sesión caducó y tu proveedor no la restableció. Vuelve a iniciar sesión.",
     "webIdIssuerNotListed": "Tu perfil WebID no indica el proveedor en el que iniciaste sesión, así que Solid Memo cerró la sesión por seguridad. Añade el proveedor a tu perfil o inicia sesión en uno que indique.",
     "webIdTooLong": "Tu proveedor indica un WebID más largo de lo que Solid Memo acepta ({limit} caracteres como máximo), así que Solid Memo cerró la sesión por seguridad. Inicia sesión en otro proveedor.",
     "webIdUnusable": "Tu proveedor indica un WebID que Solid Memo no puede comprobar, porque no es una dirección https:// segura de un Pod, así que Solid Memo cerró la sesión por seguridad. Inicia sesión en otro proveedor.",
@@ -1774,6 +1913,8 @@
     "privateTypeIndexNotLinked": "Solid Memo no pudo enlazar desde tu perfil su lista privada de tus datos. Comprueba que Solid Memo puede editar tu perfil e inténtalo de nuevo.",
     "publicTypeIndexNotLinked": "Solid Memo no pudo enlazar desde tu perfil su lista pública de tus datos. Comprueba que Solid Memo puede editar tu perfil e inténtalo de nuevo.",
     "typeIndexNoStorage": "Tu perfil no indica ningún almacenamiento tuyo, así que Solid Memo no tiene dónde guardar su lista de tus datos. Pide a tu proveedor de Pods que añada el almacenamiento de tu Pod a tu perfil e inténtalo de nuevo.",
+    "typeIndexOutsidePod": "Ese índice de tipos no está en tu Pod, así que Solid Memo no registrará tu instancia allí. Introduce la dirección de un índice de tipos de tu propio Pod.",
+    "notATypeIndex": "Solid Memo no puede usar esa dirección como índice de tipos: no se puede leer, o no indica que sea un índice de tipos. Comprueba la dirección e inténtalo de nuevo.",
     "storageInaccessible": "Solid Memo no puede abrir ese almacenamiento. Comprueba la dirección y que has iniciado sesión con la cuenta a la que pertenece.",
     "notAnInstanceNoMeta": "Esa dirección no es una instancia de Solid Memo. Comprueba que has pegado la dirección de la carpeta de una instancia, terminada en /.",
     "notAnInstanceNoSubject": "Esa carpeta no es una instancia de Solid Memo: no se puede leer su descripción. Comprueba que has pegado la dirección correcta.",
@@ -1785,6 +1926,9 @@
     "guestUrlsLeft": "La copia {url} de tu Pod todavía apunta a los datos de estudio en modo invitado, así que tus datos de estudio se quedan como estaban. Inténtalo de nuevo.",
     "guestDeckCopyUrlsLeft": "La copia del mazo «{deck}» de tu Pod todavía apunta a los datos de estudio en modo invitado, así que tus datos de estudio se quedan como estaban. Quita ese mazo de los datos de estudio en modo invitado e inténtalo de nuevo.",
     "guestDeckUrlsLeft": "El mazo «{deck}» todavía apunta a los datos de estudio en modo invitado, así que no se añadió a tu Pod. Déjalo fuera e inténtalo de nuevo.",
+    "guestDeckTooLong": "El mazo «{deck}» contiene una dirección o un nombre de autor demasiado largo para la dirección de tu Pod, así que no se añadió a tu Pod. Quítalo de los datos de estudio en modo invitado e inténtalo de nuevo.",
+    "draftCopyTooLong": "El borrador «{draft}» contiene una dirección demasiado larga para la dirección de tu Pod, así que no se copió a tu Pod. Borra ese borrador en el Studio del modo invitado e inténtalo de nuevo.",
+    "draftCopyUnwritable": "El borrador «{draft}» contiene una dirección que no se puede escribir tal cual en un Pod, así que no se copió a tu Pod. Borra ese borrador en el Studio del modo invitado e inténtalo de nuevo.",
     "guestStudyInvalid": {
       "one": "Parte de tus datos de estudio en este navegador no está en el formato que espera Solid Memo ({count} problema), así que no se añadió nada a tu Pod. Siguen aquí.",
       "many": "Parte de tus datos de estudio en este navegador no está en el formato que espera Solid Memo ({count} de problemas), así que no se añadió nada a tu Pod. Siguen aquí.",
@@ -1807,13 +1951,15 @@
     "deckChangedDuringUpgrade": "El mazo cambió mientras se actualizaba, quizá en otra pestaña o aplicación. Inténtalo de nuevo.",
     "changedElsewhere": "Esto se cambió en otro lugar, quizá en otra pestaña o aplicación, después de que Solid Memo lo leyera, así que no se guardó nada. Vuelve a cargar la página e inténtalo de nuevo.",
     "deckTreeChanged": "Tus mazos se reordenaron en otro lugar, quizá en otra pestaña o aplicación, así que este cambio no se hizo. La lista ya los muestra como están.",
-    "writtenByNewerApp": "Una versión más reciente de Solid Memo ha actualizado estos datos, así que esta versión no los sobrescribe. Vuelve a cargar la página para obtener la última versión.",
+    "writtenByNewerApp": "Una versión más reciente de Solid Memo ha actualizado estos datos, así que esta versión no los sobrescribe. Usa en su lugar una versión más reciente de Solid Memo.",
     "idTakenInDeck": "Solid Memo no guardó esto: habría mezclado las tarjetas y las opciones incorrectas de este mazo. No se cambió nada.",
-    "deckTreeTooNew": "Una versión más reciente de Solid Memo ordenó estos mazos, así que esta no puede reordenarlos. Vuelve a cargar la página para obtener la última versión.",
+    "deckTreeTooNew": "Una versión más reciente de Solid Memo ordenó estos mazos, así que esta no puede reordenarlos. Usa en su lugar una versión más reciente de Solid Memo.",
     "createdElsewhere": "Esto se creó en otro lugar, quizá en otra pestaña o aplicación, justo cuando Solid Memo iba a crearlo, así que no se guardó nada. Vuelve a cargar la página e inténtalo de nuevo.",
     "alreadyExists": "Ya hay algo guardado en ese lugar de tu Pod. Elige otro lugar.",
     "cannotCheck": "Solid Memo no pudo comprobar tu Pod. Comprueba tu conexión e inténtalo de nuevo.",
     "podNoAnswer": "El servidor no respondió a tiempo. Comprueba tu conexión e inténtalo de nuevo.",
+    "podBusy": "El servidor está ocupado y pidió a Solid Memo que fuera más despacio, así que esto no se hizo. Espera unos minutos y vuelve a intentarlo.",
+    "documentCheckTooLong": "Solid Memo dejó de leer y comprobar este documento tras {seconds} segundos de trabajo. Inténtalo de nuevo más tarde o compruébalo con otra herramienta.",
     "dataNotConforming": "Solid Memo no guardó esto: no está en el formato que espera Solid Memo. No se cambió nada. Vuelve a cargar la página e inténtalo de nuevo.",
     "deckGone": "El mazo «{deck}» ya no existe. Quizá se eliminó en otra pestaña o aplicación.",
     "cardsDocumentGone": "Ya no se encuentran las tarjetas de «{deck}». Vuelve a cargar la página e inténtalo de nuevo.",
@@ -1823,13 +1969,14 @@
     "notADeck": "Eso no es un mazo de Solid Memo, así que no se puede añadir. Elige otro mazo.",
     "libraryIdsRepeat": "Este mazo da el mismo id a dos de sus tarjetas u opciones incorrectas, así que Solid Memo no puede leerlo. Pide a quien lo creó que lo revise.",
     "releaseLinksGuestPod": "Esta publicación enlaza con los datos de estudio en modo invitado de este navegador, algo que ninguna publicación puede hacer, así que Solid Memo no la lee. Pide a quien la creó que la revise.",
-    "libraryDeckTooNew": "Este mazo está en un formato más reciente del que puede leer esta versión de Solid Memo. Vuelve a cargar la página para obtener la última versión.",
-    "libraryCardTooNew": "Una tarjeta de este mazo está en un formato más reciente del que puede leer esta versión de Solid Memo. Vuelve a cargar la página para obtener la última versión.",
+    "libraryDeckTooNew": "Este mazo está en un formato más reciente del que puede leer esta versión de Solid Memo. Usa en su lugar una versión más reciente de Solid Memo.",
+    "libraryCardTooNew": "Una tarjeta de este mazo está en un formato más reciente del que puede leer esta versión de Solid Memo. Usa en su lugar una versión más reciente de Solid Memo.",
     "deckFileUnreadable": "Solid Memo no puede leer ese archivo. Elige un archivo Turtle o JSON-LD exportado desde Solid Memo.",
     "notADeckFile": "Ese archivo no contiene un único mazo de Solid Memo. Elige un archivo exportado desde Solid Memo.",
     "deckFileLinksGuestPod": "Ese archivo enlaza con los datos de estudio en modo invitado de este navegador, algo que ningún mazo puede hacer, así que no se importó. Elige otro archivo.",
-    "deckFileTooNew": "Ese archivo lo escribió una versión más reciente de Solid Memo, así que esta no puede importarlo. Vuelve a cargar la página para obtener la última versión.",
+    "deckFileTooNew": "Ese archivo lo escribió una versión más reciente de Solid Memo, así que esta no puede importarlo. Usa en su lugar una versión más reciente de Solid Memo.",
     "deckFileTooLarge": "Ese archivo es más grande que cualquier mazo que Solid Memo lee, así que no se ha leído. Elige un archivo más pequeño.",
+    "cardIdTooLong": "Una tarjeta o una opción incorrecta de este mazo tiene un id de más de {limit} caracteres, más de lo que Solid Memo acepta en un mazo que añade o actualiza, así que no se cambió nada. Pregunta a quien creó el mazo.",
     "noGuestPod": "No hay datos de estudio en modo invitado en este dispositivo.",
     "guestPodStartFailed": "No se pudieron abrir los datos de estudio en modo invitado de este dispositivo. Vuelve a cargar la página e inténtalo de nuevo.",
     "guestStorageAborted": "Este navegador se negó a guardar un cambio en los datos de estudio en modo invitado. Comprueba que tiene espacio para guardar datos e inténtalo de nuevo.",
@@ -2142,9 +2289,9 @@
     "whatIsHard": "Lo que cuesta",
     "hardest": "Tarjetas más difíciles",
     "hardestHint": {
-      "one": "Las tarjetas que más veces olvidaste en sus repasos en los últimos 12 meses, en cualquier sentido. Una tarjeta olvidada {count} vez o más es una sanguijuela: sigue costando repasos, así que ábrela para hacerla más clara o añadirle una nota.",
-      "many": "Las tarjetas que más veces olvidaste en sus repasos en los últimos 12 meses, en cualquier sentido. Una tarjeta olvidada {count} de veces o más es una sanguijuela: sigue costando repasos, así que ábrela para hacerla más clara o añadirle una nota.",
-      "other": "Las tarjetas que más veces olvidaste en sus repasos en los últimos 12 meses, en cualquier sentido. Una tarjeta olvidada {count} veces o más es una sanguijuela: sigue costando repasos, así que ábrela para hacerla más clara o añadirle una nota."
+      "one": "Las tarjetas que más veces olvidaste en sus repasos en los últimos 12 meses, en cualquier sentido. Una tarjeta olvidada {count} vez o más es una sanguijuela: sigue costando repasos, así que ábrela para hacerla más clara o añadirle una nota. Una tarjeta deja de ser una sanguijuela cuando la recuerdas {recalls} veces seguidas desde la última vez que la olvidaste, en cada sentido.",
+      "many": "Las tarjetas que más veces olvidaste en sus repasos en los últimos 12 meses, en cualquier sentido. Una tarjeta olvidada {count} de veces o más es una sanguijuela: sigue costando repasos, así que ábrela para hacerla más clara o añadirle una nota. Una tarjeta deja de ser una sanguijuela cuando la recuerdas {recalls} veces seguidas desde la última vez que la olvidaste, en cada sentido.",
+      "other": "Las tarjetas que más veces olvidaste en sus repasos en los últimos 12 meses, en cualquier sentido. Una tarjeta olvidada {count} veces o más es una sanguijuela: sigue costando repasos, así que ábrela para hacerla más clara o añadirle una nota. Una tarjeta deja de ser una sanguijuela cuando la recuerdas {recalls} veces seguidas desde la última vez que la olvidaste, en cada sentido."
     },
     "noHardest": "Ninguna tarjeta se olvidó en un repaso en los últimos 12 meses.",
     "forgottenTimes": {
@@ -2163,11 +2310,21 @@
     },
     "leeches": "Sanguijuelas en todos tus mazos",
     "leechesHint": {
-      "one": "Tarjetas olvidadas {count} vez o más en sus repasos en los últimos 12 meses, en cualquier mazo. Siguen costando repasos: abre una para hacerla más clara o añadirle una nota.",
-      "many": "Tarjetas olvidadas {count} de veces o más en sus repasos en los últimos 12 meses, en cualquier mazo. Siguen costando repasos: abre una para hacerla más clara o añadirle una nota.",
-      "other": "Tarjetas olvidadas {count} veces o más en sus repasos en los últimos 12 meses, en cualquier mazo. Siguen costando repasos: abre una para hacerla más clara o añadirle una nota."
+      "one": "Tarjetas olvidadas {count} vez o más en sus repasos en los últimos 12 meses, en cualquier mazo. Siguen costando repasos: abre una para hacerla más clara o añadirle una nota. Una tarjeta deja de ser una sanguijuela cuando la recuerdas {recalls} veces seguidas desde la última vez que la olvidaste, en cada sentido.",
+      "many": "Tarjetas olvidadas {count} de veces o más en sus repasos en los últimos 12 meses, en cualquier mazo. Siguen costando repasos: abre una para hacerla más clara o añadirle una nota. Una tarjeta deja de ser una sanguijuela cuando la recuerdas {recalls} veces seguidas desde la última vez que la olvidaste, en cada sentido.",
+      "other": "Tarjetas olvidadas {count} veces o más en sus repasos en los últimos 12 meses, en cualquier mazo. Siguen costando repasos: abre una para hacerla más clara o añadirle una nota. Una tarjeta deja de ser una sanguijuela cuando la recuerdas {recalls} veces seguidas desde la última vez que la olvidaste, en cada sentido."
     },
     "noLeeches": "Ninguna sanguijuela: ninguna tarjeta se olvidó tantas veces.",
+    "moreLeeches": {
+      "one": "Y {count} sanguijuela más, que no aparece aquí.",
+      "many": "Y {count} de sanguijuelas más, que no aparecen aquí.",
+      "other": "Y {count} sanguijuelas más, que no aparecen aquí."
+    },
+    "showMoreLeeches": {
+      "one": "Mostrar {count} más",
+      "many": "Mostrar {count} de más",
+      "other": "Mostrar {count} más"
+    },
     "leechIn": "{forgotten}, en {deck}",
     "cramLeeches": "Repaso intensivo de las sanguijuelas",
     "cramLeechesHint": "Practícalas ahora, tantas veces como quieras. No se registra nada: siguen tocando el día que les tocaba.",
@@ -2314,5 +2471,17 @@
     "reading": "Leyendo y comprobando la publicación…",
     "notLibrary": "Esto no está en la biblioteca de Solid Memo: está publicado en {host}. Solid Memo ha comprobado que puede leerlo, no lo que dice. Tu copia recuerda de dónde viene, y no se escribe nada allí.",
     "picturesHidden": "Las imágenes de sus tarjetas siguen ocultas hasta que decidas mostrarlas, porque cada imagen es una petición al servidor donde está."
+  },
+  "courseChapters": {
+    "earlier": {
+      "one": "{count} capítulo anterior, que no aparece aquí.",
+      "many": "{count} de capítulos anteriores, que no aparecen aquí.",
+      "other": "{count} capítulos anteriores, que no aparecen aquí."
+    },
+    "more": {
+      "one": "Y {count} capítulo más, que no aparece aquí.",
+      "many": "Y {count} de capítulos más, que no aparecen aquí.",
+      "other": "Y {count} capítulos más, que no aparecen aquí."
+    }
   }
 }

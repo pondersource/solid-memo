@@ -182,7 +182,9 @@
         "course": "Curso",
         "invalid": "Datos no válidos",
         "unreadable": "Ilegible",
-        "from": "De {host}"
+        "from": "De {host}",
+        "paused": "En pausa",
+        "pausedUntil": "En pausa hasta el {day}"
       },
       "healthOf": "en {deck}"
     },
@@ -263,7 +265,7 @@
         "other": "Se eliminaron {count} mazos."
       },
       "export": "Exportar",
-      "moveSetAside": "La organización de estos mazos tiene datos no válidos, así que no se pueden mover mazos a grupos hasta que se repare.",
+      "moveSetAside": "La organización de estos mazos tiene datos no válidos, así que no se pueden mover mazos a grupos hasta que se corrija.",
       "groups": {
         "edit": "Editar",
         "editCards": "Editar las tarjetas seleccionadas",
@@ -397,8 +399,7 @@
         "chapter": "Eliminar el capítulo",
         "step": "Eliminar el paso",
         "card": "Eliminar la tarjeta"
-      },
-      "removeData": "Eliminarlo de tu Pod"
+      }
     },
     "schedule": {
       "loading": "Cargando la programación…",
@@ -482,6 +483,11 @@
       "noAnswers": "Aún no hay respuestas en el registro.",
       "leechHint": "Una sanguijuela es una tarjeta olvidada {count} veces o más. Sigue costando repasos: reescríbela, divídela o retírala.",
       "noLeeches": "Ninguna sanguijuela.",
+      "moreLeeches": {
+        "one": "Y {count} sanguijuela más, que no aparece aquí.",
+        "many": "Y {count} de sanguijuelas más, que no aparecen aquí.",
+        "other": "Y {count} sanguijuelas más, que no aparecen aquí."
+      },
       "leechLapses": {
         "one": "olvidada {count} vez",
         "many": "olvidada {count} de veces",
@@ -559,6 +565,21 @@
         "distractorNote": "Nota de una opción incorrecta"
       },
       "removed": "(eliminado)",
+      "moreCards": {
+        "one": "Cambia {count} tarjeta más.",
+        "many": "Cambian {count} de tarjetas más.",
+        "other": "Cambian {count} tarjetas más."
+      },
+      "moreChanges": {
+        "one": "{count} cambio más en esta tarjeta.",
+        "many": "{count} de cambios más en esta tarjeta.",
+        "other": "{count} cambios más en esta tarjeta."
+      },
+      "moreSkipped": {
+        "one": "{count} tarjeta más se queda tal como está.",
+        "many": "{count} de tarjetas más se quedan tal como están.",
+        "other": "{count} tarjetas más se quedan tal como están."
+      },
       "confirmReplace": {
         "one": "Reemplazar en {count} tarjeta",
         "many": "Reemplazar en {count} de tarjetas",
@@ -741,13 +762,11 @@
       "allWell": "Este mazo no tiene ningún problema.",
       "dataHeading": "Comprobación de datos",
       "dataHint": "La entrada del mazo en el catálogo y sus documentos, comprobados con las formas de Solid Memo.",
-      "held": "No se puede cambiar nada de este mazo hasta que se reparen los datos, así que los problemas de abajo solo se nombran, sin enlace a sus formularios. Repara aquí lo que se pueda reparar y elimina lo que ninguna reparación cubra.",
+      "held": "No se puede cambiar nada de este mazo hasta que se corrijan sus datos, así que los problemas de abajo solo se nombran, sin enlace a sus formularios.",
       "instanceDataHint": "Los documentos de la instancia, comprobados con las formas de Solid Memo. Los documentos que no han cambiado desde la última vez que pasaron la comprobación no se vuelven a comprobar.",
       "deckEntry": "La entrada del mazo",
       "deckDistribution": "La distribución del mazo",
       "inDeck": "en {deck}",
-      "remove": "Eliminar {subject}",
-      "removeHint": "Ninguna reparación cubre esto: corrígelo en el documento o elimínalo.",
       "decksHeading": "Mazos",
       "decksHint": "Cada mazo se comprueba en cuanto aparece en la pantalla.",
       "languagesHeading": "Idiomas",
@@ -793,6 +812,11 @@
         },
         "healthy": "Sin problemas",
         "failed": "Sin comprobar"
+      },
+      "moreCards": {
+        "one": "y {count} tarjeta más",
+        "many": "y {count} de tarjetas más",
+        "other": "y {count} tarjetas más"
       }
     },
     "library": {
@@ -935,12 +959,11 @@
     "readOnly": {
       "checking": "Se están comprobando los datos de esta instancia. No se puede cambiar nada hasta que termine la comprobación.",
       "unchecked": "No se pudieron comprobar los datos de esta instancia, así que no se puede cambiar nada hasta que se pueda. Para cambiarlos sin comprobar, elige «Solo avisar» en las preferencias de Solid Memo.",
-      "blocked": "Esta instancia tiene datos no válidos y tus preferencias la mantienen cerrada hasta que se repare, así que aquí no se puede cambiar nada. {repair}",
-      "deck": "Este mazo tiene datos no válidos, así que queda apartado: se muestra aquí, pero no se puede cambiar nada en él hasta que se repare. {repair}",
-      "decks": "Los mazos con datos no válidos quedan apartados: no se pueden seleccionar ni cambiar hasta que se reparen. {repair}",
-      "catalogue": "El catálogo de la instancia o uno de sus grupos tiene datos no válidos, así que queda apartado: no se puede añadir ni cambiar nada en él hasta que se repare. {repair}",
-      "repair": "Repáralo en la pantalla Diagnóstico.",
-      "repairDecks": "Repáralos en la pantalla Diagnóstico."
+      "blocked": "Esta instancia tiene datos no válidos y tus preferencias la mantienen cerrada hasta que se corrijan fuera de Solid Memo, así que aquí no se puede cambiar nada. {health}",
+      "deck": "Este mazo tiene datos no válidos, así que queda apartado: se muestra aquí, pero no se puede cambiar nada en él hasta que se corrijan fuera de Solid Memo. {health}",
+      "decks": "Los mazos con datos no válidos quedan apartados: no se pueden seleccionar ni cambiar hasta que se corrijan fuera de Solid Memo. {health}",
+      "catalogue": "El catálogo de la instancia o uno de sus grupos tiene datos no válidos, así que queda apartado: no se puede añadir ni cambiar nada en él hasta que se corrijan fuera de Solid Memo. {health}",
+      "health": "Mira en la pantalla Diagnóstico qué no se ajusta a su forma."
     },
     "drafts": {
       "crumb": "Borradores",
@@ -1033,6 +1056,16 @@
         "many": "{count} de pasos",
         "other": "{count} pasos"
       },
+      "moreSteps": {
+        "one": "{count} paso más",
+        "many": "{count} de pasos más",
+        "other": "{count} pasos más"
+      },
+      "moreQuestions": {
+        "one": "{count} pregunta más",
+        "many": "{count} de preguntas más",
+        "other": "{count} preguntas más"
+      },
       "actions": "Acciones para {name}",
       "moveTo": "Mover al capítulo",
       "inChapter": "en {chapter}",
@@ -1071,6 +1104,18 @@
       "retired": "Retirada",
       "place": "Se pregunta en",
       "nowhere": "Todavía en ningún sitio",
+      "chapter": "Capítulo",
+      "elsewhere": "No en este capítulo",
+      "moreChapters": {
+        "one": "Mostrar {count} capítulo más",
+        "many": "Mostrar {count} de capítulos más",
+        "other": "Mostrar {count} capítulos más"
+      },
+      "moreSteps": {
+        "one": "Mostrar {count} paso más",
+        "many": "Mostrar {count} de pasos más",
+        "other": "Mostrar {count} pasos más"
+      },
       "atStep": "{chapter}, paso {step}",
       "atReview": "{chapter}, repaso final",
       "preview": "Tal como la pregunta el curso",
@@ -1139,6 +1184,11 @@
       "notAskedThere": "Este ID no se ordena ahí, así que la pregunta no se haría donde dice «Preguntarla»: escribe uno que sí lo haga.",
       "retire": "Retirar",
       "restore": "Recuperar",
+      "showMore": {
+        "one": "Mostrar {count} más",
+        "many": "Mostrar {count} más",
+        "other": "Mostrar {count} más"
+      },
       "delete": "Eliminar",
       "published": "Una publicación anterior ya lo publicó, así que el progreso de quien estudia puede nombrarlo: se puede retirar, pero nunca eliminar.",
       "life": {
@@ -1183,6 +1233,11 @@
       },
       "errors": "Errores",
       "warnings": "Advertencias",
+      "more": {
+        "one": "Y {count} problema más, sin listar aquí.",
+        "many": "Y {count} de problemas más, sin listar aquí.",
+        "other": "Y {count} problemas más, sin listar aquí."
+      },
       "shapesHeading": "Formas",
       "shapesHint": "Las formas, y los perfiles DCAT-AP y SKOS, comprueban la publicación como datos publicados. En un borrador grande tardan un rato, así que solo se ejecutan cuando lo pides.",
       "shapesRun": "Comprobar con las formas",
@@ -1296,6 +1351,11 @@
       "textFormatMisplaced": "Indica un formato de texto, algo que solo hacen una tarjeta, un paso o un capítulo.",
       "textFormatUnknown": "Indica un formato de texto que esta aplicación no conoce, {format}: su texto se muestra como texto sin formato.",
       "markdown": "{field}, {language}: {finding}",
+      "markdownMore": {
+        "one": "{count} problema de Markdown más, sin mostrar: corrige los que se muestran y vuelve a comprobar.",
+        "many": "{count} problemas de Markdown más, sin mostrar: corrige los que se muestran y vuelve a comprobar.",
+        "other": "{count} problemas de Markdown más, sin mostrar: corrige los que se muestran y vuelve a comprobar."
+      },
       "theoryEmptyChunk": "{field}, {language}: un separador temático al principio, al final o justo después de otro crea una parte vacía, que la aplicación descarta. La teoría de un paso se muestra parte por parte, dividida por sus separadores temáticos: pon texto entre cada dos.",
       "theoryChunks": "{field}: {counts}. La teoría de un paso tiene el mismo número de partes en cada idioma, para que quien cambie de idioma no pierda su sitio.",
       "theoryChunkCount": {
@@ -1308,6 +1368,7 @@
       "missingTheme": "Temas: falta {theme}.",
       "missingContact": "Contacto: no se indica el de la biblioteca, {contact}. Una publicación para la biblioteca lo indica, no un correo electrónico.",
       "emailNamed": "Indica un correo electrónico: una publicación para la biblioteca no indica el correo de nadie, solo el contacto de la biblioteca.",
+      "contactAmbiguous": "Contacto: indica más de un contacto, o un contacto con más de una página web, así que los estudiantes no tienen ninguno al que informar de un error. Vuelve a escribir el contacto para quedarte con uno.",
       "required": "{field}: aún no se ha indicado.",
       "previousUnread": "No se pudo leer la publicación a la que sigue, {previous}, así que no se comprueba nada con ella. Vuelve a comprobarlo más tarde.",
       "libraryUnread": "No se pudo leer el índice de la biblioteca, así que no se comprueba la ubicación del borrador en la biblioteca. Vuelve a comprobarlo más tarde.",
@@ -1452,6 +1513,16 @@
       "authorsHint": "Las personas que recopilaron la publicación, guardadas en la propia publicación.",
       "noAuthors": "Aún no hay ninguna persona autora.",
       "otherAuthors": "También figuran, solo por su dirección, y se conservan tal como están: {authors}",
+      "authorsMore": {
+        "one": "Y {count} autor más que indica la publicación, sin listar aquí; sigue en la publicación.",
+        "many": "Y {count} autores más que indica la publicación, sin listar aquí; siguen en la publicación.",
+        "other": "Y {count} autores más que indica la publicación, sin listar aquí; siguen en la publicación."
+      },
+      "otherAuthorsMore": {
+        "one": "Y {count} más que figura solo por su dirección, sin listar aquí; sigue en la publicación.",
+        "many": "Y {count} más que figuran solo por su dirección, sin listar aquí; siguen en la publicación.",
+        "other": "Y {count} más que figuran solo por su dirección, sin listar aquí; siguen en la publicación."
+      },
       "authorName": "Nombre",
       "authorEmail": "Correo electrónico (opcional)",
       "saveAuthor": "Guardar",
@@ -1477,6 +1548,11 @@
       "used": "Se usó para elaborar esta versión",
       "usedEarlier": "Se usó para elaborar una versión anterior.",
       "sourceMoreCreators": "Sus demás creadores, que se conservan tal como están: {names}.",
+      "sourceCreatorsMore": {
+        "one": "{names} y {count} más",
+        "many": "{names} y {count} más",
+        "other": "{names} y {count} más"
+      },
       "sourceOthers": {
         "one": "{count} declaración más sobre ella se conserva tal como está.",
         "many": "{count} de declaraciones más sobre ella se conservan tal como están.",
@@ -1547,6 +1623,8 @@
       "releasedAt": "Este borrador se publicó en {url}.",
       "askingPublic": "Comprobando si cualquiera puede leerla…",
       "public": "Cualquiera con su dirección puede leerla.",
+      "copyTryLink": "Copiar un enlace para probarla",
+      "tryLinkHint": "Cualquiera puede abrirla en Solid Memo, sin cuenta, y añadirla.",
       "private": "Solo tú puedes leerla: tu Pod no la hizo pública. Inténtalo de nuevo, o haz que todo el mundo pueda leerla con las herramientas de tu proveedor de Pods.",
       "makePublic": "Hacerla pública",
       "makePublicConfirm": "Cualquiera que tenga su dirección podrá leer {release}. El Studio no puede volver a hacerla privada.",
@@ -1558,10 +1636,10 @@
       "downloaded": "Se guardó {file}, como la publicación en {url}.",
       "stepsIntro": "Para proponerla a la biblioteca, en una copia del repositorio de Solid Memo:",
       "stepCopy": "Pon el archivo en decks/ como {file}.",
-      "stepLibrary": "Dale formato e inclúyelo en el índice de la biblioteca:",
+      "stepLibrary": "Dale formato y comprueba la biblioteca con él:",
       "stepCheck": "Compruébalo con las reglas de la biblioteca:",
       "stepAll": "Ejecuta todas las comprobaciones:",
-      "stepPullRequest": "Abre una pull request con el archivo nuevo y el índice.",
+      "stepPullRequest": "Abre una pull request con el archivo nuevo.",
       "libraryCheck": "Comprobar primero el borrador para la biblioteca"
     },
     "releases": {
@@ -1645,7 +1723,7 @@
         "many": "{count} de aristas hacia términos de vocabulario solo se dibujan para el nodo seleccionado o señalado.",
         "other": "{count} aristas hacia términos de vocabulario solo se dibujan para el nodo seleccionado o señalado."
       },
-      "tooLarge": "Esto dibujaría {nodes} nodos y {edges} aristas, más de lo que la página dibuja con fluidez. Oculta algunos con los filtros, muéstralo como tabla o dibújalo de todos modos.",
+      "tooLarge": "El grafo tiene {nodes} nodos y {edges} aristas, más de los que la página coloca y dibuja con fluidez, oculten lo que oculten los filtros. Muéstralo como tabla o dibújalo de todos modos.",
       "drawAnyway": "Dibujar de todos modos",
       "placing": "Colocando los nodos",
       "prompt": "Señala un nodo, o usa las flechas, para ver qué es; Intro o un clic lo abre, y un clic en el fondo lo deselecciona. +, − y 0 acercan, alejan y muestran el grafo entero, y arrastrar lo mueve.",
@@ -1671,6 +1749,11 @@
         "kind": "Tipo",
         "document": "Definido en",
         "types": "Clases",
+        "moreTypes": {
+          "one": "y {count} más",
+          "many": "y {count} más",
+          "other": "y {count} más"
+        },
         "pages": "Páginas de nodos"
       },
       "edges": {
@@ -1698,11 +1781,6 @@
           "one": "Mostrar el {count} enlace",
           "many": "Mostrar los {count} de enlaces",
           "other": "Mostrar los {count} enlaces"
-        },
-        "showAllTypes": {
-          "one": "Mostrar la {count} clase",
-          "many": "Mostrar las {count} de clases",
-          "other": "Mostrar las {count} clases"
         },
         "showAllValues": {
           "one": "Mostrar el {count} valor",
