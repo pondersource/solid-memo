@@ -2,10 +2,10 @@ PonderSource storage runtime sources
 
 rs.js:
 fork source: https://github.com/pondersource/remotestorage.js
-source commit: f211bb8600fd03e40f609d4ac15e172aefe4db2b
+source commit: e1544b19610031fef3cda26774d9b55e0be090d8
 upstream: https://github.com/remotestorage/remotestorage.js
-archive: remotestoragejs-2.0.0-beta.10-pondersource.14.tgz
-archive SHA-256: 2128874e7ac2d2bcf00e968e89ac0b3adff24082c207ee7bc91be327ef7f03ae
+archive: remotestoragejs-2.0.0-beta.10-pondersource.15.tgz
+archive SHA-256: 2c96e4c374a2e328f506c2952c60e37a5c8bb9d4a3f3a67067a6627719425a9d
 archive artifact: package/release/remotestorage-all.js
 
 widget.js:
@@ -39,6 +39,6 @@ LWS OpenID requires a chosen production issuer, public client and registered cal
 Acceptance tests supply a disposable client for their own CSS-LWS issuer.
 
 SHA-256:
-3675836f087a8be370acfc69a26760993c505aad58ddc678c964bed57e8ab69e  rs.js
+433fd697a8339d3407259fc0261d57a280f52af2eaf79f38338a8a0b1d961479  rs.js
 75eff3c1342f85ca178d3ff34bcd55c1b10d93826f32ed6f1c2d81fc34726c45  widget.js
 53d048131917f6ffb377c2967699d790a220d003354710fda60b30019c5e9c04  modules.js
