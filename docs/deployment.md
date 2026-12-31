@@ -26,6 +26,12 @@ flowchart LR
     release -->|"yes, by hand"| check["npm run check,<br/>npm run build"] --> guard
 ```
 
+Ponder Source's fork (`pondersource/solid-memo`) makes no releases, so
+there the same workflow deploys each commit on `main` once CI has passed
+on it, unless `main` has moved on since. It builds the site itself, with
+the Solid client the fork uses, and a run by hand deploys the head of
+`main`. The rest of this section is about upstream's deployment.
+
 Only `main` deploys, and only from this repository:
 
 - **After CI on a release.** The release workflow follows a green CI

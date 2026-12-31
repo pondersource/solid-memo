@@ -14,6 +14,9 @@ name: Deploy to GitHub Pages
 # commits on main are not deployed, and neither is an older version: the
 # site always runs the newest version the releases page lists, and its
 # docs are that version's only.
+# In Ponder Source's fork (pondersource/solid-memo), which makes no
+# releases, every commit on main is deployed instead once CI has passed
+# on it, if main has not moved on since; by hand, the head of main.
 # CI also runs on pull requests, a fork's included, and a fork's branch
 # may be named main too: workflow_run's branch filter matches that name,
 # so the job checks that CI ran for a push, in this repository.
@@ -50,7 +53,8 @@ concurrency:
     ${{ (github.event_name == 'workflow_dispatch' ||
     (github.event.workflow_run.event == 'push' &&
     github.event.workflow_run.head_repository.full_name == github.repository &&
-    startsWith(github.event.workflow_run.head_commit.message, 'chore(release): ')))
+    (github.repository == 'pondersource/solid-memo' ||
+    startsWith(github.event.workflow_run.head_commit.message, 'chore(release): '))))
     && 'pages' || format('pages-{0}', github.run_id) }}
   cancel-in-progress: false
 
@@ -77,16 +81,24 @@ jobs:
           persist-credentials: false
       - name: Select the Ponder Source deployment commit
         id: fork
-        if: github.repository == 'pondersource/solid-memo' && github.event_name == 'workflow_dispatch'
+        if: github.repository == 'pondersource/solid-memo'
+        env:
+          TESTED: ${{ github.event.workflow_run.head_sha }}
         run: |
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          head=$(git rev-parse HEAD)
+          # After CI, only the commit it passed on; a newer one gets its own run.
+          if [ -n "$TESTED" ] && [ "$TESTED" != "$head" ]; then
+            echo "::notice::main has moved on from $TESTED to $head, so the site is deployed when CI has passed on that commit."
+            exit 0
+          fi
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
       # release.yml pushes the tag just after the release commit, and CI on
       # that commit takes minutes, so the tag is there by now; for a release
       # commit, the fetch is tried a few times in case it is not yet. Only
       # a plain version tag (vX.Y.Z) counts, and by hand only one on main.
       - name: A version tag names the commit
         id: tag
-        if: steps.fork.outputs.sha == ''
+        if: github.repository != 'pondersource/solid-memo'
         env:
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.event.workflow_run.head_sha }}
@@ -208,7 +220,7 @@ jobs:
       # as the journeys' report is below, so none of its files can stand in
       # for one of the checkout's that a later step runs; only once it is
       # stated does it go where the build would have written it.
-      - if: github.event_name == 'workflow_run' && hashFiles('scripts/siteVersion.ts') != ''
+      - if: github.event_name == 'workflow_run' && github.repository != 'pondersource/solid-memo' && hashFiles('scripts/siteVersion.ts') != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
@@ -227,7 +239,7 @@ jobs:
       # released before sites were attested fails here: deploy it by hand,
       # which builds it.
       - name: The site is the one CI's site job attested
-        if: github.event_name == 'workflow_run' && hashFiles('scripts/siteVersion.ts') != ''
+        if: github.event_name == 'workflow_run' && github.repository != 'pondersource/solid-memo' && hashFiles('scripts/siteVersion.ts') != ''
         env:
           SITE: ${{ runner.temp }}/site
           SHA: ${{ needs.version.outputs.sha }}
@@ -247,7 +259,7 @@ jobs:
           done
           echo "::error::The site artifact matches no attestation of CI's site job on $SHA or its parent, so it is not deployed (docs/deployment.md#the-build-ci-tested)."
           exit 1
-      - if: github.event_name == 'workflow_run' && hashFiles('scripts/siteVersion.ts') != ''
+      - if: github.event_name == 'workflow_run' && github.repository != 'pondersource/solid-memo' && hashFiles('scripts/siteVersion.ts') != ''
         env:
           SITE: ${{ runner.temp }}/site
         run: |
@@ -262,14 +274,19 @@ jobs:
       # has none, and needs none; every version since 6.17.3 takes the
       # cache input, and only the newest is deployed.
       - if: >-
-          (github.event_name == 'workflow_dispatch' || hashFiles('scripts/siteVersion.ts') == '') &&
+          (github.event_name == 'workflow_dispatch' || github.repository == 'pondersource/solid-memo' ||
+          hashFiles('scripts/siteVersion.ts') == '') &&
           hashFiles('.github/actions/chromium/action.yml') != ''
         uses: ./.github/actions/chromium
         with:
           cache: false
       - if: github.event_name == 'workflow_dispatch'
         run: npm run check
-      - if: github.event_name == 'workflow_dispatch' || hashFiles('scripts/siteVersion.ts') == ''
+      # The fork's site is always built here, as CI's is built with
+      # another Solid client; after CI, npm run check has already passed.
+      - if: >-
+          github.event_name == 'workflow_dispatch' || github.repository == 'pondersource/solid-memo' ||
+          hashFiles('scripts/siteVersion.ts') == ''
         env:
           SOLID_CLIENT: ${{ github.repository == 'pondersource/solid-memo' && 'solid-memo-client' || '' }}
           VITE_REPO_URL: ${{ github.repository == 'pondersource/solid-memo' && 'https://github.com/pondersource/solid-memo' || '' }}
@@ -332,7 +349,11 @@ jobs:
           SHA: ${{ needs.version.outputs.sha }}
         run: |
           if [ -z "$TAG" ]; then
-            test "$SHA" = "$(git rev-parse origin/main)"
+            head=$(git rev-parse origin/main)
+            if [ "$SHA" != "$head" ]; then
+              echo "::error::main has moved on from $SHA to $head, so this build is not deployed; the run after CI on that commit deploys it."
+              exit 1
+            fi
             exit 0
           fi
           newest=$(git tag --merged origin/main --list 'v[0-9]*' --sort=-v:refname |
@@ -358,7 +379,7 @@ jobs:
   # report.
   journeys:
     needs: [version, deploy]
-    if: github.event_name == 'workflow_run'
+    if: github.event_name == 'workflow_run' && github.repository != 'pondersource/solid-memo'
     runs-on: ubuntu-latest
     # To download the report from the CI run.
     permissions:
@@ -492,7 +513,7 @@ jobs:
   # version's. A run by hand has no CI run, so no Storybook.
   storybook:
     needs: [version, deploy]
-    if: github.event_name == 'workflow_run'
+    if: github.event_name == 'workflow_run' && github.repository != 'pondersource/solid-memo'
     runs-on: ubuntu-latest
     # To download the Storybook from the CI run.
     permissions:

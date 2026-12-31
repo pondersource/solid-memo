@@ -7,7 +7,8 @@ What is specific to this app. The rules that all our forks share are in
   contribution guide is kept in
   [UPSTREAM_CONTRIBUTING.md](UPSTREAM_CONTRIBUTING.md), because the checks in
   this repository still enforce its rules for commits and pull requests.
-- **Live site:** <https://solid-memo.pondersource.com>
+- **Live site:** <https://solid-memo.pondersource.com>, published after each
+  merge to `main`, once CI has passed there
 - **Atomic version:** built from `atomic/`. The built file is on a release
   branch, such as `release/atomic-0.1.0`, and not on `main`.
 
