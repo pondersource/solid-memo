@@ -10,11 +10,11 @@ archive artifact: package/release/remotestorage-all.js
 
 widget.js:
 fork source: https://github.com/pondersource/remotestorage-widget
-source commit: 14acf28d44851a5984dbfa91ba71e35a5b3a0b79
-source tree SHA-256: 7f24b8179085c099506bfc2e05086098c667f3801c13d5bc230613c767d1640d
+source commit: ad040f3f52828a1a21b15dbb13e5926d21481f6a
+source tree SHA-256: 01b16d815e4477f1e8b6f0b587c9268abd103150e43fd5988a532058980c7b27
 upstream: https://github.com/remotestorage/remotestorage-widget
-archive: remotestorage-widget-1.8.2-pondersource.5-preview.10.tgz
-archive SHA-256: 653c25a10b79190b936649f07f6b6c71c1f44cddf1ba9441c66e3eec215ab0f6
+archive: remotestorage-widget-1.8.2-pondersource.7.tgz
+archive SHA-256: 6ad8639b37b191d5130a0d1e53e7fd73097f3f3209da5f3c125fb6d9907581ad
 archive artifact: package/build/widget.js
 The Solid widget review is https://github.com/remotestorage/remotestorage-widget/pull/136.
 Additional fork providers are separate from that upstream review.
