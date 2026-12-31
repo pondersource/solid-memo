@@ -2,15 +2,15 @@
   "status": "experimental fork preview; source and artifact provenance",
   "artifacts": {
     "rs.js": "433fd697a8339d3407259fc0261d57a280f52af2eaf79f38338a8a0b1d961479",
-    "widget.js": "40f02559d3be61d1efca9672e28bac906cf7045396e7058b163ac30cd9ad8717",
+    "widget.js": "19593f1a278acf1af3959281b2840a34cbae4cabb2350ceeac79c81097336644",
     "modules.js": "2c8993650aa1a0890b81b55380594ec57976c3fa922f13f23a16cc662d28a342"
   },
   "sourceBases": {
     "remotestorage.js": "e1544b19610031fef3cda26774d9b55e0be090d8",
-    "remotestorage-widget": "bce15da652105ddfcface5463b31468559b7c356",
+    "remotestorage-widget": "ad040f3f52828a1a21b15dbb13e5926d21481f6a",
     "data-modules": "bdfc694d4a91fc3090e830df36611307e6a0ecd6"
   },
   "sourceSha256": {
-    "remotestorage-widget": "11d8a22991ef563e989f4161b1679b176349258d397769bb54dfb5835647da0d"
+    "remotestorage-widget": "01b16d815e4477f1e8b6f0b587c9268abd103150e43fd5988a532058980c7b27"
   }
 }
